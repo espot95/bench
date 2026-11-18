@@ -879,7 +879,7 @@ export default function App() {
                             migliori fanno gola.
                           </p>
                         )}
-                        <div className="space-y-2">
+                        <div className="grid gap-2 xl:grid-cols-2">
                           {mv.offers.map((o) => (
                             <div
                               key={`${o.player}-${o.from}`}
@@ -943,76 +943,79 @@ export default function App() {
                         {staffMsg && <p className="mt-2 text-zinc-300">{staffMsg}</p>}
                       </div>
 
-                      <div>
-                        <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                          Borsino
-                        </h4>
-                        {borsinoRows(session).length === 0 && (
-                          <p className="text-zinc-500">
-                            Il borsino si accende con le finestre: movimenti, rumors, quotazioni.
-                          </p>
-                        )}
-                        <div className="space-y-1">
-                          {borsinoRows(session).map((b, i) => (
-                            <div
-                              key={`${b.round}-${b.player}-${i}`}
-                              className="flex items-center gap-2 border-b border-zinc-800/60 py-1 text-sm"
-                            >
-                              <span
-                                className={
-                                  b.trend === 'caldo'
-                                    ? 'text-amber-400'
-                                    : b.trend === 'sopra'
-                                      ? 'text-red-300'
-                                      : b.trend === 'sotto'
-                                        ? 'text-emerald-300'
-                                        : 'text-zinc-500'
-                                }
-                                title={
-                                  b.trend === 'caldo'
-                                    ? 'nome caldo: rumors in corso'
-                                    : b.trend === 'sopra'
-                                      ? 'pagato sopra la valutazione'
-                                      : b.trend === 'sotto'
-                                        ? 'preso sotto la valutazione'
-                                        : 'in linea col valore'
-                                }
+                      {/* A tutta larghezza i due notiziari stanno FIANCO a fianco */}
+                      <div className="grid gap-6 xl:grid-cols-2">
+                        <div>
+                          <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                            Borsino
+                          </h4>
+                          {borsinoRows(session).length === 0 && (
+                            <p className="text-zinc-500">
+                              Il borsino si accende con le finestre: movimenti, rumors, quotazioni.
+                            </p>
+                          )}
+                          <div className="space-y-1">
+                            {borsinoRows(session).map((b, i) => (
+                              <div
+                                key={`${b.round}-${b.player}-${i}`}
+                                className="flex items-center gap-2 border-b border-zinc-800/60 py-1 text-sm"
                               >
-                                {b.trend === 'caldo'
-                                  ? '🔥'
-                                  : b.trend === 'sopra'
-                                    ? '↑'
-                                    : b.trend === 'sotto'
-                                      ? '↓'
-                                      : '='}
-                              </span>
-                              <span className="flex-1 truncate">{b.player}</span>
-                              <span className="text-xs text-zinc-500">
-                                {b.fee > 0 ? `${(b.fee / 1e6).toFixed(1)}M` : 'rumor'} · g.
-                                {b.round}
-                              </span>
-                            </div>
-                          ))}
+                                <span
+                                  className={
+                                    b.trend === 'caldo'
+                                      ? 'text-amber-400'
+                                      : b.trend === 'sopra'
+                                        ? 'text-red-300'
+                                        : b.trend === 'sotto'
+                                          ? 'text-emerald-300'
+                                          : 'text-zinc-500'
+                                  }
+                                  title={
+                                    b.trend === 'caldo'
+                                      ? 'nome caldo: rumors in corso'
+                                      : b.trend === 'sopra'
+                                        ? 'pagato sopra la valutazione'
+                                        : b.trend === 'sotto'
+                                          ? 'preso sotto la valutazione'
+                                          : 'in linea col valore'
+                                  }
+                                >
+                                  {b.trend === 'caldo'
+                                    ? '🔥'
+                                    : b.trend === 'sopra'
+                                      ? '↑'
+                                      : b.trend === 'sotto'
+                                        ? '↓'
+                                        : '='}
+                                </span>
+                                <span className="flex-1 truncate">{b.player}</span>
+                                <span className="text-xs text-zinc-500">
+                                  {b.fee > 0 ? `${(b.fee / 1e6).toFixed(1)}M` : 'rumor'} · g.
+                                  {b.round}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      </div>
 
-                      <div>
-                        <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                          La gazzetta del mercato
-                        </h4>
-                        {mv.news.length === 0 && (
-                          <p className="text-zinc-500">Nessun affare concluso finora.</p>
-                        )}
-                        <div className="space-y-1.5">
-                          {mv.news.slice(0, 12).map((n) => (
-                            <div
-                              key={`${n.round}-${n.player}`}
-                              className="flex gap-3 border-b border-zinc-800/60 py-1.5"
-                            >
-                              <span className="shrink-0 text-xs text-zinc-600">G{n.round}</span>
-                              <span className="text-zinc-300">{n.headline}</span>
-                            </div>
-                          ))}
+                        <div>
+                          <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                            La gazzetta del mercato
+                          </h4>
+                          {mv.news.length === 0 && (
+                            <p className="text-zinc-500">Nessun affare concluso finora.</p>
+                          )}
+                          <div className="space-y-1.5">
+                            {mv.news.slice(0, 12).map((n) => (
+                              <div
+                                key={`${n.round}-${n.player}`}
+                                className="flex gap-3 border-b border-zinc-800/60 py-1.5"
+                              >
+                                <span className="shrink-0 text-xs text-zinc-600">G{n.round}</span>
+                                <span className="text-zinc-300">{n.headline}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1047,17 +1050,19 @@ export default function App() {
                           </div>
                         </div>
                       )}
-                      {v.staff.map((m) => (
-                        <div
-                          key={m.name}
-                          className="flex justify-between rounded-lg bg-zinc-800/60 px-3 py-2"
-                        >
-                          <span>
-                            {m.name} <span className="text-zinc-500">— {m.role}</span>
-                          </span>
-                          <span className="font-bold text-emerald-400">{m.quality}</span>
-                        </div>
-                      ))}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {v.staff.map((m) => (
+                          <div
+                            key={m.name}
+                            className="flex justify-between rounded-lg bg-zinc-800/60 px-3 py-2"
+                          >
+                            <span>
+                              {m.name} <span className="text-zinc-500">— {m.role}</span>
+                            </span>
+                            <span className="font-bold text-emerald-400">{m.quality}</span>
+                          </div>
+                        ))}
+                      </div>
                       <button
                         type="button"
                         className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold hover:bg-emerald-500"
@@ -1083,11 +1088,23 @@ export default function App() {
                   const città = cityStructures(session);
                   return (
                     <div className="space-y-3 text-sm">
-                      <div className="stat-card rounded-lg p-3">
-                        <div className="text-xs text-zinc-500">Stadio</div>
-                        <div className="font-semibold">
-                          {sv.capacity.toLocaleString('it-IT')} posti ·{' '}
-                          {sv.commercial.filter((c) => c.built).length} attività attive
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="stat-card rounded-lg p-3">
+                          <div className="text-xs text-zinc-500">Stadio</div>
+                          <div className="font-semibold">
+                            {sv.capacity.toLocaleString('it-IT')} posti ·{' '}
+                            {sv.commercial.filter((c) => c.built).length} attività attive
+                          </div>
+                        </div>
+                        <div className="stat-card rounded-lg p-3">
+                          <div className="text-xs text-zinc-500">Strutture in città</div>
+                          <div className="font-semibold">
+                            {città.length === 0
+                              ? 'nessuna — si costruiscono dalla pagina Stadio'
+                              : città
+                                  .map((x) => x.name + (x.building ? ' (cantiere)' : ''))
+                                  .join(' · ')}
+                          </div>
                         </div>
                       </div>
                       {sv.project ? (
@@ -1097,16 +1114,6 @@ export default function App() {
                       ) : (
                         <p className="text-zinc-500">Nessun cantiere in corso.</p>
                       )}
-                      <div className="stat-card rounded-lg p-3">
-                        <div className="text-xs text-zinc-500">Strutture in città</div>
-                        <div className="font-semibold">
-                          {città.length === 0
-                            ? 'nessuna — si costruiscono dalla pagina Stadio'
-                            : città
-                                .map((x) => x.name + (x.building ? ' (cantiere)' : ''))
-                                .join(' · ')}
-                        </div>
-                      </div>
                       <button
                         type="button"
                         className="rounded-lg border px-4 py-2 font-semibold transition-colors hover:bg-zinc-800"
