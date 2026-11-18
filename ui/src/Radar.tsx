@@ -16,10 +16,13 @@ export function Radar({
   metrics,
   color,
   size = 220,
+  glow = false,
 }: {
   metrics: RadarMetric[];
   color: string;
   size?: number;
+  /** Stile "led" (richiesta utente): la sagoma si illumina con un alone. */
+  glow?: boolean;
 }) {
   const n = metrics.length;
   if (n < 3) return null;
@@ -60,7 +63,14 @@ export function Radar({
           strokeWidth={1}
         />
       ))}
-      <polygon points={shape} fill={color} opacity={0.25} stroke={color} strokeWidth={2} />
+      <polygon
+        points={shape}
+        fill={color}
+        opacity={glow ? 0.3 : 0.25}
+        stroke={color}
+        strokeWidth={2}
+        style={glow ? { filter: `drop-shadow(0 0 6px ${color})` } : undefined}
+      />
       {metrics.map((m, i) => {
         const lx = cx + Math.cos(angle(i)) * (R + 16);
         const ly = cy + Math.sin(angle(i)) * (R + 14);

@@ -69,16 +69,6 @@ export function PlayerCardBody({
 
   return (
     <>
-      {/* ---- Embedded: il radar dei percentili apre la scheda, al centro ---- */}
-      {embedded && v.percentiles && 'ready' in v.percentiles && v.percentiles.ready && (
-        <div className="mb-4 flex flex-col items-center">
-          <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
-            percentili vs pari ruolo ({v.percentiles.peers} in lega)
-          </div>
-          <Radar metrics={v.percentiles.metrics} color={accent} size={230} />
-        </div>
-      )}
-
       {/* ---- Testata: numero, nome, chips | livello stimato ---- */}
       <div className="mb-4 flex flex-wrap gap-4">
         <div
@@ -191,6 +181,17 @@ export function PlayerCardBody({
           </details>
         </div>
       </div>
+
+      {/* ---- Embedded: il radar dei percentili SOTTO la testata, al centro e
+              illuminato (richiesta utente: prima copriva nome e cognome) ---- */}
+      {embedded && v.percentiles && 'ready' in v.percentiles && v.percentiles.ready && (
+        <div className="mb-4 flex flex-col items-center">
+          <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+            percentili vs pari ruolo ({v.percentiles.peers} in lega)
+          </div>
+          <Radar metrics={v.percentiles.metrics} color={accent} size={230} glow />
+        </div>
+      )}
 
       <div className="grid gap-3 md:grid-cols-2">
         {/* ---- Profilo tecnico: giudizi + banda d'incertezza ---- */}
