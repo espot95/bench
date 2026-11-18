@@ -63,14 +63,36 @@ export function Radar({
           strokeWidth={1}
         />
       ))}
-      <polygon
-        points={shape}
-        fill={color}
-        opacity={glow ? 0.3 : 0.25}
-        stroke={color}
-        strokeWidth={2}
-        style={glow ? { filter: `drop-shadow(0 0 6px ${color})` } : undefined}
-      />
+      {glow ? (
+        <>
+          {/* Stile LED (come Spark): sagoma che si traccia, doppio alone, vertici accesi. */}
+          <polygon points={shape} fill={color} opacity={0.14} />
+          <polygon
+            points={shape}
+            fill="none"
+            stroke={color}
+            strokeWidth={2.2}
+            strokeLinejoin="round"
+            className="spark-draw"
+            style={{ filter: `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 9px ${color})` }}
+          />
+          {metrics.map((m, i) => {
+            const r = R * Math.max(0.04, Math.min(1, m.pct / 100));
+            return (
+              <circle
+                key={`pt-${m.label}`}
+                cx={cx + Math.cos(angle(i)) * r}
+                cy={cy + Math.sin(angle(i)) * r}
+                r={2.6}
+                fill={color}
+                style={{ filter: `drop-shadow(0 0 4px ${color})` }}
+              />
+            );
+          })}
+        </>
+      ) : (
+        <polygon points={shape} fill={color} opacity={0.25} stroke={color} strokeWidth={2} />
+      )}
       {metrics.map((m, i) => {
         const lx = cx + Math.cos(angle(i)) * (R + 16);
         const ly = cy + Math.sin(angle(i)) * (R + 14);

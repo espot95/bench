@@ -182,16 +182,42 @@ export function PlayerCardBody({
         </div>
       </div>
 
-      {/* ---- Embedded: il radar dei percentili SOTTO la testata, al centro e
-              illuminato (richiesta utente: prima copriva nome e cognome) ---- */}
-      {embedded && v.percentiles && 'ready' in v.percentiles && v.percentiles.ready && (
-        <div className="mb-4 flex flex-col items-center">
-          <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
-            percentili vs pari ruolo ({v.percentiles.peers} in lega)
-          </div>
-          <Radar metrics={v.percentiles.metrics} color={accent} size={230} glow />
-        </div>
-      )}
+      {/* Separatore led tra la testata e il resto (richiesta utente). */}
+      <div
+        className="mb-4 h-px w-full"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
+          boxShadow: `0 0 8px ${accent}99`,
+        }}
+      />
+
+      {/* ---- Embedded: i DUE radar fianco a fianco, stile led (richiesta utente) ---- */}
+      {embedded &&
+        (() => {
+          const perc =
+            v.percentiles && 'ready' in v.percentiles && v.percentiles.ready ? v.percentiles : null;
+          if (!perc && !v.carattere.radar) return null;
+          return (
+            <div className="mb-4 flex flex-wrap items-start justify-center gap-x-10 gap-y-3">
+              {perc && (
+                <div className="flex flex-col items-center">
+                  <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+                    percentili vs pari ruolo ({perc.peers} in lega)
+                  </div>
+                  <Radar metrics={perc.metrics} color={accent} size={220} glow />
+                </div>
+              )}
+              {v.carattere.radar && (
+                <div className="flex flex-col items-center">
+                  <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+                    carattere emerso
+                  </div>
+                  <Radar metrics={v.carattere.radar} color={accent} size={220} glow />
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
       <div className="grid gap-3 md:grid-cols-2">
         {/* ---- Profilo tecnico: giudizi + banda d'incertezza ---- */}
@@ -270,7 +296,8 @@ export function PlayerCardBody({
         {/* ---- Carattere: sintesi, pro/contro, radar emerso ---- */}
         <Pannello title="Carattere">
           <p className="mb-1 text-[11px] text-zinc-500">{v.carattere.note}</p>
-          {v.carattere.radar && (
+          {/* In embedded il radar del carattere è già in testa, accanto ai percentili. */}
+          {!embedded && v.carattere.radar && (
             <div className="flex justify-center">
               <Radar metrics={v.carattere.radar} color={accent} size={190} />
             </div>
