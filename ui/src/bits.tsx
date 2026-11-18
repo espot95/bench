@@ -24,6 +24,16 @@ export function useEscape(onClose: () => void): void {
   }, []);
 }
 
+/** Umore ai tavoli di trattativa → icona Material (via le emoji, stile coerente). */
+export const moodIcon = (mood: number): string =>
+  mood < 0.3
+    ? 'sentiment_extremely_dissatisfied'
+    : mood < 0.5
+      ? 'sentiment_dissatisfied'
+      : mood < 0.7
+        ? 'sentiment_satisfied'
+        : 'handshake';
+
 export function Chip({ k, v, accent }: { k: string; v: string; accent?: string }) {
   return (
     <div

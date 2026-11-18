@@ -14,6 +14,7 @@ import { Ic } from './Ic';
 import { Radar } from './Radar';
 import { starString } from './band';
 import { addBasemap, clubTintFilter } from './basemap';
+import { moodIcon } from './bits';
 import {
   type GameSession,
   type MarketPlayerRow,
@@ -245,7 +246,7 @@ export function MarketMap({
       return (
         <button
           type="button"
-          title="fissa una call col presidente del club (l'appuntamento finisce in agenda 📅)"
+          title="fissa una call col presidente del club (l'appuntamento finisce in agenda)"
           onClick={() => openTable(playerId, false)}
           className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] hover:bg-zinc-800"
         >
@@ -255,7 +256,7 @@ export function MarketMap({
     if (!call.due)
       return (
         <span
-          title={`appuntamento ${call.inPerson ? 'IN SEDE (si vola)' : 'in call'}: ${call.date} — salta lì dal calendario 📅`}
+          title={`appuntamento ${call.inPerson ? 'IN SEDE (si vola)' : 'in call'}: ${call.date} — salta lì dal calendario`}
           className="rounded border border-zinc-800 px-2 py-0.5 text-[11px] text-zinc-500"
         >
           <Ic name={call.inPerson ? 'flight' : 'call'} /> {call.date}
@@ -418,15 +419,16 @@ export function MarketMap({
         <div className="flex border-b border-zinc-800 text-xs">
           {(
             [
-              ['ricerca', '🔍 Ricerca'],
+              ['ricerca', 'search', 'Ricerca'],
               [
                 'taccuino',
-                `★ Taccuino${(session.shortlist?.length ?? 0) > 0 ? ` (${session.shortlist!.length})` : ''}`,
+                'star',
+                `Taccuino${(session.shortlist?.length ?? 0) > 0 ? ` (${session.shortlist!.length})` : ''}`,
               ],
-              ['ds', '🧠 Il DS consiglia'],
-              ['tavoli', `🪑 Tavoli${hub.open > 0 ? ` (${hub.open})` : ''}`],
+              ['ds', 'psychology', 'Il DS consiglia'],
+              ['tavoli', 'table_restaurant', `Tavoli${hub.open > 0 ? ` (${hub.open})` : ''}`],
             ] as const
-          ).map(([k, label]) => (
+          ).map(([k, icon, label]) => (
             <button
               key={k}
               type="button"
@@ -438,7 +440,7 @@ export function MarketMap({
                   : undefined
               }
             >
-              {label}
+              <Ic name={icon} fill={tab === k} /> {label}
             </button>
           ))}
         </div>
@@ -580,8 +582,9 @@ export function MarketMap({
             <div className="space-y-2 text-sm">
               {hub.tables.length === 0 && (
                 <p className="text-zinc-500">
-                  Nessun tavolo aperto. Siediti da un giocatore (🤝) e la trattativa resta viva qui,
-                  anche se la metti in pausa. Massimo 3 tavoli in parallelo.
+                  Nessun tavolo aperto. Siediti da un giocatore (<Ic name="handshake" />) e la
+                  trattativa resta viva qui, anche se la metti in pausa. Massimo 3 tavoli in
+                  parallelo.
                 </p>
               )}
               {hub.tables.map((t) => (
@@ -601,7 +604,11 @@ export function MarketMap({
                   </div>
                   <div className="mt-1 flex items-center justify-between">
                     <span className="text-[11px]">
-                      {t.stage === 'fee' && '🪑 al tavolo col presidente'}
+                      {t.stage === 'fee' && (
+                        <>
+                          <Ic name="table_restaurant" /> al tavolo col presidente
+                        </>
+                      )}
                       {t.stage === 'pending' && (
                         <>
                           <Ic name="hourglass_top" /> il presidente sta valutando (anche altre
@@ -610,7 +617,7 @@ export function MarketMap({
                       )}
                       {t.stage === 'wage' && (
                         <>
-                          💼 in chat col procuratore
+                          <Ic name="business_center" /> in chat col procuratore
                           {t.agreedFee != null && (
                             <span className="text-zinc-500">
                               {' '}
@@ -619,8 +626,16 @@ export function MarketMap({
                           )}
                         </>
                       )}
-                      {t.stage === 'done' && '✅ accordo totale — da firmare'}
-                      {t.stage === 'failed' && '✗ trattativa saltata'}
+                      {t.stage === 'done' && (
+                        <>
+                          <Ic name="task_alt" /> accordo totale — da firmare
+                        </>
+                      )}
+                      {t.stage === 'failed' && (
+                        <>
+                          <Ic name="close" /> trattativa saltata
+                        </>
+                      )}
                       {t.inPerson && t.stage !== 'failed' && (
                         <span className="text-sky-400">
                           {' '}
@@ -656,7 +671,7 @@ export function MarketMap({
               ))}
               {hub.renewal && (
                 <div className="rounded-lg border border-amber-800/60 bg-amber-950/20 px-3 py-2">
-                  🖋 Rinnovo in corso: <b>{hub.renewal.player}</b>
+                  <Ic name="ink_pen" /> Rinnovo in corso: <b>{hub.renewal.player}</b>
                   <span className="text-zinc-400"> con {hub.renewal.agent}</span>
                   <div className="text-[10px] text-amber-500/80">
                     il tavolo dei rinnovi è in Sede → Contratti
@@ -678,8 +693,8 @@ export function MarketMap({
               ))}
               {hub.offers > 0 && (
                 <p className="text-[11px] text-zinc-500">
-                  📨 {hub.offers} offert{hub.offers === 1 ? 'a' : 'e'} in ARRIVO per i tuoi: sul
-                  tavolo del presidente (Sede → Mercato).
+                  <Ic name="mail" /> {hub.offers} offert{hub.offers === 1 ? 'a' : 'e'} in ARRIVO per
+                  i tuoi: sul tavolo del presidente (Sede → Mercato).
                 </p>
               )}
             </div>
@@ -838,7 +853,6 @@ function NegotiationTable({
 
   const waiting = shown < nv.log.length || presState === 'stamping';
   const mood = nv.mood;
-  const moodEmoji = mood < 0.3 ? '😠' : mood < 0.5 ? '😒' : mood < 0.7 ? '🙂' : '🤝';
   const moodColor = mood < 0.3 ? '#ef4444' : mood < 0.5 ? '#f59e0b' : '#34d399';
 
   const sendFee = (amount: number) => {
@@ -935,7 +949,9 @@ function NegotiationTable({
           </div>
           <div className="flex items-start gap-3">
             <div className="text-right">
-              <div className="text-2xl">{moodEmoji}</div>
+              <div className="text-2xl" style={{ color: moodColor }}>
+                <Ic name={moodIcon(mood)} fill />
+              </div>
               <div className="mt-1 h-1.5 w-20 overflow-hidden rounded bg-zinc-800">
                 <div
                   className="h-full transition-all duration-500"
@@ -995,7 +1011,8 @@ function NegotiationTable({
                 {/* chat 1: il presidente. All'accordo il TIMBRO, poi si chiude nel riassunto. */}
                 {presState === 'closed' ? (
                   <div className="chat-slide-in rounded-lg border border-emerald-900/70 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
-                    ✔ Chat col presidente del {nv.seller} CHIUSA — cartellino concordato
+                    <Ic name="task_alt" /> Chat col presidente del {nv.seller} CHIUSA — cartellino
+                    concordato
                     {nv.agreedFee != null ? (
                       <>
                         {' '}
@@ -1009,7 +1026,7 @@ function NegotiationTable({
                     className={`relative flex flex-col gap-2 ${presState === 'stamping' || feeFailed ? 'chat-dimmed' : ''}`}
                   >
                     <div className="text-[10px] uppercase tracking-widest text-zinc-600">
-                      🪑 il tavolo del presidente — {nv.seller}
+                      <Ic name="table_restaurant" /> il tavolo del presidente — {nv.seller}
                     </div>
                     {presLog.map(bubble)}
                     {presState === 'stamping' && stamp(true, 'Accordo ✔')}
@@ -1022,7 +1039,7 @@ function NegotiationTable({
                     className={`chat-slide-in relative mt-1 flex flex-col gap-2 border-t border-amber-900/40 pt-2 ${wageFailed ? 'chat-dimmed' : ''}`}
                   >
                     <div className="text-[10px] uppercase tracking-widest text-amber-600">
-                      💼 nuova chat — il procuratore di {nv.player}
+                      <Ic name="business_center" /> nuova chat — il procuratore di {nv.player}
                     </div>
                     {agentLog.map(bubble)}
                     {wageFailed && stamp(false, 'Saltata ✗')}
@@ -1298,7 +1315,15 @@ function NegotiationTable({
                 className="rounded-lg px-5 py-2 font-bold text-zinc-950"
                 style={{ background: accent }}
               >
-                {nv.windowOpen ? '✍ Firma ora' : '🤝 Deposita pre-accordo'}
+                {nv.windowOpen ? (
+                  <>
+                    <Ic name="ink_pen" /> Firma ora
+                  </>
+                ) : (
+                  <>
+                    <Ic name="handshake" /> Deposita pre-accordo
+                  </>
+                )}
               </button>
             </div>
           )}

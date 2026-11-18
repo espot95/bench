@@ -2084,6 +2084,27 @@ ui/src/index.css, ui/src/bits.tsx, ui/src/App.tsx, ui/src/CityHub.tsx,
 ui/src/screens/StadiumScreen.tsx, ui/src/screens/FinanceTab.tsx,
 ui/src/EventsPane.tsx, ui/src/ContractsPane.tsx, ui/src/FormationPitch.tsx,
 ui/src/SponsorPane.tsx, ui/src/SponsorKickoff.tsx, docs/MODULE_UI.md.
+ICONE MATERIAL AL POSTO DELLE EMOJI + SCROLLBAR CUSTOM (richiesta utente:
+"icone non consone", "scrollbar di default"). MODULE_UI §12-bis. Pin del
+planisfero estivo (SummerMap) → medaglioni hub-badge con Material terrain
+(verde, ritiro) / travel (azzurro, tour): pin-glow rifatto su box-shadow --pc
+(la scelta pulsa col SUO colore), pin-off grayscale su badge, tooltip e pannello
+stato con icHtml/Ic della stessa grafia, scheda meta con kind. Mercato
+(MarketMap): tab del pannello (search/star/psychology/table_restaurant), righe
+stato tavoli (table_restaurant/business_center/task_alt/close), chat (tavolo
+presidente/procuratore), bottone Firma/Deposita (ink_pen/handshake), rinnovo in
+corso (ink_pen), offerte in arrivo (mail), titles senza 📅. Umore ai tavoli:
+moodIcon() in bits.tsx (sentiment_extremely_dissatisfied→handshake, colorato
+con moodColor, fill) usato da MarketMap e ContractsPane al posto delle faccine.
+ContractsPane: promesse (handshake), Tratta (ink_pen era 📠), esiti
+(task_alt/hourglass_top/door_open/close), option senza emoji. EventsPane prose
+con Ic. SCROLLBAR globali in index.css: scrollbar-width thin +
+scrollbar-color (standard, Chrome 121+/FF) con fallback ::-webkit-scrollbar
+(Safari) — thumb zinc-700 arrotondato su track trasparente, vale nelle modali.
+Emoji restano solo come CONTENUTO (cartellini, semafori, soddisfazione).
+Moduli: ui/src/index.css, ui/src/bits.tsx, ui/src/SummerMap.tsx,
+ui/src/MarketMap.tsx, ui/src/ContractsPane.tsx, ui/src/EventsPane.tsx,
+docs/MODULE_UI.md.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

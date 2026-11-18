@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ContractBonuses, Position } from '../../src/core/types';
 import { HeatCard } from './Heatmap';
+import { Ic } from './Ic';
+import { moodIcon } from './bits';
 import {
   type GameSession,
   closeRenewalTalk,
@@ -48,8 +50,8 @@ export function ContractsPane({ session, accent }: { session: GameSession; accen
           <div className="text-xs uppercase tracking-widest text-zinc-500">promesse aperte</div>
           {promises.map((p) => (
             <div key={p.playerId} className="mt-1">
-              🤝 Rinforzo in <b>{p.position}</b> (≥{p.minOverall}) promesso a {p.playerName} — entro
-              la giornata {p.deadlineRound}
+              <Ic name="handshake" /> Rinforzo in <b>{p.position}</b> (≥{p.minOverall}) promesso a{' '}
+              {p.playerName} — entro la giornata {p.deadlineRound}
               {p.deadlineYear !== session.year ? ` del ${p.deadlineYear}` : ''}.
             </div>
           ))}
@@ -110,7 +112,7 @@ export function ContractsPane({ session, accent }: { session: GameSession; accen
                     className="rounded border border-zinc-700 px-2 py-1 text-xs hover:bg-zinc-800"
                     onClick={() => open(r.id)}
                   >
-                    📠 Tratta
+                    <Ic name="ink_pen" /> Tratta
                   </button>
                 </td>
               </tr>
@@ -187,7 +189,6 @@ function RenewalTable({
 
   const waiting = shown < nv.log.length;
   const mood = nv.mood;
-  const moodEmoji = mood < 0.3 ? '😠' : mood < 0.5 ? '😒' : mood < 0.7 ? '🙂' : '🤝';
   const moodColor = mood < 0.3 ? '#ef4444' : mood < 0.5 ? '#f59e0b' : '#34d399';
   const base = suggestedBonuses(session);
 
@@ -236,7 +237,9 @@ function RenewalTable({
           <div className="flex items-start gap-3">
             {heat && <HeatCard view={heat} compact />}
             <div className="text-right">
-              <div className="text-2xl">{moodEmoji}</div>
+              <div className="text-2xl" style={{ color: moodColor }}>
+                <Ic name={moodIcon(mood)} fill />
+              </div>
               <div className="mt-1 h-1.5 w-20 overflow-hidden rounded bg-zinc-800">
                 <div
                   className="h-full transition-all duration-500"
@@ -326,10 +329,10 @@ function RenewalTable({
                   title="promessa di un rinforzo nel reparto — si verifica davvero"
                 >
                   <option value="">nessuna promessa</option>
-                  <option value="GK">🤝 rinforzo GK</option>
-                  <option value="DF">🤝 rinforzo DF</option>
-                  <option value="MF">🤝 rinforzo MF</option>
-                  <option value="FW">🤝 rinforzo FW</option>
+                  <option value="GK">rinforzo GK</option>
+                  <option value="DF">rinforzo DF</option>
+                  <option value="MF">rinforzo MF</option>
+                  <option value="FW">rinforzo FW</option>
                 </select>
               </div>
 
@@ -383,13 +386,23 @@ function RenewalTable({
                       : 'text-amber-300'
                 }`}
               >
-                {nv.stage === 'done'
-                  ? '✅ Rinnovo firmato'
-                  : nv.stage === 'stalled'
-                    ? '⏳ Sta prendendo tempo'
-                    : nv.stage === 'leaving'
-                      ? '🚪 Andrà via a scadenza'
-                      : '❌ Tavolo saltato'}
+                {nv.stage === 'done' ? (
+                  <>
+                    <Ic name="task_alt" /> Rinnovo firmato
+                  </>
+                ) : nv.stage === 'stalled' ? (
+                  <>
+                    <Ic name="hourglass_top" /> Sta prendendo tempo
+                  </>
+                ) : nv.stage === 'leaving' ? (
+                  <>
+                    <Ic name="door_open" /> Andrà via a scadenza
+                  </>
+                ) : (
+                  <>
+                    <Ic name="close" /> Tavolo saltato
+                  </>
+                )}
               </span>
               <button
                 type="button"

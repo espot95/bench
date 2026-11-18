@@ -5,6 +5,7 @@
  */
 
 import { useState } from 'react';
+import { Ic } from './Ic';
 import { SummerMap } from './SummerMap';
 import { type GameSession, acceptConcert, concertView, declineConcert } from './game';
 import type { ClubIdentity } from './identity';
@@ -32,9 +33,10 @@ export function EventsPane({ session, id }: { session: GameSession; id: ClubIden
           accendono alla scelta, rotta di volo animata per il tour. */}
       <SummerMap session={session} id={id} onMsg={(m) => act(() => m)} />
       <p className="text-xs text-zinc-500">
-        🏔 le mete di ritiro (la qualità delle strutture prepara la stagione) · ✈ le città del tour
-        (soldi e tifosi nei mercati). Ritiro e tour si scelgono una volta per estate, prima della 1ª
-        giornata. I TERRITORI conquistati, le missioni e i negozi vivono nell'
+        <Ic name="terrain" /> le mete di ritiro (la qualità delle strutture prepara la stagione) ·{' '}
+        <Ic name="travel" /> le città del tour (soldi e tifosi nei mercati). Ritiro e tour si
+        scelgono una volta per estate, prima della 1ª giornata. I TERRITORI conquistati, le missioni
+        e i negozi vivono nell'
         <b>Ufficio Commerciale</b>, in città.
       </p>
 

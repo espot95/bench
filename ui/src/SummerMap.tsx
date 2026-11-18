@@ -11,6 +11,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
 import { RITIRO_SPOTS, TOUR_DESTINATIONS } from '../../src/engine/events';
 import { Help } from './Help';
+import { Ic, icHtml } from './Ic';
 import { addBasemap, clubTintFilter } from './basemap';
 import { type GameSession, chooseRitiro, chooseTour, summerView } from './game';
 import type { ClubIdentity } from './identity';
@@ -19,15 +20,23 @@ const M = (n: number) => `${(n / 1e6).toFixed(1)}M`;
 
 type Sel = { kind: 'ritiro' | 'tour'; id: string } | null;
 
+/** Colori e icone Material dei pin estivi (stile medaglione, come l'hub). */
+const PIN_COLOR = { ritiro: '#4ade80', tour: '#38bdf8' } as const;
+const PIN_IC = { ritiro: 'terrain', tour: 'travel' } as const;
+
 function pinIcon(kind: 'ritiro' | 'tour', state: 'idle' | 'on' | 'off'): L.DivIcon {
-  const glyph = kind === 'ritiro' ? '🏔️' : '✈️';
+  const pc = PIN_COLOR[kind];
   return L.divIcon({
-    html: `<div class="summer-pin ${state === 'on' ? 'pin-on' : state === 'off' ? 'pin-off' : ''}">${glyph}</div>`,
+    html: `<span class="hub-badge ${state === 'on' ? 'pin-on' : state === 'off' ? 'pin-off' : ''}" style="--pc:${pc}">${icHtml(PIN_IC[kind], `font-size:16px;color:${pc}`)}</span>`,
     className: 'hub-marker',
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   });
 }
+
+/** L'icona della meta dentro tooltip e pannelli (stessa grafia del pin). */
+const icInline = (kind: 'ritiro' | 'tour') =>
+  icHtml(PIN_IC[kind], `font-size:13px;vertical-align:-2.5px;color:${PIN_COLOR[kind]}`);
 
 export function SummerMap({
   session,
@@ -121,7 +130,7 @@ export function SummerMap({
         r.id,
         r.lat ?? id.city.lat,
         r.lon ?? id.city.lon,
-        `🏔 ${r.name} · strutture ${r.quality}/100 · ${M(r.cost)}`,
+        `${icInline('ritiro')} ${r.name} · strutture ${r.quality}/100 · ${M(r.cost)}`,
       );
     }
     for (const d of summerView(session).tours) {
@@ -132,7 +141,7 @@ export function SummerMap({
         d.id,
         dest.lat,
         dest.lon,
-        `✈ ${d.name} · stima ${M(d.estimate)}${d.affinity ? ' · ★ mercato caldo' : ''}`,
+        `${icInline('tour')} ${d.name} · stima ${M(d.estimate)}${d.affinity ? ' · ★ mercato caldo' : ''}`,
       );
     }
 
@@ -173,7 +182,8 @@ export function SummerMap({
       const r = summer.ritiri.find((x) => x.id === sel.id);
       if (!r) return null;
       return {
-        title: `🏔 ${r.name}`,
+        kind: 'ritiro' as const,
+        title: r.name,
         line: `strutture ${r.quality}/100 · ${r.blurb}`,
         money: `costo ${M(r.cost)}`,
         moneyTone: 'text-red-300',
@@ -184,7 +194,8 @@ export function SummerMap({
     const t = summer.tours.find((x) => x.id === sel.id);
     if (!t) return null;
     return {
-      title: `✈ ${t.name}`,
+      kind: 'tour' as const,
+      title: t.name,
       line: `${t.distance === 'lontano' ? 'volo lungo: gambe pesanti al rientro' : t.distance === 'medio' ? 'trasferta media' : 'dietro casa'}${t.affinity ? ' · ★ mercato caldo' : ''}`,
       money: `stima ${M(t.estimate)}`,
       moneyTone: t.estimate >= 0 ? 'text-emerald-300' : 'text-red-300',
@@ -199,14 +210,14 @@ export function SummerMap({
       {/* stato dell'estate, sopra la mappa */}
       <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-lg border border-zinc-700/80 bg-zinc-950/85 px-3 py-2 text-xs backdrop-blur">
         <div className="pointer-events-auto">
-          🏔 Ritiro:{' '}
+          <Ic name="terrain" style={{ color: PIN_COLOR.ritiro }} /> Ritiro:{' '}
           <b className={summer.ritiroId ? 'text-emerald-300' : 'text-zinc-400'}>
             {summer.ritiri.find((r) => r.id === summer.ritiroId)?.name ?? '— da scegliere'}
           </b>
           <Help text="Il ritiro estivo prepara la squadra: più le strutture della meta sono buone, più forma e meno infortuni avrai nelle prime 10 giornate. Si sceglie prima della 1ª giornata: dopo, se ne riparla l'estate prossima." />
         </div>
         <div className="pointer-events-auto">
-          ✈ Tour:{' '}
+          <Ic name="travel" style={{ color: PIN_COLOR.tour }} /> Tour:{' '}
           <b className={summer.tourId ? 'text-emerald-300' : 'text-zinc-400'}>
             {summer.tours.find((t) => t.id === summer.tourId)?.name ?? '— da scegliere'}
           </b>
@@ -220,7 +231,10 @@ export function SummerMap({
       {detail && (
         <div className="note-in absolute bottom-3 left-1/2 z-[1000] w-[min(92%,440px)] -translate-x-1/2 rounded-lg border border-zinc-600 bg-zinc-950/95 p-3 text-sm backdrop-blur">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-bold">{detail.title}</span>
+            <span className="font-bold">
+              <Ic name={PIN_IC[detail.kind]} style={{ color: PIN_COLOR[detail.kind] }} />{' '}
+              {detail.title}
+            </span>
             <span className={`text-xs font-semibold ${detail.moneyTone}`}>{detail.money}</span>
           </div>
           <div className="mt-0.5 text-xs text-zinc-400">{detail.line}</div>

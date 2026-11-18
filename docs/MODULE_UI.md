@@ -327,3 +327,16 @@ su hover insieme all'etichetta (`city-label-hot`, var `--pc` dal marker);
 etichette più leggibili (11px bold, ombra). Le altre mappe (mercato/estate/
 commerciale) conservano l'svg nudo con hover scale. Tutto rispetta
 `prefers-reduced-motion`; zero logica toccata.
+
+§12-bis (richiesta utente): le EMOJI-icona spariscono dai punti caldi — i pin
+del planisfero estivo diventano medaglioni `hub-badge` con icone Material
+(terrain verde ritiro / travel azzurro tour, scelta che pulsa col suo colore
+via `--pc`, fratelli in grayscale), tooltip e pannelli usano la stessa grafia
+(`icHtml`); nel mercato tab, stati dei tavoli, chat e bottoni passano a `Ic`
+(search/star/psychology/table_restaurant, business_center, task_alt, ink_pen,
+handshake, mail) e l'umore ai tavoli è `moodIcon()` condiviso in bits.tsx
+(sentiment_* colorato, via le faccine); stesso giro sul tavolo rinnovi
+(ContractsPane). SCROLLBAR custom globali in index.css: sottili e scure
+(scrollbar-width/color standard + fallback ::-webkit per Safari) — valgono
+anche dentro le modali. Restano emoji solo dove sono CONTENUTO (cartellini
+🟨🟥, semafori finanze, soddisfazione sponsor).
