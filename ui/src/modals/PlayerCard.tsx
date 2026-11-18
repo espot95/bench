@@ -191,12 +191,12 @@ export function PlayerCardBody({
         }}
       />
 
-      {/* ---- Embedded: i DUE radar fianco a fianco, stile led (richiesta utente) ---- */}
+      {/* ---- Embedded: i DUE radar fianco a fianco, stile led. Il secondo è la
+              STAGIONE in medie vere: sempre in vista, dalla 1ª giornata. ---- */}
       {embedded &&
         (() => {
           const perc =
             v.percentiles && 'ready' in v.percentiles && v.percentiles.ready ? v.percentiles : null;
-          if (!perc && !v.carattere.radar) return null;
           return (
             <div className="mb-4 flex flex-wrap items-start justify-center gap-x-10 gap-y-3">
               {perc && (
@@ -207,14 +207,18 @@ export function PlayerCardBody({
                   <Radar metrics={perc.metrics} color={accent} size={220} glow />
                 </div>
               )}
-              {v.carattere.radar && (
-                <div className="flex flex-col items-center">
-                  <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
-                    carattere emerso
-                  </div>
-                  <Radar metrics={v.carattere.radar} color={accent} size={220} glow />
+              <div className="flex flex-col items-center">
+                <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+                  la stagione in numeri (medie)
                 </div>
-              )}
+                {v.statsRadar ? (
+                  <Radar metrics={v.statsRadar} color={accent} size={220} glow />
+                ) : (
+                  <p className="mt-6 max-w-[200px] text-center text-xs text-zinc-500">
+                    Si accende alla 1ª presenza stagionale.
+                  </p>
+                )}
+              </div>
             </div>
           );
         })()}
@@ -296,8 +300,7 @@ export function PlayerCardBody({
         {/* ---- Carattere: sintesi, pro/contro, radar emerso ---- */}
         <Pannello title="Carattere">
           <p className="mb-1 text-[11px] text-zinc-500">{v.carattere.note}</p>
-          {/* In embedded il radar del carattere è già in testa, accanto ai percentili. */}
-          {!embedded && v.carattere.radar && (
+          {v.carattere.radar && (
             <div className="flex justify-center">
               <Radar metrics={v.carattere.radar} color={accent} size={190} />
             </div>

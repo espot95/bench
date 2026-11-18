@@ -432,6 +432,75 @@ function interestFor(s: GameSession, p: Player, est: number, owner: Club | null)
   return { count: Math.min(5, bestCount), plus: bestCount > 5, league: bestLeague };
 }
 
+/**
+ * Il radar della STAGIONE (richiesta utente: "sempre in vista, dalle medie"):
+ * assi per reparto con scale fisse ragionevoli — numeri veri nell'etichetta,
+ * niente percentili e niente gate. Pagella 4-10, km su 13/gara.
+ */
+function statsRadarOf(
+  st: NonNullable<ReturnType<typeof seasonStatsView>>,
+  pos: Position,
+): { label: string; pct: number; value: string }[] {
+  const pct = (v: number) => Math.max(3, Math.min(100, Math.round(v)));
+  const apps = Math.max(1, st.apps);
+  const pagella = {
+    label: 'Pagella',
+    pct: pct(((st.rating - 4) / 6) * 100),
+    value: st.rating.toFixed(2),
+  };
+  const corsa = { label: 'Km/gara', pct: pct((st.km / 13) * 100), value: st.km.toFixed(1) };
+  if (pos === 'GK')
+    return [
+      { label: 'Parate', pct: pct(st.savePct * 100), value: `${Math.round(st.savePct * 100)}%` },
+      {
+        label: 'Inviolate',
+        pct: pct((st.cleanSheets / apps) * 100),
+        value: `${st.cleanSheets}`,
+      },
+      {
+        label: 'xG evitati',
+        pct: pct(50 + st.psxgDiff * 8),
+        value: `${st.psxgDiff >= 0 ? '+' : ''}${st.psxgDiff.toFixed(1)}`,
+      },
+      pagella,
+      corsa,
+    ];
+  if (pos === 'DF')
+    return [
+      {
+        label: 'Contrasti',
+        pct: pct(st.tackleWinPct * 100),
+        value: `${Math.round(st.tackleWinPct * 100)}%`,
+      },
+      {
+        label: 'Aerei',
+        pct: pct(st.aerialWinPct * 100),
+        value: `${Math.round(st.aerialWinPct * 100)}%`,
+      },
+      { label: 'Inviolate', pct: pct((st.cleanSheets / apps) * 100), value: `${st.cleanSheets}` },
+      {
+        label: 'Gol+Ass',
+        pct: pct(((st.goals + st.assists) / apps / 0.4) * 100),
+        value: `${st.goals + st.assists}`,
+      },
+      pagella,
+      corsa,
+    ];
+  const golCap = pos === 'FW' ? 0.9 : 0.45;
+  return [
+    { label: 'Gol', pct: pct((st.goals / apps / golCap) * 100), value: `${st.goals}` },
+    { label: 'Assist', pct: pct((st.assists / apps / 0.45) * 100), value: `${st.assists}` },
+    { label: 'Tiri/90', pct: pct((st.shots90 / 4.5) * 100), value: st.shots90.toFixed(1) },
+    {
+      label: 'Precisione',
+      pct: pct(st.passAcc * 100),
+      value: `${Math.round(st.passAcc * 100)}%`,
+    },
+    pagella,
+    corsa,
+  ];
+}
+
 function procuratoreLine(p: Player): string {
   if (p.agencyId === null) return 'Si rappresenta da solo: tratta direttamente, senza commissioni.';
   const t = p.personality;
@@ -709,6 +778,8 @@ export function schedaView(s: GameSession, name: string) {
     },
     // I blocchi già esistenti (scala mondo, coi loro gate).
     stats: st,
+    /** Radar "la stagione in numeri": medie VERE dalla 1ª giornata, zero gate. */
+    statsRadar: st && st.apps > 0 ? statsRadarOf(st, p.position) : null,
     /** Minuti massimi possibili finora (le leghe avanzano insieme): per l'anello. */
     minutesPossible:
       90 * new Set(s.season.fixtures.filter((f) => f.played).map((f) => f.round)).size,
