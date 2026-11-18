@@ -495,7 +495,8 @@ export function FormationPitch({
             <Ic name="restart_alt" /> lavagna dell'allenatore
           </button>
         </div>
-        <div className="max-h-[300px] space-y-1 overflow-y-auto pr-1">
+        {/* La panchina respira: scroll solo se sfora davvero l'altezza del campo. */}
+        <div className="max-h-[560px] space-y-1 overflow-y-auto pr-1">
           {fv.bench.map((b) => (
             <button
               key={b.id}

@@ -694,7 +694,7 @@ export default function App() {
         } as CSSProperties
       }
     >
-      <div className="mx-auto max-w-5xl p-6">
+      <div className="mx-auto max-w-7xl p-6">
         <header className="mb-4 flex items-baseline justify-between">
           <h1 className="text-2xl font-bold" style={{ color: id.accent }}>
             {session.club.name}
@@ -1179,7 +1179,7 @@ export default function App() {
                 return (
                   <div className="grid gap-4 lg:grid-cols-[230px_1fr]">
                     <div
-                      className="max-h-[78vh] overflow-y-auto pr-1"
+                      className="sticky top-4 max-h-[calc(100vh-140px)] self-start overflow-y-auto pr-1"
                       role="presentation"
                       onKeyDown={(e) => {
                         if (e.key === 'ArrowDown') {

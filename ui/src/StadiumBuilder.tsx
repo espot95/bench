@@ -5,6 +5,7 @@
  */
 
 import { useState } from 'react';
+import { Ic } from './Ic';
 import {
   type GameSession,
   type PriceLevel,
@@ -109,7 +110,7 @@ export function StadiumBuilder({
                       }
                     }}
                   >
-                    ✏️
+                    <Ic name="edit" />
                   </button>
                 </div>
                 <div className="text-xs text-zinc-500">

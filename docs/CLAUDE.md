@@ -2124,6 +2124,12 @@ giocatore INCORPORATA a destra. PlayerCardBody estratto da modals/PlayerCard
 narrowing TS dei percentili rimesso inline — la const boolean non narrowava);
 PlayerCard resta il guscio modale identico per mercato/classifiche/formazione.
 Moduli: ui/src/modals/PlayerCard.tsx, ui/src/App.tsx, docs/MODULE_UI.md.
+Rifinitura (richiesta utente): contenitore schermate max-w-5xl→7xl (più roba a
+video); lista Rosa sticky top-4 con max-h calc(100vh-140px) (niente scrollbar
+se lo spazio c'è, e resta in vista scrollando la scheda); panchina della
+lavagna max-h 300→560px (scroll solo se sfora il campo); matita emoji ✏️ del
+rinomina-settore (StadiumBuilder) → Ic edit. Moduli: ui/src/App.tsx,
+ui/src/FormationPitch.tsx, ui/src/StadiumBuilder.tsx.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;
