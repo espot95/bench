@@ -43,7 +43,7 @@ function Pannello({
   className?: string;
 }) {
   return (
-    <div className={`rounded-lg border border-zinc-800 bg-zinc-950/50 p-3 ${className}`}>
+    <div className={`sub-card p-3 ${className}`}>
       <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">{title}</div>
       {children}
     </div>

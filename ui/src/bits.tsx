@@ -61,7 +61,7 @@ export function Chip({ k, v, accent }: { k: string; v: string; accent?: string }
     I margini negativi mangiano il p-4 della card che la ospita. */
 export function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div className="sec-head -mx-4 -mt-4 mb-4 flex items-center gap-3 rounded-t-xl px-4 py-3">
+    <div className="sec-head -mx-4 -mt-4 mb-4 flex items-center gap-3 rounded-t-[18px] px-4 py-3">
       <button
         type="button"
         onClick={onBack}
