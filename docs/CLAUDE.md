@@ -2116,6 +2116,14 @@ separatore 2px tra i reparti. Lavagna tattica (FormationPitch): ROLE_COLOR
 importato da bits, pedine ILLUMINATE (drop-shadow del colore reparto, più forte
 da selezionate), pallini panchina con boxShadow. Moduli: ui/src/bits.tsx,
 ui/src/App.tsx, ui/src/game/tactics.ts, ui/src/FormationPitch.tsx.
+ROSA MASTER-DETAIL (richiesta utente, MODULE_UI §11-ter): il tab Rosa diventa
+lista sinistra (230px: chip reparto + nome, gruppi GK→FW, attivo con inset
+accent, ↑/↓ da tastiera, stato rosaSel resettato al cambio sessione) + scheda
+giocatore INCORPORATA a destra. PlayerCardBody estratto da modals/PlayerCard
+(prop embedded: radar percentili in testa al centro, "Sul campo" solo heatmap;
+narrowing TS dei percentili rimesso inline — la const boolean non narrowava);
+PlayerCard resta il guscio modale identico per mercato/classifiche/formazione.
+Moduli: ui/src/modals/PlayerCard.tsx, ui/src/App.tsx, docs/MODULE_UI.md.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

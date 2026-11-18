@@ -340,3 +340,12 @@ handshake, mail) e l'umore ai tavoli è `moodIcon()` condiviso in bits.tsx
 (scrollbar-width/color standard + fallback ::-webkit per Safari) — valgono
 anche dentro le modali. Restano emoji solo dove sono CONTENUTO (cartellini
 🟨🟥, semafori finanze, soddisfazione sponsor).
+
+§11-ter — Rosa MASTER-DETAIL (richiesta utente): il tab Rosa non è più una
+tabella+modale ma lista asciutta a sinistra (chip di reparto colorato + nome,
+raggruppata GK→FW, riga attiva con filetto d'accento, frecce ↑/↓) e a destra la
+SCHEDA vera incorporata. `PlayerCardBody` estratto da PlayerCard (prop
+`embedded`): in embedded il radar dei percentili apre la scheda in alto al
+centro e il pannello "Sul campo" tiene solo la heatmap; la modale resta
+identica ovunque altrove (mercato, classifiche, formazione) — un solo corpo,
+due gusci.

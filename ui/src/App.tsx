@@ -71,7 +71,7 @@ import {
 import { clubIdentity, presidentType } from './identity';
 import { CupModal } from './modals/CupModal';
 import { LeagueTableModal } from './modals/LeagueTableModal';
-import { PlayerCard } from './modals/PlayerCard';
+import { PlayerCard, PlayerCardBody } from './modals/PlayerCard';
 import { SaveDialog } from './saves/SaveDialog';
 import { SavesScreen } from './saves/SavesScreen';
 import { localStore } from './saves/local';
@@ -150,6 +150,8 @@ export default function App() {
   const [dayMode, setDayMode] = useState(false);
   /** Campo d'allenamento: formazione con le pedine o tabella rosa. */
   const [campoTab, setCampoTab] = useState<'formazione' | 'piano' | 'rosa'>('formazione');
+  /** Rosa master-detail: il giocatore aperto nel pannello destro. */
+  const [rosaSel, setRosaSel] = useState<string | null>(null);
   const [, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
   /** Piazzamento di una struttura in città: si sceglie il punto sulla mappa. */
@@ -173,6 +175,7 @@ export default function App() {
     setTableTab(null);
     setSedeTab('consiglio');
     setCampoTab('formazione');
+    setRosaSel(null);
     setScoutNation(null);
   }, [session]);
   const seed = 42;
@@ -1159,50 +1162,74 @@ export default function App() {
                 <MatchPlan session={session} accent={id.accent} />
               </div>
             )}
-            {campoTab === 'rosa' && (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-zinc-800 text-left text-[11px] uppercase tracking-wider text-zinc-500">
-                    <th className="py-1.5 pr-2">Reparto</th>
-                    <th>Giocatore</th>
-                    <th>Età</th>
-                    <th>
-                      Livello
-                      <Help text="La forza complessiva del giocatore in stelle, da 1 (fondo rosa) a 5 (fuoriclasse). Passa il mouse per il giudizio nella scala dei campionati; clicca la riga per la scheda completa." />
-                    </th>
-                    <th>Morale</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {squadRows(session).map((p, i, rows) => (
-                    <tr
-                      key={p.name}
-                      onClick={() => setSelectedPlayer(p.name)}
-                      onKeyDown={(e) => e.key === 'Enter' && setSelectedPlayer(p.name)}
-                      className={`cursor-pointer border-b border-zinc-800/60 hover:bg-zinc-800/60 ${
-                        i > 0 && rows[i - 1]!.pos !== p.pos ? 'border-t-2 border-t-zinc-700' : ''
-                      }`}
+            {campoTab === 'rosa' &&
+              (() => {
+                // Master-detail (richiesta utente): lista asciutta a sinistra,
+                // la scheda vera (embedded, radar in testa) fissa a destra.
+                const rows = squadRows(session);
+                const sel =
+                  rosaSel && rows.some((r) => r.name === rosaSel)
+                    ? rosaSel
+                    : (rows[0]?.name ?? null);
+                const move = (dir: -1 | 1) => {
+                  const i = rows.findIndex((r) => r.name === sel);
+                  const next = rows[i + dir];
+                  if (next) setRosaSel(next.name);
+                };
+                return (
+                  <div className="grid gap-4 lg:grid-cols-[230px_1fr]">
+                    <div
+                      className="max-h-[78vh] overflow-y-auto pr-1"
+                      role="presentation"
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          move(1);
+                        }
+                        if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          move(-1);
+                        }
+                      }}
                     >
-                      <td className="py-1 pr-2">
-                        {/* la banda di reparto, come i chip della home */}
-                        <span
-                          className="inline-block rounded-lg border border-zinc-800/80 border-l-2 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 px-2 py-0.5 text-[11px] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-                          style={{ borderLeftColor: ROLE_COLOR[p.pos] ?? '#52525b' }}
+                      {rows.map((p, i) => (
+                        <button
+                          key={p.name}
+                          type="button"
+                          onClick={() => setRosaSel(p.name)}
+                          className={`flex w-full items-center gap-2 border-zinc-800/60 border-b px-1.5 py-1.5 text-left text-sm transition-colors ${
+                            i > 0 && rows[i - 1]!.pos !== p.pos
+                              ? 'border-t-2 border-t-zinc-700'
+                              : ''
+                          } ${sel === p.name ? 'bg-zinc-800/70' : 'hover:bg-zinc-800/40'}`}
+                          style={
+                            sel === p.name ? { boxShadow: `inset 2px 0 0 ${id.accent}` } : undefined
+                          }
                         >
-                          {p.pos}
-                        </span>
-                      </td>
-                      <td className="font-medium">{p.name}</td>
-                      <td className="text-zinc-400">{p.age}</td>
-                      <td className="font-bold text-amber-300" title={p.band}>
-                        {p.stars}
-                      </td>
-                      <td className="text-zinc-400">{p.morale}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                          {/* la banda di reparto, come i chip della home */}
+                          <span
+                            className="inline-block shrink-0 rounded-lg border border-zinc-800/80 border-l-2 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 px-2 py-0.5 text-[11px] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                            style={{ borderLeftColor: ROLE_COLOR[p.pos] ?? '#52525b' }}
+                          >
+                            {p.pos}
+                          </span>
+                          <span
+                            className={`min-w-0 truncate ${sel === p.name ? 'font-semibold' : ''}`}
+                            title={`${p.band} · ${p.morale}`}
+                          >
+                            {p.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <div key={sel} className="anim-in min-w-0">
+                      {sel && (
+                        <PlayerCardBody session={session} name={sel} accent={id.accent} embedded />
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
           </section>
         )}
       </div>
