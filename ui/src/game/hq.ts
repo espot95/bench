@@ -25,7 +25,7 @@ import {
 } from '../../../src/engine/stadium';
 import { marketingMatchGate, stadiumNamingName } from '../../../src/finances/marketing';
 import { FINANCES, expectedPositionByReputation } from '../../../src/finances/season-economy';
-import { overdraftLimit } from '../../../src/finances/treasury';
+import { FISCAL, overdraftLimit, sustainability } from '../../../src/finances/treasury';
 import { generateWorld } from '../../../src/generation/generate-world';
 import { createRng } from '../../../src/rng/rng';
 import { groupLedger, hashStr, refreshTreasury } from './shared';
@@ -56,6 +56,103 @@ export function sedeView(s: GameSession) {
     weeklyBill: clubWageBill(s.world, s.club),
     incomes: groupLedger(f.incomes),
     expenses: groupLedger(f.expenses),
+  };
+}
+
+/**
+ * Il CONSIGLIO vivo (richiesta utente: KPI e grafici "led"): posizione giornata
+ * per giornata (PURA, dai risultati già giocati — zero storage), forma, gauge
+ * ingaggi/cap, mattonelle KPI e scadenze. Guscio: solo derivazioni.
+ */
+export function consiglioView(s: GameSession) {
+  const world = s.world;
+  const club = s.club;
+  const clubId = club.id as string;
+  const league = leagueOfClub(world, club.id);
+  const clubIds = league.clubIds as unknown as string[];
+
+  // Posizione per giornata: classifica incrementale sui fixtures giocati.
+  const played = s.season.fixtures
+    .filter((f) => f.played && f.homeGoals !== null && f.awayGoals !== null)
+    .sort((a, b) => a.round - b.round);
+  const table = new Map(clubIds.map((id) => [id, { p: 0, gd: 0, gf: 0 }]));
+  const positions: number[] = [];
+  const rounds = [...new Set(played.map((f) => f.round))].sort((a, b) => a - b);
+  for (const rd of rounds) {
+    for (const f of played) {
+      if (f.round !== rd) continue;
+      const h = table.get(f.homeClubId as string);
+      const a = table.get(f.awayClubId as string);
+      if (!h || !a) continue;
+      const hg = f.homeGoals ?? 0;
+      const ag = f.awayGoals ?? 0;
+      h.p += hg > ag ? 3 : hg === ag ? 1 : 0;
+      a.p += ag > hg ? 3 : hg === ag ? 1 : 0;
+      h.gd += hg - ag;
+      a.gd += ag - hg;
+      h.gf += hg;
+      a.gf += ag;
+    }
+    const rows = clubIds
+      .map((id) => ({ id, ...(table.get(id) ?? { p: 0, gd: 0, gf: 0 }) }))
+      .sort((x, y) => y.p - x.p || y.gd - x.gd || y.gf - x.gf);
+    positions.push(rows.findIndex((x) => x.id === clubId) + 1);
+  }
+
+  // Forma: ultime 5 giocate.
+  const form = played
+    .filter((f) => (f.homeClubId as string) === clubId || (f.awayClubId as string) === clubId)
+    .slice(-5)
+    .map((f) => {
+      const my = (f.homeClubId as string) === clubId ? (f.homeGoals ?? 0) : (f.awayGoals ?? 0);
+      const their = (f.homeClubId as string) === clubId ? (f.awayGoals ?? 0) : (f.homeGoals ?? 0);
+      return my > their ? ('V' as const) : my === their ? ('N' as const) : ('P' as const);
+    });
+
+  // Gauge squad-cost: quota del cap UEFA già consumata.
+  const sus = sustainability(world, club, s.year);
+  const capUsed = sus.ratio / FISCAL.SQUAD_COST_CAP;
+
+  // Mattonelle KPI.
+  const players = club.playerIds.map((id) => world.players.get(id)).filter((p) => p !== undefined);
+  const moraleAvg =
+    players.length > 0 ? players.reduce((t, p) => t + p.morale, 0) / players.length : 0.5;
+  const ageAvg = players.length > 0 ? players.reduce((t, p) => t + p.age, 0) / players.length : 0;
+  const sponsors = club.sponsors ?? [];
+  const sponsorSat =
+    sponsors.length > 0 ? sponsors.reduce((t, c) => t + c.satisfaction, 0) / sponsors.length : null;
+  const foreignFans = Object.values(club.foreignFans ?? {}).reduce((t, m) => t + (m?.fans ?? 0), 0);
+  const fill = stadiumView(s).fill;
+
+  // Scadenze e prossimi passi.
+  const expiring = players.filter((p) => {
+    const c = p.contractId ? world.contracts.get(p.contractId) : undefined;
+    return c !== undefined && c.endYear <= s.year;
+  }).length;
+  const openSlots = (['maglia', 'tecnico', 'stadio', 'allenamento'] as const).filter(
+    (slot) => !sponsors.some((c) => c.slot === slot),
+  ).length;
+
+  return {
+    positions,
+    nClubs: clubIds.length,
+    expectedPos: expectedPositionByReputation(world, club),
+    form,
+    capUsed,
+    capStatus: sus.status,
+    wagesYear: clubWageBill(world, club) * 52,
+    amortization: sus.amortization,
+    moraleAvg,
+    ageAvg,
+    sponsorSat,
+    foreignFans,
+    fill,
+    expiring,
+    openSlots,
+    missions: (s.missions ?? []).map((m) => ({
+      // Le missioni del board così come sono: titolo + stato leggibile.
+      ...m,
+    })),
   };
 }
 

@@ -8,6 +8,7 @@ import { Ic } from '../Ic';
 import { DualLines, HBars, NEG, POS, SeasonNetBars } from '../charts';
 import {
   type GameSession,
+  botteghinoSettori,
   financeDashboard,
   financeDetail,
   financeTrends,
@@ -453,70 +454,119 @@ export function FinanceTab({
             .map((f) => ({ label: yy(f.year), value: f.net, forecast: true })),
         ];
         return (
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg sub-card p-3">
-              <h4 className="mb-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                Ricavi e costi per stagione
-              </h4>
-              <DualLines rows={histRows} aLabel="ricavi" bLabel="costi" />
-            </div>
-            <div className="rounded-lg sub-card p-3">
-              <div className="mb-1 flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-widest text-zinc-500">
-                  Netto: storia + previsione
-                </h4>
-                <div className="flex gap-1">
-                  {([3, 5] as const).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setFcYears(n)}
-                      className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
-                        fcYears === n
-                          ? 'border-zinc-500 bg-zinc-800 text-zinc-100'
-                          : 'border-zinc-800 text-zinc-500 hover:bg-zinc-800/60'
-                      }`}
-                    >
-                      {n} stagioni
-                    </button>
-                  ))}
+          <>
+            {(() => {
+              // Botteghino per settore (§3.4): il legame prezzi ↔ finanze.
+              const bs = botteghinoSettori(session);
+              if (!bs || bs.sectors.length === 0) return null;
+              const max = Math.max(1, ...bs.sectors.map((x) => x.gate));
+              return (
+                <div className="rounded-lg sub-card p-3 text-sm">
+                  <h4 className="mb-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                    Botteghino per settore — gara-tipo di campionato
+                  </h4>
+                  <p className="mb-2 text-[11px] text-zinc-500">
+                    Dove entrano i soldi del botteghino coi TUOI prezzi (si cambiano in Ufficio
+                    Marketing → Prezzi per settore). Totale paganti ~
+                    <b className="text-emerald-300">
+                      {bs.total >= 1e6
+                        ? `${(bs.total / 1e6).toFixed(2)}M`
+                        : `${Math.round(bs.total / 1000)}k`}
+                    </b>
+                    /gara · stadio al {Math.round(bs.fill * 100)}%.
+                  </p>
+                  <div className="space-y-1.5">
+                    {bs.sectors.map((x) => (
+                      <div key={x.id} className="flex items-center gap-2 text-xs">
+                        <span className="w-40 shrink-0 truncate text-zinc-300">{x.name}</span>
+                        <span className="w-12 shrink-0 text-right text-zinc-500">{x.euro}€</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded bg-zinc-800">
+                          <div
+                            className="gauge-fill h-full rounded"
+                            style={{
+                              width: `${Math.round((x.gate / max) * 100)}%`,
+                              background: accent,
+                              boxShadow: `0 0 6px ${accent}`,
+                            }}
+                          />
+                        </div>
+                        <span className="w-14 shrink-0 text-right text-zinc-400">
+                          {Math.round(x.gate / 1000)}k
+                        </span>
+                        <span className="w-12 shrink-0 text-right text-zinc-600">
+                          {Math.round(x.fill * 100)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              );
+            })()}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-lg sub-card p-3">
+                <h4 className="mb-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                  Ricavi e costi per stagione
+                </h4>
+                <DualLines rows={histRows} aLabel="ricavi" bLabel="costi" />
               </div>
-              <SeasonNetBars rows={netRows} />
-              <p className="mt-1 text-[10px] text-zinc-600">
-                Previsione "a bocce ferme" (barre tratteggiate): voci strutturali attese + monte
-                ingaggi corrente + piano di ammortamento reale dei cartellini — migliora da sola man
-                mano che i cartellini si esauriscono. Niente mercato, coppe o eventi futuri.
-              </p>
+              <div className="rounded-lg sub-card p-3">
+                <div className="mb-1 flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                    Netto: storia + previsione
+                  </h4>
+                  <div className="flex gap-1">
+                    {([3, 5] as const).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setFcYears(n)}
+                        className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                          fcYears === n
+                            ? 'border-zinc-500 bg-zinc-800 text-zinc-100'
+                            : 'border-zinc-800 text-zinc-500 hover:bg-zinc-800/60'
+                        }`}
+                      >
+                        {n} stagioni
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <SeasonNetBars rows={netRows} />
+                <p className="mt-1 text-[10px] text-zinc-600">
+                  Previsione "a bocce ferme" (barre tratteggiate): voci strutturali attese + monte
+                  ingaggi corrente + piano di ammortamento reale dei cartellini — migliora da sola
+                  man mano che i cartellini si esauriscono. Niente mercato, coppe o eventi futuri.
+                </p>
+              </div>
+              <div className="rounded-lg sub-card p-3">
+                <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                  Composizione entrate
+                </h4>
+                <HBars
+                  rows={[...tr.dashboard.incomes]
+                    .sort((a, b) => b.amount - a.amount)
+                    .slice(0, 7)
+                    .map((r) => ({ label: r.label, value: r.amount }))}
+                  color={POS}
+                  width={300}
+                />
+              </div>
+              <div className="rounded-lg sub-card p-3">
+                <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                  Composizione uscite
+                </h4>
+                <HBars
+                  rows={[...tr.dashboard.expenses]
+                    .filter((r) => !r.nonCash)
+                    .sort((a, b) => b.amount - a.amount)
+                    .slice(0, 7)
+                    .map((r) => ({ label: r.label, value: r.amount }))}
+                  color={NEG}
+                  width={300}
+                />
+              </div>
             </div>
-            <div className="rounded-lg sub-card p-3">
-              <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                Composizione entrate
-              </h4>
-              <HBars
-                rows={[...tr.dashboard.incomes]
-                  .sort((a, b) => b.amount - a.amount)
-                  .slice(0, 7)
-                  .map((r) => ({ label: r.label, value: r.amount }))}
-                color={POS}
-                width={300}
-              />
-            </div>
-            <div className="rounded-lg sub-card p-3">
-              <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                Composizione uscite
-              </h4>
-              <HBars
-                rows={[...tr.dashboard.expenses]
-                  .filter((r) => !r.nonCash)
-                  .sort((a, b) => b.amount - a.amount)
-                  .slice(0, 7)
-                  .map((r) => ({ label: r.label, value: r.amount }))}
-                color={NEG}
-                width={300}
-              />
-            </div>
-          </div>
+          </>
         );
       })()}
     </div>

@@ -2154,6 +2154,32 @@ Fix Radar (richiesta utente): le etichette laterali lunghe ("Professionalità",
 "Leadership") venivano troncate dal viewBox — margine orizzontale PAD 40 per
 lato (width = size+80, esagono invariato). Vale per tutti i radar (carattere,
 percentili, lavagna). Modulo: ui/src/Radar.tsx.
+PREZZI PER SETTORE IN EURO + CONSIGLIO VIVO + GRAFICI LED (richiesta utente:
+"decido io il prezzo di ogni settore, via le fasce", "tanti grafici o kpi",
+"linee accese come led"). Docs PRIMA: MODULE_STADIUM §3.4 (prezzi €), MODULE_UI
+§13. (1) MOTORE: TicketPlan.sectorEuro (additivo), MKT.SECTOR_PRICE_MULT
+(principale 1.45 · distinti 1.05 · angoli 0.9 · curve 0.75 → CONSIGLIATO = base
+× carattere), suggestedSectorEuro/sectorEuroOf (fallback fasce legacy 0.7/1.4×,
+poi consigliato)/setSectorEuro; marketingMatchGate riscritto PER SETTORE
+(fillBase comune + elasticità del settore −PRICE_ELASTICITY×SECTOR_ELASTICITY×
+(€/consigliato−1) clampata, abbonati ripartiti sui posti, gate = Σ settori,
+fill = media pesata; MatchGate.sectors espone il dettaglio). sectorFactors resta
+solo legacy. Test nuovo (21° marketing): consigliati per carattere, curva
+che si svuota al raddoppio e tribuna insensibile, somma settori = gate, fasce
+legacy mappate. marketingSeasonGate/proiezioni seguono gratis. (2) UI
+biglietteria: via le Seg di fascia (classe e settore) — listino per classe solo
+STIME, settori con input € + bottone torna-al-consigliato + anteprima viva
+(fill% e incasso/gara del settore dalla gara-tipo); setMatchPrice/
+setSectorTicketPrice sostituiti da setSectorEuroAction. (3) Spark.tsx nuovo
+(Spark/FormStrip/GaugeArc/MinutesRing, CSS spark-draw/spark-dot), consiglioView
+in hq.ts (posizioni per giornata derivate pure, forma, gauge cap, KPI,
+ordini del giorno) dentro il tab Consiglio, anello minuti + linea carriera
+nella scheda (minutesPossible in schedaView), pannello "Botteghino per settore"
+in Finanze (botteghinoSettori in game/finance). Moduli: src/core/types.ts,
+src/finances/marketing.ts, src/finances/marketing.test.ts, ui/src/Spark.tsx
+(nuovo), ui/src/index.css, ui/src/game/{marketing,hq,finance,scheda}.ts,
+ui/src/MarketingPane.tsx, ui/src/App.tsx, ui/src/modals/PlayerCard.tsx,
+ui/src/screens/FinanceTab.tsx, docs/MODULE_STADIUM.md, docs/MODULE_UI.md.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

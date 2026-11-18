@@ -349,3 +349,23 @@ SCHEDA vera incorporata. `PlayerCardBody` estratto da PlayerCard (prop
 centro e il pannello "Sul campo" tiene solo la heatmap; la modale resta
 identica ovunque altrove (mercato, classifiche, formazione) — un solo corpo,
 due gusci.
+
+## 13. KPI e grafici "LED" (richiesta utente — IMPLEMENTATA)
+
+Nuovo `ui/src/Spark.tsx`, quattro mattoncini al neon (SVG puro, alone
+drop-shadow, animazione di tracciamento .spark-draw, reduced-motion ok):
+`Spark` (linea con invert/domain/refValue — la classifica ha l'1 in alto),
+`FormStrip` (pallini V/N/P accesi), `GaugeArc` (arco con soglia d'allerta),
+`MinutesRing` (anello % minuti). CONSIGLIO vivo (`consiglioView` in game/hq.ts,
+tutto DERIVATO, zero storage): posizione giornata-per-giornata (classifica
+incrementale pura dai fixtures giocati, riferimento tratteggiato = posizione
+attesa dalla reputazione), forma ultime 5, gauge monte ingaggi+ammortamenti vs
+cap UEFA (sustainability/FISCAL), 6 mattonelle KPI (morale rosa, età media,
+riempimento, soddisfazione sponsor, tifosi nel mondo, contratti in scadenza),
+"ordini del giorno" (slot sponsor scoperti + missioni impero). SCHEDA:
+anello minuti in testata (minutesPossible = 90 × giornate giocate — si lega
+alla crescita: giovane che non gioca = anello rosso) e linea LED della media
+voto per stagione nel pannello Carriera (domain 4.5-8, tratteggio = 6).
+FINANZE: pannello "Botteghino per settore" (botteghinoSettori in game/finance):
+per ogni settore prezzo €, barra incasso led e riempimento — il legame coi
+prezzi per settore dell'Ufficio Marketing (MODULE_STADIUM §3.4).

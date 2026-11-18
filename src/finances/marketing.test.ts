@@ -23,11 +23,14 @@ import {
   recentForm,
   resolveSeasonTickets,
   seasonTicketPrice,
+  sectorEuroOf,
+  setSectorEuro,
   settleMarketingYear,
   signBoardDeal,
   signNamingDeal,
   stadiumNamingName,
   subscriberDemand,
+  suggestedSectorEuro,
   testimonialBoost,
 } from './marketing.js';
 import { settleForeignFans } from './sponsors.js';
@@ -444,5 +447,48 @@ describe('ufficio marketing (MODULE_STADIUM §3.4)', () => {
     const mktGate = club.finances.incomes.filter((e) => e.type === 'gate').at(-1)!.amount;
     expect(mktGate).not.toBe(legacyGate);
     expect(mktGate).toBeGreaterThan(0);
+  });
+
+  it('sector euros: suggested follows the sector character, elasticity bites the curva, legacy bands map over', () => {
+    const { world, club } = career();
+    openOffice(club);
+    // Il consigliato segue il carattere: tribuna > distinti > curva.
+    const sugTrib = suggestedSectorEuro(world, club, 'principale');
+    const sugCurva = suggestedSectorEuro(world, club, 'curvaNord');
+    expect(sugTrib).toBeGreaterThan(sugCurva);
+
+    // Default: il botteghino per settore usa i consigliati e la somma è il gate.
+    const base = marketingMatchGate(world, club, 'campionato', 0.5);
+    expect(base.sectors.length).toBeGreaterThan(0);
+    expect(base.sectors.reduce((s, x) => s + x.gate, 0)).toBe(base.gate);
+    expect(base.sectors.reduce((s, x) => s + x.paying, 0) + 0).toBe(base.attendance);
+
+    // Raddoppio il prezzo della curva: quella curva si svuota, le altre no.
+    setSectorEuro(club, 'curvaNord', sugCurva * 2);
+    const caro = marketingMatchGate(world, club, 'campionato', 0.5);
+    const curvaBefore = base.sectors.find((x) => x.id === 'curvaNord')!;
+    const curvaAfter = caro.sectors.find((x) => x.id === 'curvaNord')!;
+    expect(curvaAfter.fill).toBeLessThan(curvaBefore.fill);
+    const tribAfter = caro.sectors.find((x) => x.id === 'principale')!;
+    const tribBefore = base.sectors.find((x) => x.id === 'principale')!;
+    expect(tribAfter.fill).toBeCloseTo(tribBefore.fill, 6);
+
+    // La stessa deviazione pesa MENO sulla tribuna (elasticità 0.4 vs 1.6).
+    setSectorEuro(club, 'curvaNord', null);
+    setSectorEuro(club, 'principale', sugTrib * 2);
+    const tribCara = marketingMatchGate(world, club, 'campionato', 0.5);
+    const dropTrib = tribBefore.fill - tribCara.sectors.find((x) => x.id === 'principale')!.fill;
+    const dropCurva = curvaBefore.fill - curvaAfter.fill;
+    expect(dropTrib).toBeLessThan(dropCurva);
+
+    // Fasce legacy: popolare ≈ consigliato×0.7, premium ×1.4 (solo fallback).
+    setSectorEuro(club, 'principale', null);
+    club.marketing!.plan.sectorPrices = { curvaSud: 'popolare', distinti: 'premium' };
+    expect(sectorEuroOf(world, club, 'curvaSud')).toBe(
+      Math.round(suggestedSectorEuro(world, club, 'curvaSud') * 0.7),
+    );
+    expect(sectorEuroOf(world, club, 'distinti')).toBe(
+      Math.round(suggestedSectorEuro(world, club, 'distinti') * 1.4),
+    );
   });
 });

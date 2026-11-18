@@ -42,9 +42,12 @@ import {
   officePower,
   recentForm,
   seasonTicketPrice,
+  sectorEuroOf,
+  setSectorEuro,
   signBoardDeal,
   signNamingDeal,
   subscriberDemand,
+  suggestedSectorEuro,
   testimonialBoost,
   ticketBasePrice,
 } from '../../../src/finances/marketing';
@@ -90,21 +93,12 @@ export function marketingView(s: GameSession) {
   const posFrac = live && live.n > 1 ? (live.n - live.pos) / (live.n - 1) : 0.5;
   const momentum = recentForm(s.season, s.club.id as string);
 
-  // Listino per classe di gara: fascia attuale + stime per fascia (incasso paganti/gara).
-  const listino = MATCH_CLASSES.map((cls) => ({
-    ...cls,
-    current: (m.plan.prices?.[cls.id] ?? 'standard') as PriceLevel,
-    options: PRICE_LEVELS.map((level) => {
-      const g = marketingMatchGate(
-        s.world,
-        withPlan(s, { prices: { ...m.plan.prices, [cls.id]: level } }),
-        cls.id,
-        posFrac,
-        momentum,
-      );
-      return { level, gate: g.gate, fillPct: Math.round(g.fill * 100) };
-    }),
-  }));
+  // Listino per classe di gara: SOLO stime (le fasce non si scelgono più — i
+  // prezzi veri sono per settore, §3.4; cartello e coppa si aggiustano da soli).
+  const listino = MATCH_CLASSES.map((cls) => {
+    const g = marketingMatchGate(s.world, s.club, cls.id, posFrac, momentum);
+    return { ...cls, gate: g.gate, fillPct: Math.round(g.fill * 100) };
+  });
 
   // Abbonamenti: fascia + tetto attuali, stime per fascia, campagna chiusa.
   const abbOptions = PRICE_LEVELS.map((level) => {
@@ -119,13 +113,21 @@ export function marketingView(s: GameSession) {
   });
   const sat = m.lastSatisfaction;
 
-  // Settori (idea c): fascia per settore con i posti veri.
-  const sectors = SECTOR_IDS.filter((id) => s.club.stadium.sectors[id].seats > 0).map((id) => ({
-    id,
-    name: sectorName(s.club.stadium, id),
-    seats: s.club.stadium.sectors[id].seats,
-    current: (m.plan.sectorPrices?.[id] ?? 'standard') as PriceLevel,
-  }));
+  // Settori in EURO (§3.4): prezzo, consigliato e anteprima viva della gara-tipo.
+  const gTipo = marketingMatchGate(s.world, s.club, 'campionato', posFrac, momentum);
+  const sectors = SECTOR_IDS.filter((id) => s.club.stadium.sectors[id].seats > 0).map((id) => {
+    const det = gTipo.sectors.find((x) => x.id === id);
+    return {
+      id,
+      name: sectorName(s.club.stadium, id),
+      seats: s.club.stadium.sectors[id].seats,
+      euro: det?.euro ?? sectorEuroOf(s.world, s.club, id),
+      suggested: det?.suggested ?? suggestedSectorEuro(s.world, s.club, id),
+      custom: m.plan.sectorEuro?.[id] !== undefined || m.plan.sectorPrices?.[id] !== undefined,
+      fillPct: Math.round((det?.fill ?? 0) * 100),
+      gate: det?.gate ?? 0,
+    };
+  });
 
   // La prossima in casa: classe riconosciuta (derby/cartello) per orientare il listino.
   let nextHome: { opponent: string; cls: MatchClass; derby: boolean; round: number } | null = null;
@@ -440,17 +442,10 @@ export function setBasePrice(s: GameSession, euros: number | null): void {
   refreshTreasury(s);
 }
 
-/** Fascia di prezzo per una classe di gara. */
-export function setMatchPrice(s: GameSession, cls: MatchClass, level: PriceLevel): void {
-  const m = ensureMarketing(s);
-  m.plan = { ...m.plan, prices: { ...m.plan.prices, [cls]: level } };
-  refreshTreasury(s);
-}
-
-/** Fascia di prezzo di un settore (layer sopra la classe di gara). */
-export function setSectorTicketPrice(s: GameSession, sector: SectorId, level: PriceLevel): void {
-  const m = ensureMarketing(s);
-  m.plan = { ...m.plan, sectorPrices: { ...m.plan.sectorPrices, [sector]: level } };
+/** Prezzo € di un settore (§3.4: via le fasce); null = torna al consigliato. */
+export function setSectorEuroAction(s: GameSession, sector: SectorId, euros: number | null): void {
+  ensureMarketing(s);
+  setSectorEuro(s.club, sector, euros);
   refreshTreasury(s);
 }
 

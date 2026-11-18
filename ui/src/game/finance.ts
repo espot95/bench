@@ -7,14 +7,17 @@ import { playableRoles } from '../../../src/core/archetypes';
 import { clubWageBill } from '../../../src/core/finance';
 import { stadiumCapacity } from '../../../src/core/stadium';
 import { leagueOfClub, nationOfClub } from '../../../src/core/types';
+import { sectorName } from '../../../src/engine/stadium';
 import {
   amortizationInYear,
   squadAmortization,
   squadBookValue,
 } from '../../../src/finances/book-value';
 import {
+  livePosition,
   marketingMatchGate,
   marketingSeasonGate,
+  recentForm,
   seasonTicketPrice,
   subscriberDemand,
 } from '../../../src/finances/marketing';
@@ -341,4 +344,29 @@ export function financeTrends(s: GameSession) {
     };
   });
   return { history: s.financeHistory ?? [], forecast, dashboard: d };
+}
+
+/**
+ * Botteghino PER SETTORE (MODULE_STADIUM §3.4, richiesta utente: il legame tra
+ * prezzi dei settori e Finanze): la gara-tipo di campionato, settore per settore.
+ * Null senza ufficio marketing (modello legacy aggregato).
+ */
+export function botteghinoSettori(s: GameSession) {
+  if (!s.club.marketing) return null;
+  const live = livePosition(s.season, s.club.id as string);
+  const posFrac = live && live.n > 1 ? (live.n - live.pos) / (live.n - 1) : 0.5;
+  const g = marketingMatchGate(
+    s.world,
+    s.club,
+    'campionato',
+    posFrac,
+    recentForm(s.season, s.club.id as string),
+  );
+  return {
+    total: g.gate,
+    fill: g.fill,
+    sectors: g.sectors
+      .map((x) => ({ ...x, name: sectorName(s.club.stadium, x.id) }))
+      .sort((a, b) => b.gate - a.gate),
+  };
 }

@@ -18,6 +18,7 @@ import type {
   MatchClass,
   PriceLevel,
   Season,
+  SectorId,
   Stadium,
   TicketPlan,
   World,
@@ -85,6 +86,17 @@ export const MKT = {
   STAR_SIGNING_OVERALL: 80,
   STAR_SIGNING_DEMAND: 0.05,
   STAR_SIGNING_CAP: 2,
+  /** Carattere dei settori: moltiplicatore sul prezzo base → CONSIGLIATO (§3.4). */
+  SECTOR_PRICE_MULT: {
+    principale: 1.45,
+    distinti: 1.05,
+    curvaNord: 0.75,
+    curvaSud: 0.75,
+    angoloNE: 0.9,
+    angoloNO: 0.9,
+    angoloSE: 0.9,
+    angoloSO: 0.9,
+  } as Record<string, number>,
   /** Elasticità per settore: le curve reagiscono al prezzo, la tribuna no. */
   SECTOR_ELASTICITY: {
     principale: 0.4,
@@ -309,6 +321,39 @@ export function priceFillDelta(world: World, club: Club): number {
   return clamp(-MKT.PRICE_ELASTICITY * (ratio - 1), MKT.PRICE_FILL_MIN, MKT.PRICE_FILL_MAX);
 }
 
+/** Prezzo € CONSIGLIATO di un settore: base × carattere (tribuna cara, curva popolare). */
+export function suggestedSectorEuro(world: World, club: Club, id: SectorId): number {
+  return clamp(
+    Math.round(ticketBasePrice(world, club) * (MKT.SECTOR_PRICE_MULT[id] ?? 1)),
+    MKT.PRICE_MIN,
+    MKT.PRICE_MAX,
+  );
+}
+
+/** Prezzo € EFFETTIVO del settore: scelto > fascia legacy (0.7/1.4×) > consigliato. */
+export function sectorEuroOf(world: World, club: Club, id: SectorId): number {
+  const chosen = club.marketing?.plan.sectorEuro?.[id];
+  if (chosen !== undefined) return clamp(Math.round(chosen), MKT.PRICE_MIN, MKT.PRICE_MAX);
+  const sug = suggestedSectorEuro(world, club, id);
+  const level = club.marketing?.plan.sectorPrices?.[id];
+  if (level === 'popolare') return Math.max(MKT.PRICE_MIN, Math.round(sug * 0.7));
+  if (level === 'premium') return Math.min(MKT.PRICE_MAX, Math.round(sug * 1.4));
+  return sug;
+}
+
+/** Imposta il prezzo € di un settore (null = torna al consigliato). */
+export function setSectorEuro(club: Club, id: SectorId, euros: number | null): void {
+  const m = club.marketing;
+  if (!m) return;
+  if (euros === null) {
+    if (m.plan.sectorEuro) delete m.plan.sectorEuro[id];
+    if (m.plan.sectorPrices) delete m.plan.sectorPrices[id]; // via anche la fascia legacy
+    return;
+  }
+  m.plan.sectorEuro ??= {};
+  m.plan.sectorEuro[id] = clamp(Math.round(euros), MKT.PRICE_MIN, MKT.PRICE_MAX);
+}
+
 /** Prezzo € dell'abbonamento stagionale per fascia (dal prezzo base di listino). */
 export function seasonTicketPrice(world: World, club: Club, level: PriceLevel): number {
   return Math.round(
@@ -480,6 +525,17 @@ export function subscriberDemand(
   return { abbonati: Math.min(Math.round(cap * share), capSeats), share, capSeats };
 }
 
+export interface MatchGateSector {
+  id: SectorId;
+  euro: number;
+  suggested: number;
+  fill: number;
+  paying: number;
+  /** Incasso € dei paganti di QUESTO settore. */
+  gate: number;
+  seats: number;
+}
+
 export interface MatchGate {
   /** Incasso € dei soli PAGANTI singoli (gli abbonati sono già stati incassati). */
   gate: number;
@@ -487,6 +543,8 @@ export interface MatchGate {
   capacity: number;
   fill: number;
   soldOut: boolean;
+  /** Dettaglio per settore (§3.4: prezzi in €, elasticità per settore). */
+  sectors: MatchGateSector[];
 }
 
 /**
@@ -509,44 +567,76 @@ export function marketingMatchGate(
   const cap = stadiumCapacity(club);
   const level = m?.plan.prices?.[cls] ?? 'standard';
   const classF = ticketFactors(level);
-  const sectorF = sectorFactors(club.stadium, m?.plan.sectorPrices);
   const abbonati = cls === 'coppa' ? 0 : Math.min(m?.abbonati ?? 0, cap);
-  const freeSeats = cap - abbonati;
 
   const campaign = activeCampaign(club);
   const power = officePower(world, club);
   const hype = (m?.soldOutStreak ?? 0) >= MKT.HYPE_STREAK ? MKT.HYPE_FILL : 0;
-  const fill = clamp(
+  // Il riempimento COMUNE a tutti i settori; sopra, ogni settore aggiunge la
+  // SUA elasticità sul prezzo in € (§3.4: via le fasce, euro veri).
+  const fillBase =
     FINANCES.FILL_BASE +
-      FINANCES.FILL_REP * ((club.reputation - 40) / 55) +
-      FINANCES.FILL_POS_BONUS * posFrac +
-      MKT.MOMENTUM_FILL * momentum +
-      classF.fillDelta +
-      sectorF.fillDelta +
-      priceFillDelta(world, club) +
-      (cls === 'cartello' ? MKT.CARTELLO_FILL : 0) +
-      (cls === 'coppa' ? MKT.COPPA_FILL : 0) +
-      (campaign === 'portaAmico' ? 0.06 * power : 0) +
-      (promoFx?.fill ?? 0) +
-      hype,
-    cls === 'coppa' ? 0.1 : FINANCES.FILL_MIN,
-    1,
-  );
-  const paying = Math.round(freeSeats * fill);
-  const perTicket =
-    ticketBasePrice(world, club) *
+    FINANCES.FILL_REP * ((club.reputation - 40) / 55) +
+    FINANCES.FILL_POS_BONUS * posFrac +
+    MKT.MOMENTUM_FILL * momentum +
+    classF.fillDelta +
+    priceFillDelta(world, club) +
+    (cls === 'cartello' ? MKT.CARTELLO_FILL : 0) +
+    (cls === 'coppa' ? MKT.COPPA_FILL : 0) +
+    (campaign === 'portaAmico' ? 0.06 * power : 0) +
+    (promoFx?.fill ?? 0) +
+    hype;
+  const fillMin = cls === 'coppa' ? 0.1 : FINANCES.FILL_MIN;
+  const gateMult =
     classF.gate *
-    sectorF.gate *
     (promoFx?.gate ?? 1) *
     (cls === 'cartello' ? MKT.CARTELLO_GATE : 1) *
     (cls === 'cartello' && campaign === 'hospitality' ? 1 + 0.18 * power : 1);
+
+  const sectors: MatchGateSector[] = [];
+  let paying = 0;
+  let gate = 0;
+  let fillSeats = 0;
+  for (const [sid, sec] of Object.entries(club.stadium.sectors) as [
+    SectorId,
+    Stadium['sectors'][SectorId],
+  ][]) {
+    if (sec.seats <= 0) continue;
+    const euro = sectorEuroOf(world, club, sid);
+    const suggested = suggestedSectorEuro(world, club, sid);
+    const delta = clamp(
+      -MKT.PRICE_ELASTICITY *
+        (MKT.SECTOR_ELASTICITY[sid] ?? 1) *
+        (euro / Math.max(1, suggested) - 1),
+      MKT.PRICE_FILL_MIN,
+      MKT.PRICE_FILL_MAX,
+    );
+    const fillS = clamp(fillBase + delta, fillMin, 1);
+    const abbS = cap > 0 ? Math.round(abbonati * (sec.seats / cap)) : 0;
+    const payS = Math.round(Math.max(0, sec.seats - abbS) * fillS);
+    const gateS = Math.round(payS * euro * gateMult);
+    sectors.push({
+      id: sid,
+      euro,
+      suggested,
+      fill: fillS,
+      paying: payS,
+      gate: gateS,
+      seats: sec.seats,
+    });
+    paying += payS;
+    gate += gateS;
+    fillSeats += fillS * sec.seats;
+  }
+  const fill = cap > 0 ? fillSeats / cap : clamp(fillBase, fillMin, 1);
   const attendance = abbonati + paying;
   return {
-    gate: Math.round(paying * perTicket),
+    gate,
     attendance,
     capacity: cap,
     fill,
     soldOut: attendance >= cap * MKT.SOLD_OUT_AT,
+    sectors,
   };
 }
 

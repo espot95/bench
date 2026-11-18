@@ -19,9 +19,8 @@ import {
   sellStadiumName,
   setAbbonamenti,
   setBasePrice,
-  setMatchPrice,
   setPromo,
-  setSectorTicketPrice,
+  setSectorEuroAction,
   setTestimonial,
   signBoard,
 } from './game';
@@ -285,35 +284,21 @@ export function MarketingPane({ session, accent }: { session: GameSession; accen
               <span>{mv.prezzo.max}€</span>
             </div>
           </div>
-          <div className="space-y-3">
-            {mv.listino.map((row) => {
-              const cur = row.options.find((o) => o.level === row.current);
-              return (
-                <div key={row.id}>
-                  <div className="mb-1 flex items-baseline justify-between text-xs">
-                    <span className="font-semibold text-zinc-300">{row.label}</span>
-                    {cur && (
-                      <span className="text-zinc-500">
-                        ~<b className="text-emerald-300">{M(cur.gate)}</b>/gara · riempimento{' '}
-                        {cur.fillPct}%
-                      </span>
-                    )}
-                  </div>
-                  <Seg
-                    value={row.current}
-                    options={row.options.map((o) => ({
-                      id: o.level,
-                      label: LEVEL_LABEL[o.level],
-                    }))}
-                    onPick={(level) => {
-                      setMatchPrice(session, row.id as MatchClass, level);
-                      refresh();
-                    }}
-                    accent={accent}
-                  />
-                </div>
-              );
-            })}
+          {/* Stime per classe: i prezzi VERI sono per settore (sotto) — cartello
+              e coppa si riconoscono e si aggiustano da soli. */}
+          <div className="space-y-1.5">
+            {mv.listino.map((row) => (
+              <div
+                key={row.id}
+                className="flex items-baseline justify-between rounded bg-zinc-900/50 px-2.5 py-1.5 text-xs"
+              >
+                <span className="font-semibold text-zinc-300">{row.label}</span>
+                <span className="text-zinc-500">
+                  ~<b className="text-emerald-300">{M(row.gate)}</b>/gara · riempimento{' '}
+                  {row.fillPct}%
+                </span>
+              </div>
+            ))}
           </div>
           {mv.nextHome && (
             <div
@@ -370,44 +355,64 @@ export function MarketingPane({ session, accent }: { session: GameSession; accen
           )}
         </div>
 
-        {/* ---- Prezzi per settore ---- */}
+        {/* ---- Prezzi per settore IN EURO (§3.4: via le fasce) ---- */}
         <div className={`anim-in ${card}`}>
           <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
             <Ic name="stadium" /> Prezzi per settore
-            <Help text="Un ritocco sopra il listino di gara, settore per settore: curva popolare che riempie, tribuna premium che incassa. Pesa in proporzione ai posti veri del settore." />
+            <Help text="Il prezzo del biglietto, settore per settore, in euro veri: la curva reagisce al prezzo molto più della tribuna. Accanto, l'anteprima della gara-tipo di campionato: riempimento e incasso del settore si aggiornano mentre ritocchi. Il consigliato segue il prezzo base e il carattere del settore." />
           </div>
           <div className="space-y-2">
             {mv.sectors.map((sec) => (
-              <div key={sec.id} className="flex items-center justify-between gap-3">
-                <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
+              <div key={sec.id} className="flex items-center gap-3 text-xs">
+                <span className="min-w-0 flex-1 truncate text-zinc-300">
                   {sec.name}{' '}
                   <span className="text-zinc-600">{sec.seats.toLocaleString('it-IT')} posti</span>
                 </span>
-                <div className="flex gap-1">
-                  {(['popolare', 'standard', 'premium'] as const).map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      onClick={() => {
-                        setSectorTicketPrice(session, sec.id as SectorId, level);
+                <span className="w-32 shrink-0 text-right text-zinc-500">
+                  {sec.fillPct}% ·{' '}
+                  <b className="text-emerald-300">
+                    {sec.gate >= 1e6 ? M(sec.gate) : `${Math.round(sec.gate / 1000)}k`}
+                  </b>
+                  /gara
+                </span>
+                <div className="flex shrink-0 items-center gap-1">
+                  <input
+                    type="number"
+                    min={mv.prezzo.min}
+                    max={mv.prezzo.max}
+                    value={sec.euro}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (Number.isFinite(v)) {
+                        setSectorEuroAction(session, sec.id as SectorId, v);
                         refresh();
-                      }}
-                      className={`rounded border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                        sec.current === level
-                          ? 'bg-zinc-800'
-                          : 'border-zinc-800 text-zinc-500 hover:bg-zinc-900'
-                      }`}
-                      style={
-                        sec.current === level ? { borderColor: accent, color: accent } : undefined
                       }
-                    >
-                      {LEVEL_LABEL[level]}
-                    </button>
-                  ))}
+                    }}
+                    className="w-16 rounded border border-zinc-700 bg-zinc-950 px-1.5 py-1 text-right text-zinc-100 outline-none focus:border-zinc-400"
+                    style={sec.custom ? { borderColor: accent } : undefined}
+                  />
+                  <span className="text-zinc-500">€</span>
+                  <button
+                    type="button"
+                    title={`torna al consigliato (${sec.suggested}€)`}
+                    disabled={!sec.custom}
+                    onClick={() => {
+                      setSectorEuroAction(session, sec.id as SectorId, null);
+                      refresh();
+                    }}
+                    className="rounded border border-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-500 hover:bg-zinc-800 disabled:opacity-30"
+                  >
+                    {sec.suggested}€
+                  </button>
                 </div>
               </div>
             ))}
           </div>
+          <p className="mt-2 text-[10px] text-zinc-600">
+            Il bottone a destra riporta il settore al prezzo consigliato (prezzo base × carattere
+            del settore). Curve popolari riempiono, tribune care incassano — ma il pubblico risponde
+            a ogni euro.
+          </p>
         </div>
 
         {/* ---- Campagna nazionale dell'anno ---- */}

@@ -185,9 +185,20 @@ reputazione ≥ `CARTELLO_REP` 72, o — realismo p.6 — SCONTRO D'ALTA CLASSIF
 `CLASH_FROM` 0.5); incassa ×1.25 e riempie +0.06. La **coppa** riempie
 −0.10 ma non è coperta dagli abbonamenti (pagano tutti); `postUserCupGate` usa la
 fascia coppa senza il vecchio `GATE_MULT` (il pubblico magro è già nel modello).
-**Prezzi per settore** (`sectorPrices`): layer moltiplicativo pesato sui posti veri
-(fillDelta a peso `SECTOR_FILL_WEIGHT` 0.5 × `SECTOR_ELASTICITY`, realismo p.5:
-curve 1.6, tribuna principale 0.4 — la curva reagisce al prezzo, la tribuna no).
+**Prezzi per settore IN EURO** (`TicketPlan.sectorEuro`, richiesta utente: "via le
+fasce, decido io il prezzo di ogni settore"): ogni settore ha un prezzo €
+[PRICE_MIN..MAX] con CONSIGLIATO = prezzo base × carattere del settore
+(`SECTOR_PRICE_MULT`: principale 1.45 · distinti 1.05 · angoli 0.9 · curve 0.75)
+e **elasticità continua per settore**: fillDelta del settore =
+−`PRICE_ELASTICITY` 0.45 × `SECTOR_ELASTICITY` (curve 1.6, tribuna 0.4) ×
+(€/consigliato − 1), clamp [−0.35, +0.12]. Il botteghino
+(`marketingMatchGate`) è calcolato PER SETTORE: abbonati ripartiti sui posti,
+paganti = liberi × fill del settore, incasso = Σ paganti × € × fascia di classe
+× promo; `MatchGate.sectors` espone il dettaglio (prezzo, consigliato,
+riempimento, paganti, incasso) a UI e Finanze. Le vecchie fasce `sectorPrices`
+restano SOLO come fallback di lettura per i save (popolare = consigliato×0.7,
+premium ×1.4); la UI non le scrive più. `setSectorEuro(club, id, €|null)` (null
+= torna al consigliato).
 
 **Abbonamenti**: fascia (`abbPrice`, prezzo = 35€ × 19 gare × sconto 0.72 × fascia) e
 tetto `abbCapShare` ∈ [0, 0.85] (restano sempre biglietti singoli). La campagna si

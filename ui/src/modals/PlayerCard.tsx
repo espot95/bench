@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { HeatCard } from '../Heatmap';
 import { Ic } from '../Ic';
 import { Radar } from '../Radar';
+import { MinutesRing, Spark } from '../Spark';
 import { useEscape } from '../bits';
 import { type GameSession, schedaView } from '../game';
 
@@ -118,6 +119,14 @@ export function PlayerCardBody({
             {v.injury ? `🚑 ${v.injury}` : ''}
           </p>
         </div>
+        {v.stats && v.minutesPossible > 0 && (
+          <div
+            className="hidden shrink-0 self-center sm:block"
+            title={`${v.stats.minutes}' su ${v.minutesPossible}' possibili — per un giovane, giocare realizza il potenziale`}
+          >
+            <MinutesRing minutes={v.stats.minutes} possible={v.minutesPossible} />
+          </div>
+        )}
         <div className="w-full rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 sm:w-64">
           <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
             Livello stimato
@@ -398,6 +407,22 @@ export function PlayerCardBody({
         {/* ---- Carriera ---- */}
         {v.career.length > 0 && (
           <Pannello title="Carriera">
+            {v.career.length >= 2 && (
+              <div className="mb-2" title="media pagella per stagione (6 = sufficienza)">
+                <Spark
+                  values={[...v.career].reverse().map((c) => c.media * 10)}
+                  color={accent}
+                  width={250}
+                  height={44}
+                  domain={[45, 80]}
+                  refValue={60}
+                  showLast={false}
+                />
+                <div className="-mt-1 text-[10px] text-zinc-600">
+                  la linea della media voto, stagione per stagione (tratteggio = sufficienza)
+                </div>
+              </div>
+            )}
             <table className="w-full text-xs text-zinc-300">
               <thead>
                 <tr className="text-left text-[10px] uppercase text-zinc-500">

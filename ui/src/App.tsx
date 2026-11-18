@@ -18,6 +18,7 @@ import { MarketingPane } from './MarketingPane';
 import { MatchPlan } from './MatchPlan';
 import { OffseasonScreen } from './OffseasonScreen';
 import { Radar } from './Radar';
+import { FormStrip, GaugeArc, Spark } from './Spark';
 import { SponsorKickoff } from './SponsorKickoff';
 import { SponsorPane } from './SponsorPane';
 import { Stadium3D } from './Stadium3D';
@@ -40,6 +41,7 @@ import {
   chooseWatering,
   cityStructures,
   clubInfo,
+  consiglioView,
   counterOffer,
   cupView,
   currentDay,
@@ -847,6 +849,127 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+                      {/* ---- Il consiglio VIVO: grafici led e KPI (richiesta utente) ---- */}
+                      {(() => {
+                        const cv = consiglioView(session);
+                        const K = (n: number) =>
+                          n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`;
+                        return (
+                          <>
+                            <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+                              <div className="sub-card rounded-lg p-3">
+                                <div className="flex items-baseline justify-between">
+                                  <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                                    La stagione, giornata per giornata
+                                    <Help text="La tua posizione in classifica dopo ogni giornata (linea), con la posizione ATTESA dalla reputazione come riferimento tratteggiato. Accanto, la forma delle ultime 5." />
+                                  </span>
+                                  {cv.form.length > 0 && <FormStrip results={cv.form} />}
+                                </div>
+                                {cv.positions.length >= 2 ? (
+                                  <Spark
+                                    values={cv.positions}
+                                    color={id.accent}
+                                    width={420}
+                                    height={84}
+                                    invert
+                                    domain={[1, cv.nClubs]}
+                                    refValue={cv.expectedPos}
+                                    unit="°"
+                                  />
+                                ) : (
+                                  <p className="mt-2 text-xs text-zinc-500">
+                                    La linea si accende dalla 2ª giornata.
+                                  </p>
+                                )}
+                              </div>
+                              <div className="sub-card grid place-items-center rounded-lg p-3">
+                                <GaugeArc
+                                  value={cv.capUsed}
+                                  label="monte ingaggi / cap"
+                                  detail={`${K(cv.wagesYear + cv.amortization)} su tetto UEFA`}
+                                  color={id.accent}
+                                />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                              <div className="stat-card rounded-lg p-3">
+                                <div className="text-xs text-zinc-500">Morale rosa</div>
+                                <div
+                                  className="text-lg font-bold"
+                                  style={{
+                                    color:
+                                      cv.moraleAvg >= 0.6
+                                        ? '#34d399'
+                                        : cv.moraleAvg >= 0.4
+                                          ? '#e4e4e7'
+                                          : '#f87171',
+                                  }}
+                                >
+                                  {Math.round(cv.moraleAvg * 100)}%
+                                </div>
+                              </div>
+                              <div className="stat-card rounded-lg p-3">
+                                <div className="text-xs text-zinc-500">Età media</div>
+                                <div className="text-lg font-bold">{cv.ageAvg.toFixed(1)}</div>
+                              </div>
+                              <div className="stat-card rounded-lg p-3">
+                                <div className="text-xs text-zinc-500">Stadio pieno al</div>
+                                <div className="text-lg font-bold">
+                                  {Math.round(cv.fill * 100)}%
+                                </div>
+                              </div>
+                              <div className="stat-card rounded-lg p-3">
+                                <div className="text-xs text-zinc-500">Sponsor felici</div>
+                                <div className="text-lg font-bold">
+                                  {cv.sponsorSat === null
+                                    ? '—'
+                                    : `${Math.round(cv.sponsorSat * 100)}%`}
+                                </div>
+                              </div>
+                              <div className="stat-card rounded-lg p-3">
+                                <div className="text-xs text-zinc-500">Tifosi nel mondo</div>
+                                <div className="text-lg font-bold">
+                                  {cv.foreignFans >= 1e6
+                                    ? `${(cv.foreignFans / 1e6).toFixed(1)}M`
+                                    : `${Math.round(cv.foreignFans / 1000)}k`}
+                                </div>
+                              </div>
+                              <div className="stat-card rounded-lg p-3">
+                                <div className="text-xs text-zinc-500">In scadenza</div>
+                                <div
+                                  className={`text-lg font-bold ${cv.expiring > 0 ? 'text-amber-300' : ''}`}
+                                >
+                                  {cv.expiring} contratt{cv.expiring === 1 ? 'o' : 'i'}
+                                </div>
+                              </div>
+                            </div>
+                            {(cv.openSlots > 0 || cv.missions.length > 0) && (
+                              <div className="sub-card rounded-lg p-3 text-xs text-zinc-400">
+                                <span className="font-bold uppercase tracking-widest text-zinc-500">
+                                  Ordini del giorno
+                                </span>
+                                <ul className="mt-1 space-y-0.5">
+                                  {cv.openSlots > 0 && (
+                                    <li>
+                                      · {cv.openSlots} slot sponsor scopert
+                                      {cv.openSlots === 1 ? 'o' : 'i'} (zero incassi finché non
+                                      firmi) — tab Sponsor
+                                    </li>
+                                  )}
+                                  {cv.missions.slice(0, 3).map((mi) => (
+                                    <li key={mi.id}>
+                                      · {mi.text}{' '}
+                                      <span className="text-zinc-600">
+                                        entro il {mi.deadlineYear}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                       <p className="text-xs text-zinc-500">
                         Dalla sede si governa il club: i conti, lo staff, i cantieri. Il campo è
                         affare dell'allenatore.

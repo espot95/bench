@@ -709,6 +709,9 @@ export function schedaView(s: GameSession, name: string) {
     },
     // I blocchi già esistenti (scala mondo, coi loro gate).
     stats: st,
+    /** Minuti massimi possibili finora (le leghe avanzano insieme): per l'anello. */
+    minutesPossible:
+      90 * new Set(s.season.fixtures.filter((f) => f.played).map((f) => f.round)).size,
     career: playerCareer(s, p.id as string),
     heat: playerHeatView(s, p.id as string),
     percentiles: percentilesFor(s, p.id as string),

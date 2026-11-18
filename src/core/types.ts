@@ -380,8 +380,10 @@ export interface TicketPlan {
   basePrice?: number;
   /** Fascia prezzo per classe di gara (assente = 'standard'). */
   prices?: Partial<Record<MatchClass, PriceLevel>>;
-  /** Fascia per settore, moltiplicatore SOPRA la classe di gara (assente = 'standard'). */
+  /** Fascia per settore LEGACY (solo fallback di lettura: la UI scrive sectorEuro). */
   sectorPrices?: Partial<Record<SectorId, PriceLevel>>;
+  /** Prezzo in € PER SETTORE (MODULE_STADIUM §3.4): vince sulla fascia legacy. */
+  sectorEuro?: Partial<Record<SectorId, number>>;
   /** Abbonamenti: fascia prezzo + tetto come QUOTA di capienza [0..0.85]. */
   abbPrice?: PriceLevel;
   abbCapShare?: number;
