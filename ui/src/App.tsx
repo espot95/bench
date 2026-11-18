@@ -23,7 +23,7 @@ import { SponsorPane } from './SponsorPane';
 import { Stadium3D } from './Stadium3D';
 import { StadiumBuilder } from './StadiumBuilder';
 import { Structure3D } from './Structure3D';
-import { BackBar, Chip, Tabs } from './bits';
+import { BackBar, Chip, ROLE_COLOR, Tabs } from './bits';
 import { fmtDay } from './calendar';
 import { DualLines, HBars, NEG, POS, SeasonNetBars } from './charts';
 import { clubDossiers } from './game';
@@ -1161,16 +1161,38 @@ export default function App() {
             )}
             {campoTab === 'rosa' && (
               <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-zinc-800 text-left text-[11px] uppercase tracking-wider text-zinc-500">
+                    <th className="py-1.5 pr-2">Reparto</th>
+                    <th>Giocatore</th>
+                    <th>Età</th>
+                    <th>
+                      Livello
+                      <Help text="La forza complessiva del giocatore in stelle, da 1 (fondo rosa) a 5 (fuoriclasse). Passa il mouse per il giudizio nella scala dei campionati; clicca la riga per la scheda completa." />
+                    </th>
+                    <th>Morale</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {squadRows(session).map((p) => (
+                  {squadRows(session).map((p, i, rows) => (
                     <tr
                       key={p.name}
                       onClick={() => setSelectedPlayer(p.name)}
                       onKeyDown={(e) => e.key === 'Enter' && setSelectedPlayer(p.name)}
-                      className="cursor-pointer border-b border-zinc-800/60 hover:bg-zinc-800/60"
+                      className={`cursor-pointer border-b border-zinc-800/60 hover:bg-zinc-800/60 ${
+                        i > 0 && rows[i - 1]!.pos !== p.pos ? 'border-t-2 border-t-zinc-700' : ''
+                      }`}
                     >
-                      <td className="py-1 font-medium">{p.name}</td>
-                      <td className="text-zinc-400">{p.pos}</td>
+                      <td className="py-1 pr-2">
+                        {/* la banda di reparto, come i chip della home */}
+                        <span
+                          className="inline-block rounded-lg border border-zinc-800/80 border-l-2 bg-gradient-to-b from-zinc-900/90 to-zinc-950/90 px-2 py-0.5 text-[11px] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                          style={{ borderLeftColor: ROLE_COLOR[p.pos] ?? '#52525b' }}
+                        >
+                          {p.pos}
+                        </span>
+                      </td>
+                      <td className="font-medium">{p.name}</td>
                       <td className="text-zinc-400">{p.age}</td>
                       <td className="font-bold text-amber-300" title={p.band}>
                         {p.stars}

@@ -23,12 +23,7 @@ import {
   savePreset,
 } from './game';
 
-const ROLE_COLOR: Record<string, string> = {
-  GK: '#eab308',
-  DF: '#38bdf8',
-  MF: '#34d399',
-  FW: '#f87171',
-};
+import { ROLE_COLOR } from './bits';
 
 const FIT_COLOR: Record<string, string> = {
   verde: '#34d399',
@@ -326,6 +321,9 @@ export function FormationPitch({
                   fill={ROLE_COLOR[p.slot] ?? '#a1a1aa'}
                   stroke="#09090b"
                   strokeWidth={1.5}
+                  style={{
+                    filter: `drop-shadow(0 0 ${sel ? 9 : 5}px ${ROLE_COLOR[p.slot] ?? '#a1a1aa'})`,
+                  }}
                 />
                 <text
                   x={c.x}
@@ -515,7 +513,10 @@ export function FormationPitch({
             >
               <span
                 className="inline-block h-3 w-3 shrink-0 rounded-full"
-                style={{ background: ROLE_COLOR[b.pos] ?? '#a1a1aa' }}
+                style={{
+                  background: ROLE_COLOR[b.pos] ?? '#a1a1aa',
+                  boxShadow: `0 0 6px ${ROLE_COLOR[b.pos] ?? '#a1a1aa'}`,
+                }}
               />
               <span className="min-w-0 flex-1 truncate">{b.name}</span>
               <span className="shrink-0 text-xs font-semibold text-zinc-400">{b.rolesLabel}</span>

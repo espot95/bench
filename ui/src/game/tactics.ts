@@ -598,10 +598,15 @@ function playerHeightOf(p: Player): number {
 }
 
 export function squadRows(s: GameSession) {
+  // Per REPARTO dal portiere all'attaccante (richiesta utente), poi per forza.
+  const dept: Record<string, number> = { GK: 0, DF: 1, MF: 2, FW: 3 };
   return s.club.playerIds
     .map((id) => s.world.players.get(id)!)
     .filter(Boolean)
-    .sort((a, b) => playerOverall(b) - playerOverall(a))
+    .sort(
+      (a, b) =>
+        (dept[a.position] ?? 9) - (dept[b.position] ?? 9) || playerOverall(b) - playerOverall(a),
+    )
     .map((p) => ({
       name: p.name,
       pos: p.position,

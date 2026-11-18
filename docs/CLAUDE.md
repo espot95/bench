@@ -2105,6 +2105,17 @@ Emoji restano solo come CONTENUTO (cartellini, semafori, soddisfazione).
 Moduli: ui/src/index.css, ui/src/bits.tsx, ui/src/SummerMap.tsx,
 ui/src/MarketMap.tsx, ui/src/ContractsPane.tsx, ui/src/EventsPane.tsx,
 docs/MODULE_UI.md.
+ROSA PER REPARTO + COLORI DI RUOLO CONDIVISI (richiesta utente: "le stelline non
+si capiscono"). ROLE_COLOR condiviso in bits.tsx (GK marrone #a9743d — era
+giallo solo nella lavagna — DF azzurro, MF verde, FW rosso). Rosa (App, tab
+campo): header con etichette (Reparto/Giocatore/Età/Livello+Help che spiega le
+stelle 1-5/Morale), ordinamento squadRows PER REPARTO GK→DF→MF→FW poi per forza
+(tactics.ts), prima colonna = chip di ruolo con banda sinistra colorata (stessa
+grafia dei Chip della home: bordo-l 2px colorato, gradiente, filo di luce),
+separatore 2px tra i reparti. Lavagna tattica (FormationPitch): ROLE_COLOR
+importato da bits, pedine ILLUMINATE (drop-shadow del colore reparto, più forte
+da selezionate), pallini panchina con boxShadow. Moduli: ui/src/bits.tsx,
+ui/src/App.tsx, ui/src/game/tactics.ts, ui/src/FormationPitch.tsx.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

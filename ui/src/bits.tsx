@@ -24,6 +24,15 @@ export function useEscape(onClose: () => void): void {
   }, []);
 }
 
+/** Colori di REPARTO condivisi (richiesta utente): rosa, lavagna tattica, panchina.
+    Portieri marroni, difensori azzurri, centrocampisti verdi, attaccanti rossi. */
+export const ROLE_COLOR: Record<string, string> = {
+  GK: '#a9743d',
+  DF: '#38bdf8',
+  MF: '#34d399',
+  FW: '#f87171',
+};
+
 /** Umore ai tavoli di trattativa → icona Material (via le emoji, stile coerente). */
 export const moodIcon = (mood: number): string =>
   mood < 0.3
