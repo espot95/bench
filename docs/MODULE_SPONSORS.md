@@ -32,7 +32,18 @@ caffè, e-commerce, edilizia, agroalimentare locale…), kit maker dedicati (slo
 tecnico/allenamento), **scommesse** e **benefiche**. Nomi distorti in chiave parodica
 (mai identici ai reali). Carattere: `esigente` (aspettative alte, paga di più) ·
 `paziente` (aspettative morbide) · `progetto` (rinnova alla stessa cifra e alza ~5%
-a rinnovo). `clauseNation` (dal pool nazionalità del mondo) abilita la clausola merch.
+a rinnovo). `nation` (dal pool nazionalità del mondo) abilita la clausola merch.
+**Distribuzione MONDIALE (richiesta utente — prima 106/215 brand erano ITA)**:
+multinazionali e grandi tengono la nazione dichiarata nel listino (flavor
+realistico; senza nazione → spalmate via hash); medie/piccole/micro ricevono la
+nazione via hash dell'id (zero RNG, deterministico) sul pool giocatori (16
+nazionalità + 5 emergenti = 21, tutte su NATION_COORDS → clausola merch sempre
+pagabile), con le due nazioni dei CAMPIONATI pesate (ITA 30% · ENG 30% · resto
+spalmato): i partner piccoli vivono nel mercato di casa. **Eleggibilità locale**
+(§3): micro e piccole offrono SOLO ai club della loro nazione — niente bar di
+Tokyo in Serie C; medie e su, mondiali. UI mappa commerciale: il pannello
+"Sponsor {nazione}" non elenca più il listino intero — mostra SOLO firmati e
+offerenti + conteggio aziende nel giro + scorciatoia a Sede → Sponsor.
 
 ## 3. Il mercato delle offerte
 

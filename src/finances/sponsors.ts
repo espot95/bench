@@ -120,10 +120,20 @@ export function bettingEligible(world: World, club: Club): boolean {
 function eligibleBrands(world: World, club: Club, slot: SponsorSlot): SponsorBrand[] {
   const clubTier = clubTierIndex(club.reputation);
   const taken = new Set((club.sponsors ?? []).map((c) => c.brandId));
+  const home = homeNationOf(world, club);
   return SPONSOR_BRANDS.filter((brand) => {
     if (!brand.slots.includes(slot) || taken.has(brand.id)) return false;
     if (brand.special === 'scommesse' && !bettingEligible(world, club)) return false;
     if (brand.special === 'benefico') return true; // sempre eleggibile
+    // I partner micro/piccoli lavorano SOLO nel loro mercato di casa
+    // (MODULE_SPONSORS §2): niente bar di Tokyo in Serie C.
+    if (
+      (brand.tier === 'micro' || brand.tier === 'piccola') &&
+      brand.nation !== undefined &&
+      home !== undefined &&
+      brand.nation !== home
+    )
+      return false;
     return Math.abs(TIER_INDEX[brand.tier] - clubTier) <= 1;
   });
 }

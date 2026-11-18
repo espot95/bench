@@ -188,7 +188,10 @@ export function clubZones(s: GameSession, clubId: string) {
   return presenceByNation(s.world, club, Object.keys(NATION_COORDS));
 }
 
-/** I brand sponsor di una nazione, col loro stato verso di te (barra azioni). */
+/**
+ * Gli sponsor di una nazione AL TAVOLO con te (richiesta utente: via il listino
+ * intero — solo firmati e offerenti, più il conteggio delle aziende nel giro).
+ */
 export function nationBrands(s: GameSession, nation: string) {
   const contracted = new Set((s.club.sponsors ?? []).map((c) => c.brandId));
   const offering = new Set(
@@ -196,18 +199,17 @@ export function nationBrands(s: GameSession, nation: string) {
       .flat()
       .map((o) => o.brandId),
   );
-  return SPONSOR_BRANDS.filter((b) => b.nation === nation)
+  const all = SPONSOR_BRANDS.filter((b) => b.nation === nation);
+  const rows = all
+    .filter((b) => contracted.has(b.id) || offering.has(b.id))
     .map((b) => ({
       name: b.name,
       sector: b.sector,
       tier: b.tier,
-      status: contracted.has(b.id)
-        ? ('firmato' as const)
-        : offering.has(b.id)
-          ? ('in offerta' as const)
-          : ('possibile partner' as const),
+      status: contracted.has(b.id) ? ('firmato' as const) : ('in offerta' as const),
     }))
     .sort((a, b) => (a.status === 'firmato' ? -1 : b.status === 'firmato' ? 1 : 0));
+  return { rows, total: all.length };
 }
 
 /** Confronto storico tu-vs-dominante su una nazione (solo dallo stemma del dominante). */

@@ -2129,7 +2129,27 @@ video); lista Rosa sticky top-4 con max-h calc(100vh-140px) (niente scrollbar
 se lo spazio c'è, e resta in vista scrollando la scheda); panchina della
 lavagna max-h 300→560px (scroll solo se sfora il campo); matita emoji ✏️ del
 rinomina-settore (StadiumBuilder) → Ic edit. Moduli: ui/src/App.tsx,
-ui/src/FormationPitch.tsx, ui/src/StadiumBuilder.tsx.
+ui/src/FormationPitch.tsx, ui/src/StadiumBuilder.tsx. Seguito: riallineamento
+delle griglie alla larghezza nuova (Sede-mercato: offerte su 2 colonne,
+Borsino|Gazzetta affiancati; Staff su 2 colonne; Progetti: Stadio|Strutture
+affiancati) — App.tsx.
+SPONSOR MONDIALI + PANNELLO NAZIONE ASCIUTTO (richiesta utente: "mi sa che sono
+tutti italiani" — era vero: 106/215 brand ITA — e "non far vedere un elenco del
+genere"). MODULE_SPONSORS §2 PRIMA. sponsor-brands.ts: il listino RAW_BRANDS
+passa da una redistribuzione deterministica (hash FNV dell'id, zero RNG):
+multinazionali/grandi tengono la nazione dichiarata (senza → spalmate sulle 21),
+medie/piccole/micro pescano dal pool giocatori (16 NATIONALITIES + 5 emergenti,
+tenuto in sync a mano con generation/names.ts) pesato ITA 30% · ENG 30% · resto
+40%. sponsors.ts eligibleBrands: micro/piccola offrono SOLO nella nazione di
+casa del club (homeNationOf) — "niente bar di Tokyo in Serie C"; benefico
+sempre eleggibile com'era. Test nuovo: ≥15 nazioni nel listino, nessuna oltre
+il 35%, e su 6 seed × 4 slot × 2 club ogni offerta micro/piccola è di casa.
+UI (CommercialMap): il pannello "Sponsor {nazione}" non elenca più il listino —
+solo FIRMATI e IN OFFERTA (nationBrands → {rows, total}), conteggio delle
+aziende nel giro, e bottone "I tuoi sponsor →" (nuova prop onSponsors → Sede
+tab sponsor). Moduli: src/finances/sponsor-brands.ts, src/finances/sponsors.ts,
+src/finances/sponsors.test.ts, ui/src/game/commercial.ts,
+ui/src/CommercialMap.tsx, ui/src/App.tsx, docs/MODULE_SPONSORS.md.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

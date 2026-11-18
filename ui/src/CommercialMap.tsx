@@ -119,12 +119,15 @@ export function CommercialMap({
   id,
   onBack,
   onScout,
+  onSponsors,
 }: {
   session: GameSession;
   id: ClubIdentity;
   onBack: () => void;
   /** "Cerca giocatori di questa nazione": apre il mercato col filtro pronto. */
   onScout: (nation: string) => void;
+  /** Scorciatoia al pannello sponsor della Sede (dal pannello nazione). */
+  onSponsors?: () => void;
 }) {
   const mapDiv = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -665,23 +668,23 @@ export function CommercialMap({
                 )}
               </div>
 
-              {/* 🤝 i brand di questa nazione */}
+              {/* Gli sponsor della nazione AL TAVOLO con te (niente listino intero) */}
               {panel === 'sponsor' &&
                 (() => {
                   const brands = nationBrands(session, nation);
                   return (
                     <div className="anim-in mt-3 border-t border-zinc-800 pt-2 text-xs">
                       <div className="font-bold uppercase tracking-widest text-zinc-500">
-                        aziende di {nation}
-                        <Help text="I brand di una nazione offrono clausole legate al loro paese: la clausola merch paga se hai un loro connazionale in rosa. Le offerte sponsor arrivano a fine stagione per gli slot scoperti (Sede → Sponsor): più fama hai, più le aziende grandi si fanno avanti." />
+                        sponsor di {nation} al tavolo con te
+                        <Help text="Qui vedi solo le aziende di questa nazione che hanno FIRMATO con te o ti stanno facendo un'offerta. Le offerte per gli slot scoperti arrivano a fine stagione (Sede → Sponsor): più fama hai, più le aziende grandi si fanno avanti. I brand esteri portano la clausola merch: paga se hai un loro connazionale in rosa." />
                       </div>
-                      {brands.length === 0 ? (
+                      {brands.rows.length === 0 ? (
                         <p className="mt-1 text-zinc-500">
-                          Nessuna azienda di {nation} nel giro degli sponsor calcistici.
+                          Nessuna azienda di {nation} è al tavolo con te in questo momento.
                         </p>
                       ) : (
                         <div className="mt-1 grid gap-x-4 gap-y-0.5 md:grid-cols-2">
-                          {brands.map((b) => (
+                          {brands.rows.map((b) => (
                             <div key={b.name} className="flex justify-between gap-2">
                               <span className="truncate text-zinc-300">
                                 {b.name}{' '}
@@ -693,21 +696,37 @@ export function CommercialMap({
                                 className={
                                   b.status === 'firmato'
                                     ? 'shrink-0 font-semibold text-emerald-300'
-                                    : b.status === 'in offerta'
-                                      ? 'shrink-0 font-semibold text-amber-300'
-                                      : 'shrink-0 text-zinc-500'
+                                    : 'shrink-0 font-semibold text-amber-300'
                                 }
                               >
-                                {b.status === 'firmato'
-                                  ? '✓ firmato con te'
-                                  : b.status === 'in offerta'
-                                    ? '→ ti sta offrendo (Sede → Sponsor)'
-                                    : 'possibile partner'}
+                                {b.status === 'firmato' ? (
+                                  <>
+                                    <Ic name="task_alt" /> firmato con te
+                                  </>
+                                ) : (
+                                  '→ ti sta offrendo'
+                                )}
                               </span>
                             </div>
                           ))}
                         </div>
                       )}
+                      <div className="mt-2 flex items-center justify-between gap-3">
+                        <span className="text-zinc-500">
+                          {brands.total === 0
+                            ? `Nessuna azienda di ${nation} nel giro degli sponsor calcistici.`
+                            : `${brands.total} aziend${brands.total === 1 ? 'a' : 'e'} di ${nation} nel giro degli sponsor.`}
+                        </span>
+                        {onSponsors && (
+                          <button
+                            type="button"
+                            onClick={onSponsors}
+                            className="shrink-0 rounded border border-zinc-600 px-2.5 py-1 font-semibold hover:bg-zinc-800"
+                          >
+                            <Ic name="handshake" /> I tuoi sponsor →
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })()}

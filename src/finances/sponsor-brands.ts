@@ -47,7 +47,7 @@ function b(
   };
 }
 
-export const SPONSOR_BRANDS: readonly SponsorBrand[] = [
+const RAW_BRANDS: readonly SponsorBrand[] = [
   // ══════════ MULTINAZIONALI (i giganti: corteggiano solo i famosi) ══════════
   b('multinazionale', 'compagnia aerea', 'Al-Miraj Airways', {
     character: 'esigente',
@@ -312,6 +312,64 @@ export const SPONSOR_BRANDS: readonly SponsorBrand[] = [
   b('micro', 'agrumi', 'Agrumi del Sud', { nation: 'ITA' }),
   b('micro', 'trattoria', 'Trattoria del Passo', { nation: 'ITA' }),
 ] as const;
+
+/**
+ * Distribuzione MONDIALE dei brand (MODULE_SPONSORS §2, richiesta utente: il
+ * listino era per 106/215 italiano). Il pool = nazionalità dei giocatori
+ * (generation/names.ts NATIONALITIES + EMERGING_NATIONS, tenuto in sync a
+ * mano): la clausola merch resta sempre pagabile. Hash dell'id, ZERO RNG.
+ */
+const BRAND_NATIONS = [
+  'ITA',
+  'BRA',
+  'FRA',
+  'GER',
+  'ESP',
+  'POR',
+  'ARG',
+  'NED',
+  'ENG',
+  'BEL',
+  'CRO',
+  'SRB',
+  'MAR',
+  'SEN',
+  'URU',
+  'COL',
+  'CHN',
+  'JPN',
+  'USA',
+  'KOR',
+  'IND',
+] as const;
+
+const h01 = (s: string): number => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 0xffffffff;
+};
+
+function brandNation(b: SponsorBrand): string {
+  // I giganti tengono la casa dichiarata (flavor realistico).
+  if ((b.tier === 'multinazionale' || b.tier === 'grande') && b.nation) return b.nation;
+  const h = h01(`${b.id}|${b.name}|casa`);
+  if (b.tier === 'multinazionale' || b.tier === 'grande')
+    return BRAND_NATIONS[Math.floor(h * BRAND_NATIONS.length)] ?? 'ITA';
+  // Partner medi/piccoli: le nazioni dei CAMPIONATI pesano di più (lì c'è il
+  // mercato di casa), il resto del mondo si spartisce il 40%.
+  if (h < 0.3) return 'ITA';
+  if (h < 0.6) return 'ENG';
+  const rest = BRAND_NATIONS.filter((n) => n !== 'ITA' && n !== 'ENG');
+  return rest[Math.floor(((h - 0.6) / 0.4) * rest.length)] ?? 'FRA';
+}
+
+export const SPONSOR_BRANDS: readonly SponsorBrand[] = RAW_BRANDS.map((b) => ({
+  ...b,
+  nation: brandNation(b),
+}));
 
 export const brandById = (id: string): SponsorBrand | undefined =>
   SPONSOR_BRANDS.find((x) => x.id === id);

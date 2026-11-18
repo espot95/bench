@@ -264,6 +264,10 @@ export default function App() {
           setScoutNation(nation);
           setScreen('mercato');
         }}
+        onSponsors={() => {
+          setSedeTab('sponsor');
+          setScreen('staff');
+        }}
       />
     );
   }

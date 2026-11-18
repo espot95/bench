@@ -70,6 +70,36 @@ describe('sponsor come contratti (MODULE_SPONSORS)', () => {
     }
   });
 
+  it('the library is spread across the world; micro and small partners only knock at home', () => {
+    // Distribuzione mondiale (MODULE_SPONSORS §2): nessuna nazione ammassa il listino.
+    const byNation = new Map<string, number>();
+    for (const b of SPONSOR_BRANDS) {
+      expect(b.nation).toBeDefined();
+      byNation.set(b.nation!, (byNation.get(b.nation!) ?? 0) + 1);
+    }
+    expect(byNation.size).toBeGreaterThanOrEqual(15);
+    for (const n of byNation.values()) {
+      expect(n).toBeLessThanOrEqual(SPONSOR_BRANDS.length * 0.35);
+    }
+    // Località: un'offerta micro/piccola viene SEMPRE dalla nazione del club.
+    const { w, big, small } = world(64);
+    for (const club of [big, small]) {
+      club.sponsors = [];
+      const league = leagueOfClub(w, club.id);
+      const home = w.nations?.find((n) => n.id === league.nationId)?.homeNationality;
+      for (let seed = 0; seed < 6; seed++) {
+        for (const slot of ['maglia', 'tecnico', 'stadio', 'allenamento'] as const) {
+          for (const o of sponsorOffersFor(w, club, slot, YEAR, createRng(seed))) {
+            if (o.tier === 'micro' || o.tier === 'piccola') {
+              const brand = SPONSOR_BRANDS.find((b) => b.id === o.brandId);
+              expect(brand?.nation).toBe(home);
+            }
+          }
+        }
+      }
+    }
+  });
+
   it('the career can start with every slot open: 2-4 deterministic offers each, and an empty book pays nothing', () => {
     const { w, big } = world(63);
     big.sponsors = [];
