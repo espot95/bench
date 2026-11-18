@@ -23,7 +23,10 @@ export function Radar({
 }) {
   const n = metrics.length;
   if (n < 3) return null;
-  const cx = size / 2;
+  // Margine orizzontale per le etichette lunghe ("Professionalità", "Leadership"):
+  // prima uscivano dal viewBox e venivano TRONCATE ai lati (richiesta utente).
+  const PAD = 40;
+  const cx = PAD + size / 2;
   const cy = size / 2 + 4;
   const R = size / 2 - 34;
   const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
@@ -35,7 +38,7 @@ export function Radar({
     .join(' ');
   return (
     <svg
-      width={size}
+      width={size + PAD * 2}
       height={size}
       role="img"
       aria-label={`percentili di ruolo: ${metrics.map((m) => `${m.label} ${Math.round(m.pct)}`).join(', ')}`}

@@ -2150,6 +2150,10 @@ aziende nel giro, e bottone "I tuoi sponsor →" (nuova prop onSponsors → Sede
 tab sponsor). Moduli: src/finances/sponsor-brands.ts, src/finances/sponsors.ts,
 src/finances/sponsors.test.ts, ui/src/game/commercial.ts,
 ui/src/CommercialMap.tsx, ui/src/App.tsx, docs/MODULE_SPONSORS.md.
+Fix Radar (richiesta utente): le etichette laterali lunghe ("Professionalità",
+"Leadership") venivano troncate dal viewBox — margine orizzontale PAD 40 per
+lato (width = size+80, esagono invariato). Vale per tutti i radar (carattere,
+percentili, lavagna). Modulo: ui/src/Radar.tsx.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;
