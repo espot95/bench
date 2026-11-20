@@ -281,3 +281,34 @@ valore riconosciuto), + recompra / badge "pretesa", + resta 1 anno, select rate,
 contanti-per-pareggiare quando c'è lo scambio. Test: 4 nuovi in negotiation.test.ts
 (scambio che muove entrambi e scala i contanti, recompra sul contratto, prestito+rate
 con scadenzario, entourage fermo fuori zona).
+
+## 8-quater. IL COPIONE — dialoghi per incastri (richiesta utente)
+
+Le battute dei tavoli escono dai file di logica ed entrano in un modulo puro
+`src/market/dialogue.ts`: una banca di CENTINAIA di varianti scritte a mano,
+organizzata per **scena × voce**, con segnaposto ({p} giocatore, {m} cifra,
+{v} valutazione, {club}, {rival}, {gg}…).
+
+- **Voci del presidente venditore** (derivate, mai memorizzate, dalla
+  personalità del presidente — coerenti col "vecchio stampo" delle call):
+  `vulcanico` (temperament ≥0.6) · `vecchioStampo` (ambition ≤0.35) ·
+  `squalo` (ambition ≥0.65) · `diplomatico` (resto). Fallback hash sul club
+  senza presidente.
+- **Voci del procuratore** (hash dell'agencyId): `squalo` · `paterno` ·
+  `ragioniere`; `selfmade` quando il giocatore si rappresenta da solo.
+- **Scene**: aperture (per status), offerta insultante, rottura, fuori zona,
+  concessione (calda/fredda), ci-penso, rientro dal ci-penso, rivale, accordo
+  cartellino, chiusura a malincuore, ultimatum (×2), struttura v3 (scambio
+  sì/no, recompra offerta/pretesa, prestito-ritorno, rate sì/no), ingaggio
+  (apertura, fuori zona, concessione, ultimatum, accordo, rottura), rinnovi
+  (contracts/renewal-negotiation.ts: stesse voci del procuratore) + la voce
+  dell'ALLENATORE all'apertura del rinnovo (giudizio su titolare/gregario/
+  giovane, via hash).
+- **Determinismo intatto**: i siti che già pescavano con `rng.pick` continuano
+  (1 draw a prescindere dalla taglia dell'array → stesso flusso RNG); i siti
+  che erano stringhe fisse pescano via `hash01` (zero draw). Nessun campo
+  nuovo nello stato: le voci si derivano al volo da world.
+- **AI opzionale (solo UI, MODULE_UI)**: con la chiave API dell'utente l'LLM
+  RISCRIVE la battuta del copione in character — mai i numeri, mai le
+  decisioni (ARCHITECTURE: l'LLM non entra nel core). Offline o senza chiave
+  il copione è il gioco.

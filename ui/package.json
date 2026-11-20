@@ -8,6 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
     "@supabase/supabase-js": "^2.112.4",
     "@types/leaflet": "^1.9.21",
     "konva": "^9.3.22",

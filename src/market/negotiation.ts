@@ -13,6 +13,15 @@ import type { Club, Player, President, World } from '../core/types.js';
 import { spendingRoom } from '../finances/treasury.js';
 import type { Rng } from '../rng/rng.js';
 import { ROLE_TARGET, SQUAD_CAP, squadNeeds } from './ai.js';
+import {
+  AGENT,
+  PRES,
+  PRES_PLAIN,
+  agentVoiceOf,
+  presVoiceOf,
+  speak,
+  speakHash,
+} from './dialogue.js';
 import { RELATIONS, relationBetween } from './relations.js';
 import { askingPrice, contractYearsLeft, executeTransfer, playerAcceptsMove } from './transfers.js';
 import { agencyCommissionFor, baseMarketValue, expectedWage, offeredYears } from './value.js';
@@ -234,19 +243,12 @@ export function openNegotiation(
     (opts.inPerson ? 0.05 : 0) +
     RELATIONS.MOOD_BOOST * rel;
 
-  const opening: Record<MarketStatus, string[]> = {
-    incedibile: [
-      `"${player.name} è il cuore di questa squadra. Ma sentiamo cosa avete in mente…"`,
-      `"Vi ascolto solo per cortesia: servirebbe una follia per ${player.name}."`,
-    ],
-    cedibile: [
-      `"Per ${player.name} valutiamo offerte serie. Partiamo da ${M(ask)}."`,
-      `"Non lo svendiamo, ma il calcio è fatto di occasioni: ${M(ask)} e ne parliamo."`,
-    ],
-    vetrina: [
-      `"${player.name} può partire, non lo nascondo. ${M(ask)} e trovate un accordo rapido."`,
-      `"Cerchiamo una sistemazione per ${player.name}: ${M(ask)}, trattabili."`,
-    ],
+  // IL COPIONE (§8-quater): l'apertura parla con la VOCE del presidente.
+  const voice = presVoiceOf(pres, seller.id as string);
+  const opening: Record<MarketStatus, readonly string[]> = {
+    incedibile: PRES.aperturaIncedibile[voice],
+    cedibile: PRES.aperturaCedibile[voice],
+    vetrina: PRES.aperturaVetrina[voice],
   };
   const state: NegotiationState = {
     playerId: player.id,
@@ -280,7 +282,10 @@ export function openNegotiation(
           ? `Sei volato nella sede del ${seller.name}: il tavolo è apparecchiato.`
           : `Trattativa a distanza col ${seller.name}.`,
       },
-      { who: 'venditore', text: rng.pick(opening[status]) },
+      {
+        who: 'venditore',
+        text: speak(rng, opening[status], { p: player.name, m: M(ask) }),
+      },
     ],
   };
   // La stima del TUO DS (v2): conosce il mercato, non il floor esatto (rumore ±8%).
@@ -332,21 +337,26 @@ function feeAgreed(
     state.buybackAskedBySeller = true;
     state.log.push({
       who: 'venditore',
-      text: `"A una condizione, non negoziabile: RECOMPRA a ${M(state.buybackFee)} entro ${NEGOTIATION.BUYBACK_YEARS} anni. Ai talenti teniamo la porta aperta."`,
+      text: speakHash(`${player.id}|bbtxt|${year}`, PRES_PLAIN.recompraPretesa, {
+        m: M(state.buybackFee),
+        n: NEGOTIATION.BUYBACK_YEARS,
+      }),
     });
   }
+  const accordoVoice = presVoiceOf(presidentOf(world, seller.id), seller.id as string);
   state.log.push({
     who: 'venditore',
-    text: rng.pick([
-      `Stretta di mano: ${M(fee)} e ${state.playerName} è vostro. Ora convincete il ragazzo.`,
-      `"Affare fatto a ${M(fee)}. Il resto è tra voi e il suo entourage."`,
-    ]),
+    text: speak(rng, PRES.accordo[accordoVoice], { m: M(fee), p: state.playerName }),
   });
   if (!playerAcceptsMove(world, player, seller, buyer, year)) {
     state.stage = 'failed';
     state.log.push({
       who: 'agente',
-      text: `"Il mio assistito non ritiene la vostra piazza all'altezza: non se ne fa nulla."`,
+      text: speakHash(
+        `${player.id}|piazza|${year}`,
+        AGENT.piazzaNo[agentVoiceOf(player.agencyId)],
+        { p: state.playerName },
+      ),
     });
     return;
   }
@@ -362,7 +372,11 @@ function feeAgreed(
   state.wageFloor = Math.round((base * Math.max(0.85, premium - 0.2)) / 500) * 500;
   state.log.push({
     who: 'agente',
-    text: `"Parliamo di ingaggio: il mio assistito chiede ${A(state.wageAsk)}."`,
+    text: speakHash(
+      `${player.id}|wopen|${year}`,
+      AGENT.ingaggioApertura[agentVoiceOf(player.agencyId)],
+      { m: A(state.wageAsk) },
+    ),
   });
 }
 
@@ -399,6 +413,7 @@ export function offerFee(
   }
 
   // Offerta insultante: il mood crolla, la richiesta risale, il tavolo può saltare.
+  const voice = presVoiceOf(presidentOf(world, seller.id), seller.id as string);
   if (total < state.ask * NEGOTIATION.INSULT) {
     state.mood = Math.max(0, state.mood - 0.35);
     state.ask = Math.round((state.ask * 1.03) / 100_000) * 100_000;
@@ -406,19 +421,13 @@ export function offerFee(
       state.stage = 'failed';
       state.log.push({
         who: 'venditore',
-        text: rng.pick([
-          `"Ci avete fatto perdere tempo. Il tavolo è chiuso."`,
-          `"Con queste cifre non trattiamo: arrivederci."`,
-        ]),
+        text: speak(rng, PRES.rotturaInsulto[voice], { p: state.playerName }),
       });
       return state;
     }
     state.log.push({
       who: 'venditore',
-      text: rng.pick([
-        `"È un'offesa, non un'offerta. La richiesta ora è ${M(state.ask)}."`,
-        `"Se scherzate, noi rilanciamo: ${M(state.ask)} e non un euro di meno."`,
-      ]),
+      text: speak(rng, PRES.insulto[voice], { m: M(state.ask), p: state.playerName }),
     });
     return state;
   }
@@ -432,7 +441,9 @@ export function offerFee(
     state.stage = 'failed';
     state.log.push({
       who: 'venditore',
-      text: `"Sapete cosa? Ho cambiato idea: ${state.playerName} resta qui." Il presidente sbatte la porta.`,
+      text: speakHash(`${state.playerId}|porta|${state.round}`, PRES.portaSbattuta[voice], {
+        p: state.playerName,
+      }),
     });
     loseToRival(world, state, year);
     return state;
@@ -449,17 +460,20 @@ export function offerFee(
       state.stage = 'failed';
       state.log.push({
         who: 'venditore',
-        text: `"Troppa distanza, e troppo tempo perso. Meglio fermarci qui."`,
+        text: speakHash(`${state.playerId}|rfz|${state.round}`, PRES.rotturaFuori[voice], {
+          p: state.playerName,
+        }),
       });
       loseToRival(world, state, year);
       return state;
     }
     state.log.push({
       who: 'venditore',
-      text: rng.pick([
-        `"La nostra valutazione è ${M(valuation)} e non cambia con offerte così. Restiamo a ${M(state.ask)}."`,
-        `"Con queste cifre non ci muoviamo di un euro: ${M(state.ask)}."`,
-      ]),
+      text: speak(rng, PRES.fuoriZona[voice], {
+        v: M(valuation),
+        m: M(state.ask),
+        p: state.playerName,
+      }),
     });
     return state;
   }
@@ -470,14 +484,20 @@ export function offerFee(
       state.stage = 'failed';
       state.log.push({
         who: 'venditore',
-        text: `"Ho di meglio sul tavolo. ${state.playerName} va al ${state.rivalName}."`,
+        text: speakHash(`${state.playerId}|rivrot|${state.round}`, PRES_PLAIN.rivaleRottura, {
+          p: state.playerName,
+          rival: state.rivalName ?? 'rivale',
+        }),
       });
       loseToRival(world, state, year);
       return state;
     }
     state.log.push({
       who: 'venditore',
-      text: `"Il ${state.rivalName} è a ${M(state.rivalBid)}: sotto quella cifra non c'è discussione."`,
+      text: speakHash(`${state.playerId}|rivpr|${state.round}`, PRES_PLAIN.rivalePressa, {
+        rival: state.rivalName ?? 'rivale',
+        m: M(state.rivalBid),
+      }),
     });
     return state;
   }
@@ -496,10 +516,9 @@ export function offerFee(
     state.stage = 'pending';
     state.log.push({
       who: 'venditore',
-      text: rng.pick([
-        `"Offerta seria, ne prendo atto. Ma voglio pensarci — e sentire cosa dice il mercato. Ci risentiamo tra ${state.thinkDays} giorn${state.thinkDays === 1 ? 'o' : 'i'}."`,
-        `"Non dico no. Datemi ${state.thinkDays} giorn${state.thinkDays === 1 ? 'o' : 'i'}: un presidente valuta TUTTE le offerte."`,
-      ]),
+      text: speak(rng, PRES.ciPenso[voice], {
+        gg: `${state.thinkDays} giorn${state.thinkDays === 1 ? 'o' : 'i'}`,
+      }),
     });
     return state;
   }
@@ -527,7 +546,9 @@ export function offerFee(
     if (total >= state.floor * 0.98) {
       state.log.push({
         who: 'venditore',
-        text: `Lungo silenzio, poi un sospiro: "E va bene. ${M(Math.max(total, state.floor))}, a malincuore."`,
+        text: speakHash(`${state.playerId}|malinc|${state.round}`, PRES.malincuore[voice], {
+          m: M(Math.max(total, state.floor)),
+        }),
       });
       feeAgreed(world, state, buyer, seller, player, Math.max(total, state.floor), year, rng);
       return state;
@@ -537,14 +558,18 @@ export function offerFee(
       state.ask = Math.max(state.floor, target);
       state.log.push({
         who: 'venditore',
-        text: `"Ultima parola: ${M(state.ask)}. Prendere o lasciare."`,
+        text: speakHash(`${state.playerId}|ulti|${state.round}`, PRES.ultimatum[voice], {
+          m: M(state.ask),
+        }),
       });
       return state;
     }
     state.stage = 'failed';
     state.log.push({
       who: 'venditore',
-      text: `"Vi avevo dato l'ultima parola. Il tavolo è chiuso."`,
+      text: speakHash(`${state.playerId}|ultirot|${state.round}`, PRES.rotturaUltimatum[voice], {
+        p: state.playerName,
+      }),
     });
     loseToRival(world, state, year);
     return state;
@@ -553,17 +578,10 @@ export function offerFee(
   const warm = state.mood > 0.7;
   state.log.push({
     who: 'venditore',
-    text: rng.pick(
-      warm
-        ? [
-            `"Ci stiamo avvicinando: ${M(newAsk)} e chiudiamo stasera."`,
-            `"Facciamo ${M(newAsk)} e non se ne parla più."`,
-          ]
-        : [
-            `"Scendo a ${M(newAsk)}, ma la mia valutazione resta ${M(valuation)}."`,
-            `"${M(newAsk)}: è già un passo verso di voi, non aspettatevi regali."`,
-          ],
-    ),
+    text: speak(rng, warm ? PRES.concessioneCalda[voice] : PRES.concessioneFredda[voice], {
+      m: M(newAsk),
+      v: M(valuation),
+    }),
   });
   return state;
 }
@@ -624,7 +642,12 @@ export function resolveThink(
       state.patience = (state.patience ?? NEGOTIATION.MAX_ROUNDS) + 1;
       state.log.push({
         who: 'venditore',
-        text: `"Come temevate: il ${rival.name} ha messo sul tavolo ${M(bid)}. Se la vostra non sale, ${state.playerName} va lì. La richiesta ora è ${M(state.ask)}."`,
+        text: speakHash(`${state.playerId}|rivarr|${year}`, PRES_PLAIN.rivaleArriva, {
+          rival: rival.name,
+          m: M(bid),
+          p: state.playerName,
+          ask: M(state.ask),
+        }),
       });
       return state;
     }
@@ -633,7 +656,10 @@ export function resolveThink(
   if (last >= state.floor) {
     state.log.push({
       who: 'venditore',
-      text: `"Ci ho pensato: nessuno ha offerto di più. ${M(Math.max(last, state.floor))} e ${state.playerName} è vostro."`,
+      text: speakHash(`${state.playerId}|rientok|${year}`, PRES_PLAIN.rientroAccordo, {
+        m: M(Math.max(last, state.floor)),
+        p: state.playerName,
+      }),
     });
     feeAgreed(world, state, buyer, seller, player, Math.max(last, state.floor), year, rng);
     return state;
@@ -641,7 +667,9 @@ export function resolveThink(
   state.ask = Math.max(state.floor, R100(state.ask * 0.97));
   state.log.push({
     who: 'venditore',
-    text: `"Ci ho pensato. Scendo a ${M(state.ask)}: ora tocca a voi fare sul serio."`,
+    text: speakHash(`${state.playerId}|rientsc|${year}`, PRES_PLAIN.rientroSconto, {
+      m: M(state.ask),
+    }),
   });
   return state;
 }
@@ -715,7 +743,10 @@ export function proposeSwap(
   if (!seller || !mine || !buyer.playerIds.includes(playerId)) return state;
   if ((state.swapRejected ?? []).includes(playerId as string)) return state;
   if (seller.playerIds.length >= NEGOTIATION.SQUAD_CAP) {
-    state.log.push({ who: 'venditore', text: `"Abbiamo la rosa piena: solo contanti."` });
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${state.playerId}|rpiena`, PRES_PLAIN.rosaPiena, {}),
+    });
     return state;
   }
   const squadAvg =
@@ -731,7 +762,7 @@ export function proposeSwap(
     state.swapRejected = [...(state.swapRejected ?? []), playerId as string];
     state.log.push({
       who: 'venditore',
-      text: `"${mine.name}? No, grazie: non è quello che ci serve. Parliamo di cifre."`,
+      text: speakHash(`${playerId}|swapno`, PRES_PLAIN.swapNo, { sw: mine.name }),
     });
     return state;
   }
@@ -750,7 +781,7 @@ export function proposeSwap(
   state.swapValue = value;
   state.log.push({
     who: 'venditore',
-    text: `"${mine.name} ci interessa, non lo nego. Ve lo valutiamo ${M(value)} dentro l'affare — il resto in contanti."`,
+    text: speakHash(`${playerId}|swapsi`, PRES_PLAIN.swapSi, { sw: mine.name, m: M(value) }),
   });
   return state;
 }
@@ -765,7 +796,11 @@ export function offerBuyback(state: NegotiationState): NegotiationState {
   state.log.push({ who: 'tu', text: 'Metti sul tavolo una recompra a loro favore.' });
   state.log.push({
     who: 'venditore',
-    text: `"Una recompra a ${M(fee)} entro ${NEGOTIATION.BUYBACK_YEARS} anni? Questo cambia il discorso: scendiamo a ${M(state.ask)}."`,
+    text: speakHash(`${state.playerId}|bbok`, PRES_PLAIN.recompraOk, {
+      m: M(fee),
+      n: NEGOTIATION.BUYBACK_YEARS,
+      ask: M(state.ask),
+    }),
   });
   return state;
 }
@@ -779,7 +814,7 @@ export function offerLoanBack(state: NegotiationState): NegotiationState {
   state.log.push({ who: 'tu', text: 'Proponi di lasciarglielo in prestito per la stagione.' });
   state.log.push({
     who: 'venditore',
-    text: `"Ce lo lasciate un anno? Così non smontiamo la squadra a metà corsa. Va bene: ${M(state.ask)}."`,
+    text: speakHash(`${state.playerId}|loan`, PRES_PLAIN.prestitoOk, { m: M(state.ask) }),
   });
   return state;
 }
@@ -799,7 +834,7 @@ export function setInstallments(
   if (rate > 1 && seller.finances.cash < clubWageBill(world, seller) * 26) {
     state.log.push({
       who: 'venditore',
-      text: `"Rate? Qui servono CONTANTI, e subito. Tutto alla firma o niente."`,
+      text: speakHash(`${state.playerId}|rateno`, PRES_PLAIN.rateNo, {}),
     });
     return state;
   }
@@ -814,8 +849,11 @@ export function setInstallments(
     who: 'venditore',
     text:
       rate === 1
-        ? `"Tutto alla firma? Perfetto: si torna a ${M(state.ask)}."`
-        : `"${rate} rate annuali si può fare, ma il prezzo sale un filo: ${M(state.ask)}."`,
+        ? speakHash(`${state.playerId}|rate1`, PRES_PLAIN.rateReset, { m: M(state.ask) })
+        : speakHash(`${state.playerId}|rate${rate}`, PRES_PLAIN.rateSi, {
+            n: rate,
+            m: M(state.ask),
+          }),
   });
   return state;
 }
@@ -836,6 +874,7 @@ export function offerWage(
   }
   state.wageRound++;
   state.log.push({ who: 'tu', text: `Proponi ${A(weekly)}.` });
+  const aVoice = agentVoiceOf(player.agencyId);
 
   const settle = (wage: number): void => {
     state.agreedWage = wage;
@@ -843,7 +882,7 @@ export function offerWage(
     state.stage = 'done';
     state.log.push({
       who: 'agente',
-      text: `"Affare fatto: ${A(wage)}." ${
+      text: `${speakHash(`${player.id}|wdone`, AGENT.ingaggioAccordo[aVoice], { m: A(wage) })} ${
         state.commission > 0
           ? `L'agenzia incassa ${M(state.commission)} di commissione.`
           : 'Nessuna commissione: si rappresenta da solo.'
@@ -862,12 +901,16 @@ export function offerWage(
       state.stage = 'failed';
       state.log.push({
         who: 'agente',
-        text: `"Non siete seri. Il mio assistito merita di più: trattativa chiusa."`,
+        text: speakHash(`${player.id}|wrot|${state.wageRound}`, AGENT.ingaggioRottura[aVoice], {
+          m: A(state.wageAsk),
+        }),
       });
     } else {
       state.log.push({
         who: 'agente',
-        text: `"Così non ci siamo proprio. La richiesta resta ${A(state.wageAsk)}, e non è tattica."`,
+        text: speakHash(`${player.id}|wfz|${state.wageRound}`, AGENT.ingaggioFuori[aVoice], {
+          m: A(state.wageAsk),
+        }),
       });
     }
     return state;
@@ -894,24 +937,25 @@ export function offerWage(
       state.wageAsk = Math.max(state.wageFloor, wTarget);
       state.log.push({
         who: 'agente',
-        text: `"Ultima parola del mio assistito: ${A(state.wageAsk)}. Poi salutiamo."`,
+        text: speakHash(`${player.id}|wulti`, AGENT.ingaggioUltimatum[aVoice], {
+          m: A(state.wageAsk),
+        }),
       });
       return state;
     }
     state.stage = 'failed';
     state.log.push({
       who: 'agente',
-      text: `"Le strade si separano qui: troppa distanza sull'ingaggio."`,
+      text: speakHash(`${player.id}|wrotfin`, AGENT.ingaggioRottura[aVoice], {
+        m: A(state.wageAsk),
+      }),
     });
     return state;
   }
   state.wageAsk = newAsk;
   state.log.push({
     who: 'agente',
-    text: rng.pick([
-      `"Scendiamo a ${A(newAsk)}, ma è l'ultima parola."`,
-      `"Il ragazzo si convince con ${A(newAsk)}."`,
-    ]),
+    text: speak(rng, AGENT.ingaggioConcessione[aVoice], { m: A(newAsk) }),
   });
   return state;
 }

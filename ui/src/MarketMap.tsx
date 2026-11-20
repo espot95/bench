@@ -12,6 +12,7 @@ import { HeatCard } from './Heatmap';
 import { Help } from './Help';
 import { Ic } from './Ic';
 import { Radar } from './Radar';
+import { AiText } from './ai/AiText';
 import { starString } from './band';
 import { addBasemap, clubTintFilter } from './basemap';
 import { moodIcon } from './bits';
@@ -992,7 +993,26 @@ function NegotiationTable({
                         : e.who}
                   </div>
                 )}
-                {e.text}
+                {/* AI opzionale: riscrive in character le battute delle controparti. */}
+                {e.who === 'venditore' || e.who === 'agente' ? (
+                  <AiText
+                    cacheKey={`mkt|${playerId}|${i}|${e.text.slice(0, 24)}`}
+                    text={e.text}
+                    ctx={{
+                      speaker:
+                        e.who === 'venditore'
+                          ? `il presidente del ${nv.seller}`
+                          : `il procuratore di ${nv.player}`,
+                      persona: e.who === 'venditore' ? 'presidente di calcio' : 'procuratore',
+                      table: `trattativa per ${nv.player}; fase ${nv.stage}; umore del tavolo ${Math.round(nv.mood * 100)}/100`,
+                      history: nv.log
+                        .slice(Math.max(0, i - 3), i)
+                        .map((h) => `${h.who}: ${h.text}`),
+                    }}
+                  />
+                ) : (
+                  e.text
+                )}
               </div>
             );
             const stamp = (ok: boolean, text: string) => (

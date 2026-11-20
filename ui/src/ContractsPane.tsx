@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ContractBonuses, Position } from '../../src/core/types';
 import { HeatCard } from './Heatmap';
 import { Ic } from './Ic';
+import { AiText } from './ai/AiText';
 import { moodIcon } from './bits';
 import {
   type GameSession,
@@ -261,7 +262,21 @@ function RenewalTable({
                   {e.who === 'tu' ? 'la tua offerta' : e.who}
                 </div>
               )}
-              {e.text}
+              {/* AI opzionale: l'entourage parla in character (il log resta del copione). */}
+              {e.who === 'agente' ? (
+                <AiText
+                  cacheKey={`rin|${nv.player}|${i}|${e.text.slice(0, 24)}`}
+                  text={e.text}
+                  ctx={{
+                    speaker: `${nv.agent} (entourage di ${nv.player})`,
+                    persona: 'procuratore al tavolo del rinnovo',
+                    table: `rinnovo di contratto per ${nv.player}; umore ${Math.round(mood * 100)}/100`,
+                    history: nv.log.slice(Math.max(0, i - 3), i).map((h) => `${h.who}: ${h.text}`),
+                  }}
+                />
+              ) : (
+                e.text
+              )}
             </div>
           ))}
           {waiting && (

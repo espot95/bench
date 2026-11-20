@@ -5,6 +5,9 @@
  * lenta zoomata ken-burns, voci del menu a sinistra sul nero.
  */
 
+import { useState } from 'react';
+import { SettingsModal } from './SettingsModal';
+
 const GOLD = '#c9a961';
 
 export function MainMenu({
@@ -14,6 +17,7 @@ export function MainMenu({
   onStart: () => void;
   onContinue: () => void;
 }) {
+  const [settings, setSettings] = useState(false);
   const items: { label: string; sub?: string; go?: () => void }[] = [
     {
       label: 'Carriera Presidente',
@@ -178,7 +182,15 @@ export function MainMenu({
         <p className="mt-14 text-[11px] tracking-widest text-zinc-600">
           DUE NAZIONI · QUATTRO CAMPIONATI · UN SOLO MONDO SIMULATO
         </p>
+        <button
+          type="button"
+          onClick={() => setSettings(true)}
+          className="mt-4 text-xs tracking-wide text-zinc-500 transition-colors hover:text-[#c9a961]"
+        >
+          ⚙ Impostazioni · dialoghi AI
+        </button>
       </div>
+      {settings && <SettingsModal onClose={() => setSettings(false)} />}
     </div>
   );
 }

@@ -2180,6 +2180,42 @@ src/finances/marketing.ts, src/finances/marketing.test.ts, ui/src/Spark.tsx
 (nuovo), ui/src/index.css, ui/src/game/{marketing,hq,finance,scheda}.ts,
 ui/src/MarketingPane.tsx, ui/src/App.tsx, ui/src/modals/PlayerCard.tsx,
 ui/src/screens/FinanceTab.tsx, docs/MODULE_STADIUM.md, docs/MODULE_UI.md.
+IL COPIONE DEI TAVOLI + DIALOGHI AI OPZIONALI (richiesta utente: "simula tante
+conversazioni con i vari incastri… in locale, senza AI; in più chiave API per
+chi vuole i dialoghi fatti da lei"). Docs PRIMA: MODULE_MARKET §8-quater,
+ARCHITECTURE "AI generativa — il confine". (A) Nuovo src/market/dialogue.ts
+PURO: banca battute scritta a mano per SCENA × VOCE — presidente con 4 voci
+derivate dalla personalità (vulcanico temperament≥0.6 · vecchioStampo
+ambition≤0.35 · squalo ambition≥0.65 · diplomatico; fallback hash senza
+presidente, coerente col "vecchio stampo" delle call), procuratore con 4 voci
+dall'hash dell'agenzia (squalo/paterno/ragioniere/selfmade). Scene: aperture
+per status, insulto, rotture (insulto/fuori/ultimatum), fuori zona, concessioni
+calda/fredda, ci-penso e rientri, rivale (pressa/arriva/rottura), malincuore,
+ultimatum, porta sbattuta, accordo, struttura v3 (swap sì/no, recompra
+offerta/pretesa, prestito, rate), ingaggio (apertura/fuori/concessione/
+ultimatum/rottura/accordo/piazzaNo), rinnovi (rilancio/stallo/addio/rottura
+tavolo) + LA VOCE DELL'ALLENATORE all'apertura del rinnovo (titolare/gregario/
+giovane via hash). Segnaposto {p}{m}{v}{rival}{gg}{n}{ask}{sw}{anni}, fill via
+regex. DETERMINISMO INTATTO: i siti ex-rng.pick usano speak (1 draw identico),
+i siti ex-stringa-fissa usano speakHash (FNV, zero draw) — negotiation.ts e
+renewal-negotiation.ts ricablati, 24 test market/renewal passano invariati +
+5 test nuovi (dialogue.test.ts: voci, pool minimi, 1 draw esatto, purezza,
+segnaposto noti). (B) AI opzionale SOLO UI: ui/src/ai/{settings,dialogue,
+AiText} — chiave in localStorage (bench.ai.settings), toggle, modello
+claude-haiku-5-5 default / claude-opus-5-5, client @anthropic-ai/sdk
+(dangerouslyAllowBrowser: chiave dell'utente sul suo PC, maxRetries 0, timeout
+10s), rewriteLine con cache+pending per battuta e GUARDIA sulle cifre (ogni
+numero dell'originale deve sopravvivere, sennò si tiene il copione), prompt
+"doppiatore" (stessi fatti, stesse cifre, 1-2 frasi); AiText mostra subito il
+copione e sostituisce all'arrivo (anim-in), log salvato mai toccato. Bolle
+agganciate in MarketMap (venditore+agente) e ContractsPane (agente). ⚙
+Impostazioni nel MainMenu (SettingsModal: chiave, prova collegamento via
+models.list — zero token, scelta modello). Dipendenza nuova: @anthropic-ai/sdk
+(solo ui/). Moduli: src/market/dialogue.ts (nuovo), src/market/dialogue.test.ts
+(nuovo), src/market/negotiation.ts, src/contracts/renewal-negotiation.ts,
+ui/src/ai/* (nuovi), ui/src/SettingsModal.tsx (nuovo), ui/src/MainMenu.tsx,
+ui/src/MarketMap.tsx, ui/src/ContractsPane.tsx, docs/MODULE_MARKET.md,
+docs/ARCHITECTURE.md.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

@@ -330,3 +330,13 @@ tesoro. Dipendenze nuove: `engine/season → finances/treasury` (tick),
 finances/treasury`, `market/negotiation → finances/treasury`, `president →
 finances/treasury` (fido nei check). Voci ledger nuove: `coppa` (F3), `matchday`,
 `interessi`. I club AI restano al modello a budget + conguaglio annuale (bande salve).
+
+## AI generativa — il confine (richiesta utente)
+
+L'LLM (chiave API dell'utente, opzionale) vive SOLO in `ui/src/ai/` e fa UNA
+cosa: riscrivere il testo delle battute già decise dal copione del motore
+(`src/market/dialogue.ts`). NON decide cifre, esiti, mood o qualsiasi stato di
+gioco; non scrive mai nel core; il log salvato resta quello del copione (la
+riscrittura è presentazione pura, cache in memoria). Senza chiave o offline il
+gioco è identico. La chiave sta in localStorage del browser e non viaggia mai
+verso di noi: solo verso l'API Anthropic scelta dall'utente.

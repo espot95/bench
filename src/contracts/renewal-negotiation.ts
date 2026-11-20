@@ -20,6 +20,14 @@ import type {
 } from '../core/types.js';
 import { bookValue } from '../finances/book-value.js';
 import { marketWindowOpen } from '../market/ai.js';
+import {
+  type AgentVoice,
+  COACH_RENEWAL,
+  RENEWAL_AGENT,
+  RENEWAL_PLAIN,
+  agentVoiceOf,
+  speakHash,
+} from '../market/dialogue.js';
 import { expectedWage } from '../market/value.js';
 import type { Rng } from '../rng/rng.js';
 
@@ -273,6 +281,17 @@ export function openRenewal(
       text: `${player.name} pensa in grande: qui non si lotta per niente. Senza garanzie vere — premi su trofei e piazzamenti, o rinforzi — non firma.`,
     });
   }
+  // LA VOCE DELL'ALLENATORE (§8-quater): il giudizio da campo all'apertura.
+  const coachPool =
+    player.age <= 22
+      ? COACH_RENEWAL.giovane
+      : overall >= 74
+        ? COACH_RENEWAL.titolare
+        : COACH_RENEWAL.gregario;
+  log.push({
+    who: 'sistema',
+    text: speakHash(`${player.id}|coach|${year}`, coachPool, { p: player.name }),
+  });
 
   return {
     ok: true,
@@ -361,7 +380,7 @@ export function offerRenewalTerms(
       who: 'agente',
       text: 'Non è questione di soldi. Vogliamo un progetto: premi legati ai risultati o rinforzi veri. Così non firma.',
     });
-    return closeIfExhausted(state, currentRound, true);
+    return closeIfExhausted(state, currentRound, true, agentVoiceOf(player.agencyId));
   }
 
   // Accettazione: pacchetto ≥ richiesta, o ≥ floor all'ultimo giro.
@@ -407,7 +426,9 @@ export function offerRenewalTerms(
       state.cooldownUntilRound = currentRound + RENEWAL.COOLDOWN;
       state.log.push({
         who: 'sistema',
-        text: `Il tavolo salta: l'entourage non risponderà per ${RENEWAL.COOLDOWN} giornate.`,
+        text: speakHash(`${state.playerId}|rtav|${currentRound}`, RENEWAL_PLAIN.rotturaTavolo, {
+          n: RENEWAL.COOLDOWN,
+        }),
       });
     }
     return state;
@@ -419,7 +440,7 @@ export function offerRenewalTerms(
     state.stallUntilRound = currentRound + rng.int(RENEWAL.MERC_STALL_MIN, RENEWAL.MERC_STALL_MAX);
     state.log.push({
       who: 'agente',
-      text: 'Mi prendo qualche settimana: ci sono altri club alla porta e sarebbe sciocco non ascoltarli. Ci risentiamo.',
+      text: speakHash(`${state.playerId}|stall|${currentRound}`, RENEWAL_PLAIN.stallo, {}),
     });
     return state;
   }
@@ -435,9 +456,16 @@ export function offerRenewalTerms(
   state.askWage = newAsk;
   state.log.push({
     who: 'agente',
-    text: `Non basta. Ci vediamo a ${A(newAsk)} e ne parliamo${mismatch > 0 ? ` — e su ${state.yearsWanted} anni, non ${years}` : ''}.`,
+    text: speakHash(
+      `${player.id}|ril|${state.round}`,
+      RENEWAL_AGENT.rilancio[agentVoiceOf(player.agencyId)],
+      {
+        m: A(newAsk),
+        anni: mismatch > 0 ? ` — e su ${state.yearsWanted} anni, non ${years}` : '',
+      },
+    ),
   });
-  return closeIfExhausted(state, currentRound, false);
+  return closeIfExhausted(state, currentRound, false, agentVoiceOf(player.agencyId));
 }
 
 /** A giri finiti: rifiuto (cooldown) — o addio annunciato se il progetto non convince. */
@@ -445,13 +473,16 @@ function closeIfExhausted(
   state: RenewalState,
   currentRound: number,
   guaranteeRefusal: boolean,
+  voice: AgentVoice = 'paterno',
 ): RenewalState {
   if (state.round < RENEWAL.MAX_ROUNDS) return state;
   if ((state.bigThinker || state.mercenary) && (!state.projectOk || guaranteeRefusal)) {
     state.stage = 'leaving';
     state.log.push({
       who: 'agente',
-      text: `Abbiamo deciso: ${state.playerName} arriverà a scadenza e sceglierà altrove. Grazie di tutto.`,
+      text: speakHash(`${state.playerId}|addio`, RENEWAL_AGENT.addio[voice], {
+        p: state.playerName,
+      }),
     });
   } else {
     state.stage = 'failed';
