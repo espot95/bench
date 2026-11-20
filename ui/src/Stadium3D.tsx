@@ -239,23 +239,35 @@ export function Stadium3D({
     for (const mk of markers) {
       const n = SECTOR_ORDER.indexOf(mk.id as (typeof SECTOR_ORDER)[number]) + 1;
       const sel = mk.id === selectedSector;
-      const tex = canvasTex(`mark-${n}-${sel ? id.accent : 'base'}`, 128, 128, (x) => {
-        x.clearRect(0, 0, 128, 128);
-        x.beginPath();
-        x.arc(64, 64, 54, 0, Math.PI * 2);
-        x.fillStyle = sel ? id.accent : 'rgba(24,24,27,0.92)';
-        x.fill();
-        x.lineWidth = 6;
-        x.strokeStyle = sel ? '#ffffff' : 'rgba(228,228,231,0.9)';
-        x.stroke();
-        x.fillStyle = sel ? '#09090b' : '#f4f4f5';
-        x.font = '700 60px Verdana, sans-serif';
-        x.textAlign = 'center';
-        x.textBaseline = 'middle';
-        x.fillText(String(n), 64, 68);
-      });
+      // Texture FRESCA per medaglione (niente cache: il dispose del rebuild la
+      // lasciava nera in alcune modalità) — cerchio pieno + alphaTest.
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const x = c.getContext('2d')!;
+      x.clearRect(0, 0, 128, 128);
+      x.beginPath();
+      x.arc(64, 64, 54, 0, Math.PI * 2);
+      x.fillStyle = sel ? id.accent : 'rgba(24,24,27,0.95)';
+      x.fill();
+      x.lineWidth = 6;
+      x.strokeStyle = sel ? '#ffffff' : 'rgba(235,235,238,0.95)';
+      x.stroke();
+      x.fillStyle = sel ? '#09090b' : '#f4f4f5';
+      x.font = '700 60px Verdana, sans-serif';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText(String(n), 64, 68);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }),
+        new THREE.SpriteMaterial({
+          map: tex,
+          depthTest: false,
+          transparent: true,
+          alphaTest: 0.2,
+          fog: false,
+        }),
       );
       sprite.position.set(mk.x, mk.y, mk.z);
       sprite.scale.setScalar(sel ? 11 : 9);
@@ -646,8 +658,9 @@ function buildStadium(
   // Le LAMELLE della via legacy (il catino continuo le integra da sé).
   if (!sectors && capacity >= 15000) addFins(scene, maxTop, night);
 
-  // Maxischermi su due angoli opposti: la firma dei grandi stadi (dai 30k).
-  if (capacity >= 30000) addScreens(scene, maxTop + 9, night, concrete);
+  // Maxischermi: solo nella via legacy — nel catino nuovo c'è il nastro LED
+  // (feedback utente: via gli "schermi nell'aria").
+  if (!sectors && capacity >= 30000) addScreens(scene, maxTop + 9, night, concrete);
 
   // Torri faro per gli stadi senza copertura completa.
   if (showPylons) {
@@ -1101,45 +1114,35 @@ function buildBowl(
     });
   }
 
-  // ---- Le SCALINATE radiali color accento (le "vie" gialle della Royal).
+  // Le SCALINATE radiali (feedback utente: le scatole parevano pali storti) —
+  // ora sono strisce swept APPOGGIATE alla pendenza, color accento.
   const aisleMat = new THREE.MeshStandardMaterial({
     color: m.accent,
     roughness: 0.6,
     emissive: new THREE.Color(m.accent),
     emissiveIntensity: m.night ? 0.3 : 0,
+    side: THREE.DoubleSide,
   });
   const AISLES = 26;
-  const aisleBoxes: THREE.Matrix4[] = [];
-  const tmpM = new THREE.Matrix4();
-  const tmpQ = new THREE.Quaternion();
-  const tmpE = new THREE.Euler();
+  const halfW = 0.85 / ((A0 + B0) / 2); // ~0.85 unità di larghezza, in radianti
   for (let k = 0; k < AISLES; k++) {
-    const th = (k / AISLES) * Math.PI * 2 + Math.PI / AISLES;
+    const thC = (k / AISLES) * Math.PI * 2 + Math.PI / AISLES;
     for (let t = 0; t < TIERS.length; t++) {
-      const h = hAt(th, t);
-      if (h < 1.2) continue;
+      if (hAt(thC, t) < 1.2) continue;
       const d0 = dStart(t);
       const d1 = d0 + TIERS[t]!.depth;
-      const pIn = P(th, d0, yBaseAt(th, t));
-      const pOut = P(th, d1, yBaseAt(th, t) + h);
-      const mid = pIn.clone().add(pOut).multiplyScalar(0.5);
-      const len = pIn.distanceTo(pOut);
-      const dir = pOut.clone().sub(pIn).normalize();
-      // Orientamento: la scala giace sulla pendenza, punta verso l'esterno.
-      tmpE.set(-Math.asin(dir.y) + Math.PI / 2, Math.atan2(dir.x, dir.z), 0, 'YXZ');
-      tmpQ.setFromEuler(tmpE);
-      tmpM.compose(mid, tmpQ, new THREE.Vector3(1.7, 0.3, len));
-      aisleBoxes.push(tmpM.clone());
+      sweep(
+        scene,
+        aisleMat,
+        2,
+        (th) => {
+          const h = hAt(th, t);
+          const y0 = yBaseAt(th, t);
+          return { in: P(th, d0, y0 + 0.15), out: P(th, d1, y0 + h + 0.15) };
+        },
+        { thetaFrom: thC - halfW, thetaTo: thC + halfW },
+      );
     }
-  }
-  if (aisleBoxes.length > 0) {
-    const inst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
-      aisleMat,
-      aisleBoxes.length,
-    );
-    aisleBoxes.forEach((mx, i) => inst.setMatrixAt(i, mx));
-    scene.add(inst);
   }
 
   // ---- La FOLLA sulla ciotola (istanze, densità dai paganti veri).
@@ -1180,12 +1183,26 @@ function buildBowl(
     scene.add(inst);
   }
 
+  // Quota del guscio: LISCIATA (feedback utente: "lo stadio è ondulato") —
+  // media su ±14°; con la cupola piena, quota COSTANTE al colmo.
+  const ids = Object.keys(SECTOR_ARCS);
+  const builtIds = ids.filter((sid) => (sectors[sid]?.seats ?? 0) > 0);
+  const fullDome = builtIds.length === ids.length && builtIds.every((sid) => sectors[sid]!.covered);
+  let maxTop = 0;
+  for (let i = 0; i < N; i++) maxTop = Math.max(maxTop, topYAt((i / N) * Math.PI * 2));
+  const topSmoothAt = (theta: number): number => {
+    if (fullDome) return maxTop;
+    let s = 0;
+    for (let k = -2; k <= 2; k++) s += topYAt(theta + (k * 7 * Math.PI) / 180);
+    return s / 5;
+  };
+
   // ---- La PELLE esterna: muro + nastro pubblicitario luminoso con filetti.
   sweep(
     scene,
     new THREE.MeshStandardMaterial({ color: m.night ? '#15234d' : '#e3e2db', roughness: 0.85 }),
     N,
-    (th) => ({ in: P(th, dShell, 0), out: P(th, dShell, Math.max(4, topYAt(th) + 1.2)) }),
+    (th) => ({ in: P(th, dShell, 0), out: P(th, dShell, Math.max(4, topSmoothAt(th) + 1.2)) }),
     { castShadow: true },
   );
   const ribbonTex = adsTexture(`ribbon-${m.accent}-${m.night}`, m.accent, m.night);
@@ -1196,7 +1213,7 @@ function buildBowl(
       : new THREE.MeshStandardMaterial({ map: ribbonTex, roughness: 0.55 }),
     N,
     (th) => {
-      const top = topYAt(th);
+      const top = topSmoothAt(th);
       if (top < 5) return null;
       return { in: P(th, dShell + 0.4, top * 0.42), out: P(th, dShell + 0.4, top * 0.42 + 4.6) };
     },
@@ -1206,20 +1223,12 @@ function buildBowl(
   });
   for (const off of [-0.5, 4.7]) {
     sweep(scene, trimMat, N, (th) => {
-      const top = topYAt(th);
+      const top = topSmoothAt(th);
       if (top < 5) return null;
       const y = top * 0.42 + off;
       return { in: P(th, dShell + 0.5, y), out: P(th, dShell + 0.5, y + 0.4) };
     });
   }
-
-  // ---- Il TETTO: cupola chiusa con oculo luminoso se tutto è coperto,
-  //      altrimenti tettoie ad arco sopra i soli settori coperti.
-  const ids = Object.keys(SECTOR_ARCS);
-  const builtIds = ids.filter((sid) => (sectors[sid]?.seats ?? 0) > 0);
-  const fullDome = builtIds.length === ids.length && builtIds.every((sid) => sectors[sid]!.covered);
-  let maxTop = 0;
-  for (let i = 0; i < N; i++) maxTop = Math.max(maxTop, topYAt((i / N) * Math.PI * 2));
 
   if (fullDome) {
     const rise = 9;
@@ -1244,8 +1253,9 @@ function buildBowl(
         (th) => {
           const o = ringPoint(th, dShell + 0.6, A0, B0, EXP);
           const c = opening(th);
-          const y0 = topYAt(th) + 1.6 + Math.sin((f0 * Math.PI) / 2) * rise;
-          const y1 = topYAt(th) + 1.6 + Math.sin((f1 * Math.PI) / 2) * rise;
+          // Bordo PIATTO al colmo (niente onde): la cupola parte da quota costante.
+          const y0 = maxTop + 1.6 + Math.sin((f0 * Math.PI) / 2) * rise;
+          const y1 = maxTop + 1.6 + Math.sin((f1 * Math.PI) / 2) * rise;
           return {
             in: new THREE.Vector3(o.x + (c.x - o.x) * f0, y0, o.y + (c.y - o.y) * f0),
             out: new THREE.Vector3(o.x + (c.x - o.x) * f1, y1, o.y + (c.y - o.y) * f1),
@@ -1293,7 +1303,7 @@ function buildBowl(
         m.roof,
         segs,
         (th) => {
-          const y = topYAt(th);
+          const y = topSmoothAt(th);
           if (y < 2) return null;
           return { in: P(th, dStart(0) + 4, y + 2.2), out: P(th, dShell + 2.4, y + 3.8) };
         },
@@ -1304,7 +1314,7 @@ function buildBowl(
         m.fascia,
         segs,
         (th) => {
-          const y = topYAt(th);
+          const y = topSmoothAt(th);
           if (y < 2) return null;
           return { in: P(th, dStart(0) + 4, y + 1.0), out: P(th, dStart(0) + 4, y + 2.2) };
         },
@@ -1319,7 +1329,7 @@ function buildBowl(
     const [c] = SECTOR_ARCS[sid]!;
     const th = (c * Math.PI) / 180;
     const p = ringPoint(th, dShell + 5, A0, B0, EXP);
-    markers.push({ id: sid, x: p.x, y: topYAt(th) + (fullDome ? 14 : 8), z: p.y });
+    markers.push({ id: sid, x: p.x, y: topSmoothAt(th) + (fullDome ? 14 : 8), z: p.y });
   }
   return { markers, maxTop };
 }
