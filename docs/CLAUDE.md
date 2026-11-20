@@ -2243,6 +2243,24 @@ loro big generati sopra i profili reali del pack — scelta conservativa (la
 forza del club segue la reputazione del mondo). Moduli:
 src/generation/roster-pack.ts (commento), ui/src/packs/* (2 nuovi + 2
 riscritti), memoria progetto aggiornata.
+STADIO "PLASTICO ARCHITETTONICO" + ANNOTAZIONI NUMERATE (richiesta utente, due
+riferimenti Sketchfab ricostruiti in procedurale, mai copiati). MODULE_STADIUM
+§4. Stadium3D: podio ovale smussato (ExtrudeGeometry+bevel), anello giardini a
+spicchi con 6 passerelle radiali (illuminate di notte: podio blu alla "Royal
+Club Arena"; giorno maquette bianco-gesso alla "Cattedrale"), ~44 alberi
+instanced via hash, LAMELLE verticali di facciata (168 listelli instanced, ≥15k
+posti), camera dentro il catino (minDistance 90→20) con inquadratura che
+sopravvive ai rebuild (camState ref). MEDAGLIONI numerati 1-8 (sprite canvas,
+depthTest off) su ogni settore costruito: click = selezione toggle (raycast con
+soglia click-vs-drag 5px), anello d'accento a terra, barra ‹ Seleziona un
+settore › in overlay; buildStadium ora RITORNA i marker. Sincronia col builder:
+props selectedSector/onPickSector/sectorNames su Stadium3D, selectedSector/
+onSelectSector su StadiumBuilder (riga evidenziata e cliccabile), stato in
+StadiumScreen; la selezione entra nella firma JSON (rebuild ~istantaneo).
+SECTOR_ORDER esportato. Moduli: ui/src/Stadium3D.tsx,
+ui/src/screens/StadiumScreen.tsx, ui/src/StadiumBuilder.tsx,
+docs/MODULE_STADIUM.md. NOTA: resta in sospeso la proposta valori di mercato
+(elasticità 11) in attesa di ok.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

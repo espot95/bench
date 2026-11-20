@@ -25,12 +25,17 @@ export function StadiumBuilder({
   accent,
   onChanged,
   onPlaceRequest,
+  selectedSector = null,
+  onSelectSector,
 }: {
   session: GameSession;
   accent: string;
   onChanged: () => void;
   /** Struttura in città: chiede all'hub di entrare in modalità piazzamento. */
   onPlaceRequest: (id: string, name: string) => void;
+  /** Annotazioni del 3D (richiesta utente): settore evidenziato, in sincrono. */
+  selectedSector?: string | null;
+  onSelectSector?: (id: string | null) => void;
 }) {
   const [msg, setMsg] = useState<string | null>(null);
   const v = stadiumView(session);
@@ -92,7 +97,19 @@ export function StadiumBuilder({
           {v.sectors.map((sec) => (
             <div
               key={sec.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950/50 px-3 py-2"
+              onClick={() => onSelectSector?.(sec.id === selectedSector ? null : sec.id)}
+              onKeyDown={(e) =>
+                e.key === 'Enter' && onSelectSector?.(sec.id === selectedSector ? null : sec.id)
+              }
+              role="presentation"
+              className={`flex items-center justify-between gap-3 rounded-lg border bg-zinc-950/50 px-3 py-2 ${
+                sec.id === selectedSector ? '' : 'border-zinc-800'
+              } ${onSelectSector ? 'cursor-pointer' : ''}`}
+              style={
+                sec.id === selectedSector
+                  ? { borderColor: accent, boxShadow: `0 0 10px -2px ${accent}` }
+                  : undefined
+              }
             >
               <div>
                 <div className="font-semibold">

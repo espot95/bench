@@ -333,6 +333,20 @@ dirada. I 6 livelli estetici emergono dalla struttura:
 <60k catino · ≥60k arena. **Cantiere visibile**: il settore in lavori si renderizza in
 cemento con gru/impalcatura stilizzata finché `matchdaysLeft > 0`.
 
+**Stile "plastico architettonico"** (richiesta utente, riferimenti Sketchfab "La
+Cattedrale"/"Royal Club Arena" — ricostruiti, mai copiati): PODIO ovale con bordo
+smussato sotto lo stadio, anello di GIARDINI a spicchi tagliato da 6 passerelle
+radiali, ~44 alberi low-poly istanziati (hash deterministico, mai sulle
+passerelle); giorno = maquette bianco-gesso, notte = podio blu profondo con
+passerelle illuminate. **LAMELLE verticali** di facciata (anello di 168 listelli
+istanziati, dai 15k posti). La camera ENTRA nel catino (minDistance 20) e
+l'inquadratura sopravvive ai rebuild (camState). **Annotazioni numerate**:
+medaglione-sprite 1-8 per settore costruito (ordine SECTOR_ORDER), click =
+selezione (toggle), anello d'accento a terra sul selezionato, barra ‹ › in
+overlay coi nomi; selezione sincronizzata con la lista settori dello
+StadiumBuilder (props selectedSector/onPickSector/onSelectSector, scena
+ricostruita via firma JSON).
+
 ## 4b. Manto erboso (richiesta utente)
 
 L'altezza dell'erba del campo di CASA si sceglie **solo prima della 1ª giornata** e vale

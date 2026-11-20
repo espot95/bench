@@ -41,6 +41,18 @@ export interface SectorView {
   covered: boolean;
 }
 
+/** Ordine fisso dei settori: il NUMERO del medaglione è l'indice+1. */
+export const SECTOR_ORDER = [
+  'principale',
+  'distinti',
+  'curvaNord',
+  'curvaSud',
+  'angoloNE',
+  'angoloNO',
+  'angoloSE',
+  'angoloSO',
+] as const;
+
 export function Stadium3D({
   id,
   capacity,
@@ -50,6 +62,9 @@ export function Stadium3D({
   sectors,
   daylight = false,
   fill = 0.74,
+  selectedSector = null,
+  onPickSector,
+  sectorNames,
 }: {
   id: ClubIdentity;
   capacity: number;
@@ -64,19 +79,52 @@ export function Stadium3D({
   daylight?: boolean;
   /** Riempimento della gara-tipo [0,1]: la DENSITÀ della folla segue i paganti veri. */
   fill?: number;
+  /** Annotazioni numerate (richiesta utente): settore selezionato + click sul 3D. */
+  selectedSector?: string | null;
+  onPickSector?: (id: string | null) => void;
+  /** Nomi dei settori per la barra ‹ › (id → nome). */
+  sectorNames?: Record<string, string>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
   // La scena si ricostruisce SOLO quando cambiano i dati veri (firma JSON):
   // prima ogni setState del genitore ricreava renderer, ombre e post-processing,
   // accumulando contesti WebGL fino al limite del browser.
-  const propsRef = useRef({ id, capacity, pitch, site, built, sectors, daylight, fill });
-  propsRef.current = { id, capacity, pitch, site, built, sectors, daylight, fill };
+  // (onPickSector è una funzione: JSON.stringify la ignora — resta fuori dalla firma.)
+  const propsRef = useRef({
+    id,
+    capacity,
+    pitch,
+    site,
+    built,
+    sectors,
+    daylight,
+    fill,
+    selectedSector,
+    onPickSector,
+  });
+  propsRef.current = {
+    id,
+    capacity,
+    pitch,
+    site,
+    built,
+    sectors,
+    daylight,
+    fill,
+    selectedSector,
+    onPickSector,
+  };
   const sig = JSON.stringify(propsRef.current);
+  /** L'inquadratura sopravvive ai rebuild (click sui medaglioni, giorno/notte). */
+  const camState = useRef<{ pos: [number, number, number]; tgt: [number, number, number] } | null>(
+    null,
+  );
 
   useEffect(() => {
     void sig; // la firma È la dipendenza: i dati si leggono freschi dal ref
-    const { id, capacity, pitch, site, built, sectors, daylight, fill } = propsRef.current;
+    const { id, capacity, pitch, site, built, sectors, daylight, fill, selectedSector } =
+      propsRef.current;
     const el = ref.current;
     if (!el) return;
     let renderer: THREE.WebGLRenderer;
@@ -119,12 +167,17 @@ export function Stadium3D({
     const camera = new THREE.PerspectiveCamera(45, el.clientWidth / H, 1, 1000);
     camera.position.set(150, 95, 165);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 10, 0);
+    controls.target.set(0, 8, 0);
+    if (camState.current) {
+      camera.position.set(...camState.current.pos);
+      controls.target.set(...camState.current.tgt);
+    }
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.7;
     controls.enableDamping = true;
-    controls.minDistance = 90;
-    controls.maxDistance = 340;
+    // Dentro il catino (richiesta utente): lo zoom ENTRA nello stadio.
+    controls.minDistance = 20;
+    controls.maxDistance = 360;
     controls.maxPolarAngle = Math.PI * 0.48;
 
     if (daylight) {
@@ -168,7 +221,92 @@ export function Stadium3D({
       addNightSky(scene);
     }
     // Niente città (scelta utente): lo stadio vive nel suo spazio scenografico.
-    buildStadium(scene, capacity, id, pitch, site, built, sectors, !daylight, fill);
+    const markers = buildStadium(
+      scene,
+      capacity,
+      id,
+      pitch,
+      site,
+      built,
+      sectors,
+      !daylight,
+      fill,
+      selectedSector,
+    );
+
+    // ---- Medaglioni numerati dei settori (richiesta utente, stile annotation) ----
+    const sprites: THREE.Sprite[] = [];
+    for (const mk of markers) {
+      const n = SECTOR_ORDER.indexOf(mk.id as (typeof SECTOR_ORDER)[number]) + 1;
+      const sel = mk.id === selectedSector;
+      const tex = canvasTex(`mark-${n}-${sel ? id.accent : 'base'}`, 128, 128, (x) => {
+        x.clearRect(0, 0, 128, 128);
+        x.beginPath();
+        x.arc(64, 64, 54, 0, Math.PI * 2);
+        x.fillStyle = sel ? id.accent : 'rgba(24,24,27,0.92)';
+        x.fill();
+        x.lineWidth = 6;
+        x.strokeStyle = sel ? '#ffffff' : 'rgba(228,228,231,0.9)';
+        x.stroke();
+        x.fillStyle = sel ? '#09090b' : '#f4f4f5';
+        x.font = '700 60px Verdana, sans-serif';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(String(n), 64, 68);
+      });
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }),
+      );
+      sprite.position.set(mk.x, mk.y, mk.z);
+      sprite.scale.setScalar(sel ? 11 : 9);
+      sprite.renderOrder = 999;
+      sprite.userData.sector = mk.id;
+      scene.add(sprite);
+      sprites.push(sprite);
+      if (sel) {
+        // Anello a terra sotto il settore scelto: il faro della selezione.
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(7, 0.5, 10, 48),
+          new THREE.MeshBasicMaterial({ color: id.accent, fog: false }),
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(mk.x, 0.6, mk.z);
+        scene.add(ring);
+      }
+    }
+    // Click vs trascinamento: si seleziona solo se il mouse non ha ruotato la scena.
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    let down: { x: number; y: number } | null = null;
+    const pickAt = (ev: PointerEvent): string | null => {
+      const r = renderer.domElement.getBoundingClientRect();
+      ndc.set(
+        ((ev.clientX - r.left) / r.width) * 2 - 1,
+        -((ev.clientY - r.top) / r.height) * 2 + 1,
+      );
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObjects(sprites, false)[0];
+      return hit ? ((hit.object.userData.sector as string) ?? null) : null;
+    };
+    const onDown = (ev: PointerEvent) => {
+      down = { x: ev.clientX, y: ev.clientY };
+    };
+    const onUp = (ev: PointerEvent) => {
+      if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) return;
+      down = null;
+      const hitId = pickAt(ev);
+      if (hitId) {
+        propsRef.current.onPickSector?.(hitId === propsRef.current.selectedSector ? null : hitId);
+      }
+    };
+    const onMove = (ev: PointerEvent) => {
+      renderer.domElement.style.cursor = pickAt(ev) ? 'pointer' : 'grab';
+    };
+    if (sprites.length > 0 && propsRef.current.onPickSector) {
+      renderer.domElement.addEventListener('pointerdown', onDown);
+      renderer.domElement.addEventListener('pointerup', onUp);
+      renderer.domElement.addEventListener('pointermove', onMove);
+    }
 
     // Post-processing: bloom (di notte sui fari), grana da pellicola, vignettatura.
     const composer = new EffectComposer(renderer);
@@ -206,8 +344,15 @@ export function Stadium3D({
     window.addEventListener('resize', onResize);
 
     return () => {
+      camState.current = {
+        pos: [camera.position.x, camera.position.y, camera.position.z],
+        tgt: [controls.target.x, controls.target.y, controls.target.z],
+      };
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointerup', onUp);
+      renderer.domElement.removeEventListener('pointermove', onMove);
       controls.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -235,14 +380,63 @@ export function Stadium3D({
     };
   }, [sig]);
 
+  // La barra ‹ › delle annotazioni (come i visori dei plastici): scorre i settori.
+  const builtIds = sectors ? SECTOR_ORDER.filter((sid) => (sectors[sid]?.seats ?? 0) > 0) : [];
+  const cycle = (dir: -1 | 1) => {
+    if (!onPickSector || builtIds.length === 0) return;
+    const i = selectedSector ? builtIds.indexOf(selectedSector as (typeof builtIds)[number]) : -1;
+    const next = builtIds[(i + dir + builtIds.length) % builtIds.length];
+    onPickSector(next ?? null);
+  };
   return (
     <div className="relative w-full overflow-hidden rounded-xl border border-zinc-800">
       <div ref={ref} className="w-full" />
+      {onPickSector && builtIds.length > 0 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-zinc-700/70 bg-zinc-950/80 px-2 py-1 text-xs text-zinc-300 backdrop-blur">
+            <button
+              type="button"
+              onClick={() => cycle(-1)}
+              className="grid h-6 w-6 place-items-center rounded-full hover:bg-zinc-800"
+              aria-label="settore precedente"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={() => onPickSector(null)}
+              className="min-w-[160px] px-2 text-center font-semibold"
+              title={selectedSector ? 'deseleziona' : undefined}
+            >
+              {selectedSector
+                ? `${SECTOR_ORDER.indexOf(selectedSector as (typeof SECTOR_ORDER)[number]) + 1} · ${
+                    sectorNames?.[selectedSector] ?? selectedSector
+                  }`
+                : 'Seleziona un settore'}
+            </button>
+            <button
+              type="button"
+              onClick={() => cycle(1)}
+              className="grid h-6 w-6 place-items-center rounded-full hover:bg-zinc-800"
+              aria-label="settore successivo"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 // ---------------------------------------------------------------- costruzione
+
+interface SectorMarker {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+}
 
 function buildStadium(
   scene: THREE.Scene,
@@ -254,7 +448,9 @@ function buildStadium(
   sectors?: Record<string, SectorView>,
   night = true,
   fill = 0.74,
-): void {
+  _selected: string | null = null,
+): SectorMarker[] {
+  const markers: SectorMarker[] = [];
   // Livelli strutturali: la capienza decide campo, anelli, angoli e copertura.
   // 0 ≤1k: terra battuta, una tribunetta scoperta sul lato lungo.
   // 1 ≤3k: erba, 4 tribunette scoperte (2 lati + 2 curve), angoli vuoti.
@@ -279,15 +475,17 @@ function buildStadium(
   const pylons = level === 2 || level === 3;
   const dirt = pitchType ? pitchType === 'terra' : level === 0;
 
-  // Terreno e campo.
+  // Orizzonte sotto il plastico (richiesta utente: stile maquette architettonica).
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(430, 56),
-    new THREE.MeshStandardMaterial({ color: '#0e0e12', roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: night ? '#0a0a0f' : '#a7aba0', roughness: 0.95 }),
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.2;
+  ground.position.y = -8.4;
   ground.receiveShadow = true;
   scene.add(ground);
+  // Il PODIO ovale col prato e gli alberi: il plastico su cui vive lo stadio.
+  addPodium(scene, night);
   // Bordo campo bagnato: appena riflettente, coglie i riflettori.
   const apron = new THREE.Mesh(
     new THREE.PlaneGeometry(126, 90),
@@ -400,6 +598,14 @@ function buildStadium(
       }
       if (capacity >= 40000) addFacade(scene, sideLen, dist, base, facadeMat, roofMat, bandMat);
       maxTop = Math.max(maxTop, base);
+      // Medaglione del settore: sopra il bordo esterno dello spalto.
+      const md = dist + 4;
+      markers.push({
+        id: MAIN_OF[s]!,
+        x: -md * Math.sin(side.angle),
+        y: base + 9,
+        z: md * Math.cos(side.angle),
+      });
     });
 
     // Ingombro reale di una tribuna adiacente (mezza lunghezza + fronte): serve
@@ -435,6 +641,17 @@ function buildStadium(
         height: Math.max(2.5, (7 + t * 2.5) * (0.45 + scale * 0.55)),
       }));
       addCornerArc(scene, arc, tiersArr, !!sec.covered, cornerMats, crowdColors, crowdThr);
+      // Medaglione dell'angolo: a metà arco, sopra l'ultimo anello.
+      const phi = arc.phiStart + arc.phiSpan / 2;
+      const depthTot = tiersArr.reduce((t, x) => t + x.depth + 1.5, 0);
+      const heightTot = tiersArr.reduce((t, x) => t + x.height + 2, 0);
+      const rMid = arc.r0 + depthTot + 2;
+      markers.push({
+        id: cid,
+        x: rMid * Math.sin(phi),
+        y: heightTot + 8,
+        z: rMid * Math.cos(phi),
+      });
     }
 
     // Torri faro finché le quattro tribune principali non sono tutte coperte.
@@ -495,6 +712,10 @@ function buildStadium(
       }
     }
   }
+
+  // Le LAMELLE verticali della facciata (stile La Cattedrale): anello di listelli
+  // bianchi attorno al catino, dai 15k posti in su.
+  if (capacity >= 15000) addFins(scene, maxTop, night);
 
   // Maxischermi su due angoli opposti: la firma dei grandi stadi (dai 30k).
   if (capacity >= 30000) addScreens(scene, maxTop + 9, night, concrete);
@@ -586,6 +807,157 @@ function buildStadium(
       addBarrier(scene, dx * 62, dz * 50, Math.atan2(dz, dx));
     }
   }
+  return markers;
+}
+
+/**
+ * IL PODIO del plastico (richiesta utente, riferimenti "La Cattedrale" e "Royal
+ * Club Arena"): piattaforma ovale con bordo smussato, anello di GIARDINI a spicchi
+ * tagliato dalle passerelle radiali, alberi low-poly deterministici. Di giorno
+ * bianco-gesso da maquette; di notte blu profondo con le passerelle illuminate.
+ */
+function addPodium(scene: THREE.Scene, night: boolean): void {
+  const RX = 215;
+  const RZ = 180;
+  // La piattaforma: ellisse estrusa con bevel (bordo morbido da plastico).
+  const shape = new THREE.Shape();
+  shape.absellipse(0, 0, RX, RZ, 0, Math.PI * 2, false, 0);
+  const podium = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(shape, {
+      depth: 5.5,
+      bevelEnabled: true,
+      bevelThickness: 2.2,
+      bevelSize: 2.6,
+      bevelSegments: 3,
+      curveSegments: 72,
+    }),
+    new THREE.MeshStandardMaterial({
+      color: night ? '#16306b' : '#e9e8e2',
+      roughness: night ? 0.75 : 0.9,
+    }),
+  );
+  podium.rotation.x = -Math.PI / 2;
+  podium.position.y = -8.1; // top ≈ -0.4: lo stadio appoggia sul plastico
+  podium.receiveShadow = true;
+  scene.add(podium);
+
+  // Anello dei giardini: prato tra il piazzale interno e la corona esterna.
+  const g0 = 0.6; // frazione interna dell'anello verde
+  const g1 = 0.85; // frazione esterna
+  const grassShape = new THREE.Shape();
+  grassShape.absellipse(0, 0, RX * g1, RZ * g1, 0, Math.PI * 2, false, 0);
+  const hole = new THREE.Path();
+  hole.absellipse(0, 0, RX * g0, RZ * g0, 0, Math.PI * 2, true, 0);
+  grassShape.holes.push(hole);
+  const grass = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(grassShape, { depth: 0.5, bevelEnabled: false, curveSegments: 72 }),
+    new THREE.MeshStandardMaterial({
+      color: night ? '#17522c' : '#4d8c40',
+      roughness: 0.95,
+      emissive: night ? new THREE.Color('#0a3b1c') : new THREE.Color('#000000'),
+      emissiveIntensity: night ? 0.25 : 0,
+    }),
+  );
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = -0.38;
+  grass.receiveShadow = true;
+  scene.add(grass);
+
+  // Le PASSERELLE radiali che tagliano i giardini (illuminate di notte).
+  const walkMat = new THREE.MeshStandardMaterial({
+    color: night ? '#9db8d6' : '#f3f2ec',
+    roughness: 0.8,
+    emissive: night ? new THREE.Color('#5d7da6') : new THREE.Color('#000000'),
+    emissiveIntensity: night ? 0.4 : 0,
+  });
+  const spokes = 6;
+  for (let k = 0; k < spokes; k++) {
+    const a = (k / spokes) * Math.PI * 2 + Math.PI / 6;
+    const rIn = ((RX + RZ) / 2) * g0;
+    const rOut = ((RX + RZ) / 2) * g1;
+    const len = (rOut - rIn) * 1.12;
+    const mid = (rIn + rOut) / 2;
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(10, 0.7, len), walkMat);
+    // Scalatura ellittica: la passerella segue il raggio dell'ovale a quest'angolo.
+    const ex = RX / ((RX + RZ) / 2);
+    const ez = RZ / ((RX + RZ) / 2);
+    walk.position.set(mid * Math.sin(a) * ex, -0.25, mid * Math.cos(a) * ez);
+    walk.rotation.y = Math.atan2(Math.sin(a) * ex, Math.cos(a) * ez);
+    walk.receiveShadow = true;
+    scene.add(walk);
+  }
+
+  // Gli ALBERI: tronco+chioma istanziati, disposizione deterministica via hash,
+  // mai sopra le passerelle.
+  const trunkGeo = new THREE.CylinderGeometry(0.5, 0.7, 4.2, 6);
+  const canopyGeo = new THREE.IcosahedronGeometry(3.4, 0);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4e36', roughness: 0.95 });
+  const canopyMat = new THREE.MeshStandardMaterial({
+    color: night ? '#24513a' : '#47813d',
+    roughness: 0.95,
+  });
+  const N = 44;
+  const dummy = new THREE.Object3D();
+  const spots: { x: number; z: number; s: number }[] = [];
+  for (let i = 0; i < N; i++) {
+    const h = (i * 2654435761) >>> 0;
+    const a = ((h % 3600) / 3600) * Math.PI * 2;
+    // Troppo vicino a una passerella? L'albero non cresce sul cemento.
+    const spokeA = ((a - Math.PI / 6) / (Math.PI * 2)) * spokes;
+    if (Math.abs(spokeA - Math.round(spokeA)) < 0.09) continue;
+    const t = g0 + 0.04 + (((h >> 8) % 1000) / 1000) * (g1 - g0 - 0.1);
+    spots.push({
+      x: RX * t * Math.sin(a),
+      z: RZ * t * Math.cos(a),
+      s: 0.75 + (((h >> 16) % 100) / 100) * 0.6,
+    });
+  }
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, spots.length);
+  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, spots.length);
+  trunks.castShadow = true;
+  canopies.castShadow = true;
+  spots.forEach((p, i) => {
+    dummy.position.set(p.x, 2.1 * p.s, p.z);
+    dummy.scale.setScalar(p.s);
+    dummy.rotation.y = 0;
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(p.x, (4.2 + 2.4) * p.s, p.z);
+    dummy.rotation.y = (p.x * 13 + p.z * 7) % 3;
+    dummy.updateMatrix();
+    canopies.setMatrixAt(i, dummy.matrix);
+  });
+  scene.add(trunks, canopies);
+}
+
+/**
+ * Le LAMELLE verticali della facciata (stile "La Cattedrale"): un anello di
+ * listelli sottili che avvolge il catino, istanziato (un draw call).
+ */
+function addFins(scene: THREE.Scene, maxTop: number, night: boolean): void {
+  const RX = 104;
+  const RZ = 90;
+  const hFin = Math.max(10, Math.min(30, maxTop * 0.85 + 6));
+  const n = 168;
+  const mat = new THREE.MeshStandardMaterial({
+    color: night ? '#3a4556' : '#edece6',
+    roughness: night ? 0.7 : 0.85,
+    emissive: night ? new THREE.Color('#1d2b45') : new THREE.Color('#000000'),
+    emissiveIntensity: night ? 0.35 : 0,
+  });
+  const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, hFin, 2.4), mat, n);
+  fins.castShadow = true;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const x = RX * Math.sin(a);
+    const z = RZ * Math.cos(a);
+    dummy.position.set(x, hFin / 2 - 0.3, z);
+    dummy.rotation.y = Math.atan2(x / (RX * RX), z / (RZ * RZ)); // normale dell'ellisse
+    dummy.updateMatrix();
+    fins.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(fins);
 }
 
 /** Impalcature + pannelli a strisce + gru sul settore in lavori. */

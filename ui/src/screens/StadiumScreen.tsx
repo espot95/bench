@@ -2,6 +2,7 @@
  * Lo STADIO: vista 3D giorno/notte, manto erboso e irrigazione. Estratto da App.tsx.
  */
 
+import { useState } from 'react';
 import type { CommercialId } from '../../../src/core/types';
 import { Help } from '../Help';
 import { Ic } from '../Ic';
@@ -33,8 +34,11 @@ export function StadiumScreen({
   onStartPlacing: (pid: CommercialId, name: string) => void;
 }) {
   const accent = id.accent;
+  /** Annotazioni numerate (richiesta utente): il settore aperto nel 3D e nel builder. */
+  const [selSector, setSelSector] = useState<string | null>(null);
 
   const sv = stadiumView(session);
+  const sectorNames = Object.fromEntries(sv.sectors.map((s) => [s.id, s.name]));
   return (
     <section className={CARD}>
       <BackBar
@@ -51,6 +55,9 @@ export function StadiumScreen({
           sectors={sv.render}
           daylight={dayMode}
           fill={sv.fill}
+          selectedSector={selSector}
+          onPickSector={setSelSector}
+          sectorNames={sectorNames}
         />
         <div className="mt-1 flex items-center justify-between">
           <p className="text-xs text-zinc-500">trascina per ruotare · rotella per lo zoom</p>
@@ -158,6 +165,8 @@ export function StadiumScreen({
         accent={accent}
         onChanged={refresh}
         onPlaceRequest={(pid, name) => onStartPlacing(pid as CommercialId, name)}
+        selectedSector={selSector}
+        onSelectSector={setSelSector}
       />
     </section>
   );
