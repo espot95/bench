@@ -333,19 +333,28 @@ dirada. I 6 livelli estetici emergono dalla struttura:
 <60k catino · ≥60k arena. **Cantiere visibile**: il settore in lavori si renderizza in
 cemento con gru/impalcatura stilizzata finché `matchdaysLeft > 0`.
 
-**Stile "plastico architettonico"** (richiesta utente, riferimenti Sketchfab "La
-Cattedrale"/"Royal Club Arena" — ricostruiti, mai copiati): PODIO ovale con bordo
-smussato sotto lo stadio, anello di GIARDINI a spicchi tagliato da 6 passerelle
-radiali, ~44 alberi low-poly istanziati (hash deterministico, mai sulle
-passerelle); giorno = maquette bianco-gesso, notte = podio blu profondo con
-passerelle illuminate. **LAMELLE verticali** di facciata (anello di 168 listelli
-istanziati, dai 15k posti). La camera ENTRA nel catino (minDistance 20) e
-l'inquadratura sopravvive ai rebuild (camState). **Annotazioni numerate**:
-medaglione-sprite 1-8 per settore costruito (ordine SECTOR_ORDER), click =
-selezione (toggle), anello d'accento a terra sul selezionato, barra ‹ › in
-overlay coi nomi; selezione sincronizzata con la lista settori dello
-StadiumBuilder (props selectedSector/onPickSector/onSelectSector, scena
-ricostruita via firma JSON).
+**IL CATINO CONTINUO "Royal Club Arena"** (richiesta utente, 2ª iterazione:
+"copiali e rifalli" — ricostruito in procedurale, mai copiato). Con `sectors` il
+render abbandona le 4 tribune a scatola per una CIOTOLA unica parametrica:
+superellisse (esp. 2.6, A0 63 × B0 45) swept a strisce (`sweep`, BufferGeometry
+chiusa), 3 anelli (depth 13/15/17, h 8/10.5/13 × scala √(posti/ref)) con
+passerelle e risalite; l'altezza di ogni anello segue i POSTI VERI del settore
+sul suo arco (SECTOR_ARCS: main 60°, angoli 30°) con raccordi morbidi (media
+pesata ±6°) — settore non costruito = terrazza bassa, il catino resta continuo.
+Dentro: bordocampo LED pubblicitario (adsTexture deterministica), SCALINATE
+radiali color accento (26 vie, instanced sulle pendenze), ringhiere bianche,
+folla instanced sul profilo (densità dai paganti). Fuori: pelle con muro +
+NASTRO sponsor luminoso e filetti teal. Tetto: con TUTTI i settori costruiti e
+coperti → CUPOLA chiusa con oculo rettangolare stondato (superellisse esp. 6),
+anello luminoso HDR (bloom) e nastro LED appeso; altrimenti tettoie ad arco
+raccordate sui soli settori coperti. PODIO ovale con giardini a spicchi, 6
+passerelle radiali e ~44 alberi instanced (giorno maquette bianca, notte blu
+"Royal"). Camera DENTRO il catino (minDistance 20), inquadratura che
+sopravvive ai rebuild (camState). **Annotazioni numerate** 1-8 (sprite canvas):
+click = selezione toggle (soglia click-vs-drag), anello d'accento a terra,
+barra ‹ › overlay; sincronia con la lista dello StadiumBuilder
+(selectedSector/onPickSector/onSelectSector, firma JSON). La via legacy (senza
+`sectors`) conserva il vecchio render per i campetti.
 
 ## 4b. Manto erboso (richiesta utente)
 

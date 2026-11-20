@@ -534,8 +534,11 @@ function buildStadium(
     roof: roofDS,
     fascia: fasciaDS,
   };
-  // Facciata esterna dei grandi stadi: muro, costoloni e banda nel colore d'accento.
-  const facadeMat = new THREE.MeshStandardMaterial({ color: '#2c2c33', roughness: 0.9 });
+  // Facciata esterna: scura di notte, bianco-gesso da maquette di giorno.
+  const facadeMat = new THREE.MeshStandardMaterial({
+    color: night ? '#2c3340' : '#dcdbd4',
+    roughness: 0.9,
+  });
   const bandMat = new THREE.MeshStandardMaterial({
     color: id.accent,
     roughness: 0.4,
@@ -564,97 +567,24 @@ function buildStadium(
   let maxTop = 0;
 
   if (sectors) {
-    // ---- Render PER-SETTORE (MODULE_STADIUM §3.3): ogni spalto dai suoi dati ----
-    const MAIN_OF = ['principale', 'distinti', 'curvaNord', 'curvaSud'] as const;
-    SIDES.forEach((side, s) => {
-      const sec = sectors[MAIN_OF[s]!];
-      if (!sec || sec.seats === 0) return;
-      // La stazza dello spalto cresce coi posti del SUO settore.
-      const ref = s < 2 ? 15000 : 9000;
-      const scale = Math.min(1.5, Math.max(0.35, Math.sqrt(sec.seats / ref)));
-      const sideLen = { ...side, len: side.len * Math.min(1, 0.55 + scale * 0.4) };
-      let dist = side.dist;
-      let base = 0;
-      for (let t = 0; t < sec.tiers; t++) {
-        const depth = 11 + t * 2;
-        const height = Math.max(2.5, (7 + t * 2.5) * (0.45 + scale * 0.55));
-        addStand(
-          scene,
-          sideLen,
-          dist,
-          base,
-          depth,
-          height,
-          t % 2 === 0 ? seatA : seatB,
-          concrete,
-          crowdColors,
-          crowdThr,
-        );
-        dist += depth + 1.5;
-        base += height + 2;
-      }
-      if (sec.covered) {
-        addRoof(scene, sideLen, dist - 6, base + 3, 10 + sec.tiers * 2, roofMat, fascia);
-      }
-      if (capacity >= 40000) addFacade(scene, sideLen, dist, base, facadeMat, roofMat, bandMat);
-      maxTop = Math.max(maxTop, base);
-      // Medaglione del settore: sopra il bordo esterno dello spalto.
-      const md = dist + 4;
-      markers.push({
-        id: MAIN_OF[s]!,
-        x: -md * Math.sin(side.angle),
-        y: base + 9,
-        z: md * Math.cos(side.angle),
-      });
+    // ---- IL CATINO CONTINUO (richiesta utente: "come nelle foto") ----
+    // Non più quattro scatole: un'unica ciotola ellittica parametrica, con gli
+    // anelli che salgono e scendono fluidi seguendo i POSTI VERI di ogni settore.
+    const bowl = buildBowl(scene, sectors, {
+      seatA,
+      seatB,
+      concrete,
+      roof: roofMat,
+      fascia,
+      band: bandMat,
+      crowdColors,
+      crowdThr,
+      night,
+      accent: id.accent,
     });
-
-    // Ingombro reale di una tribuna adiacente (mezza lunghezza + fronte): serve
-    // agli angoli per incastrarsi ESATTAMENTE nel vuoto, senza compenetrazioni.
-    const sideHalf = (s: number): { half: number; dist: number } => {
-      const adj = sectors[MAIN_OF[s]!];
-      const side = SIDES[s]!;
-      if (!adj || adj.seats === 0) return { half: side.len * 0.3, dist: side.dist };
-      const ref = s < 2 ? 15000 : 9000;
-      const sc = Math.min(1.5, Math.max(0.35, Math.sqrt(adj.seats / ref)));
-      return { half: (side.len * Math.min(1, 0.55 + sc * 0.4)) / 2, dist: side.dist };
-    };
-
-    const CORNER_DIAG: Record<string, [number, number]> = {
-      angoloNE: [1, -1],
-      angoloNO: [-1, -1],
-      angoloSE: [1, 1],
-      angoloSO: [-1, 1],
-    };
-    for (const [cid, [dx, dz]] of Object.entries(CORNER_DIAG)) {
-      const sec = sectors[cid];
-      if (!sec || sec.seats === 0) continue;
-      const scale = Math.min(1.4, Math.max(0.4, Math.sqrt(sec.seats / 2500)));
-      // Gradinata CURVA: un arco che raccorda le due tribune adiacenti — il
-      // catino si chiude in modo continuo e i posti crescono in profondità.
-      const sx = -dz;
-      const sz = dx;
-      const L = sideHalf(sz > 0 ? 0 : 1);
-      const S = sideHalf(sx > 0 ? 3 : 2);
-      const arc = cornerSpan(sx, sz, L.half, L.dist, S.dist, S.half);
-      const tiersArr = Array.from({ length: sec.tiers }, (_, t) => ({
-        depth: 11 + t * 2,
-        height: Math.max(2.5, (7 + t * 2.5) * (0.45 + scale * 0.55)),
-      }));
-      addCornerArc(scene, arc, tiersArr, !!sec.covered, cornerMats, crowdColors, crowdThr);
-      // Medaglione dell'angolo: a metà arco, sopra l'ultimo anello.
-      const phi = arc.phiStart + arc.phiSpan / 2;
-      const depthTot = tiersArr.reduce((t, x) => t + x.depth + 1.5, 0);
-      const heightTot = tiersArr.reduce((t, x) => t + x.height + 2, 0);
-      const rMid = arc.r0 + depthTot + 2;
-      markers.push({
-        id: cid,
-        x: rMid * Math.sin(phi),
-        y: heightTot + 8,
-        z: rMid * Math.cos(phi),
-      });
-    }
-
-    // Torri faro finché le quattro tribune principali non sono tutte coperte.
+    markers.push(...bowl.markers);
+    maxTop = bowl.maxTop;
+    const MAIN_OF = ['principale', 'distinti', 'curvaNord', 'curvaSud'] as const;
     showPylons = MAIN_OF.some(
       (m) => !sectors[m] || !sectors[m]!.covered || sectors[m]!.seats === 0,
     );
@@ -713,17 +643,16 @@ function buildStadium(
     }
   }
 
-  // Le LAMELLE verticali della facciata (stile La Cattedrale): anello di listelli
-  // bianchi attorno al catino, dai 15k posti in su.
-  if (capacity >= 15000) addFins(scene, maxTop, night);
+  // Le LAMELLE della via legacy (il catino continuo le integra da sé).
+  if (!sectors && capacity >= 15000) addFins(scene, maxTop, night);
 
   // Maxischermi su due angoli opposti: la firma dei grandi stadi (dai 30k).
   if (capacity >= 30000) addScreens(scene, maxTop + 9, night, concrete);
 
   // Torri faro per gli stadi senza copertura completa.
   if (showPylons) {
-    const px = 70;
-    const pz = 52;
+    const px = sectors ? 92 : 70;
+    const pz = sectors ? 76 : 52;
     for (const dx of [-1, 1]) {
       for (const dz of [-1, 1]) {
         const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 42, 8), concrete);
@@ -958,6 +887,471 @@ function addFins(scene: THREE.Scene, maxTop: number, night: boolean): void {
     fins.setMatrixAt(i, dummy.matrix);
   }
   scene.add(fins);
+}
+
+// ════════════════════════ IL CATINO CONTINUO (stile Royal Club Arena) ═══════════════════════
+
+/** Punto della superellisse (n alto = rettangolo stondato) con normale esterna. */
+function ringPoint(theta: number, d: number, a: number, b: number, n: number): THREE.Vector2 {
+  const f = (u: number) => Math.sign(u) * Math.abs(u) ** (2 / n);
+  const px = a * f(Math.cos(theta));
+  const pz = b * f(Math.sin(theta));
+  const nx = px / (a * a);
+  const nz = pz / (b * b);
+  const l = Math.hypot(nx, nz) || 1;
+  return new THREE.Vector2(px + (nx / l) * d, pz + (nz / l) * d);
+}
+
+/** Anello swept: per ogni θ due punti 3D (interno/esterno) → striscia chiusa. */
+function sweep(
+  scene: THREE.Scene,
+  mat: THREE.Material,
+  N: number,
+  fn: (theta: number) => { in: THREE.Vector3; out: THREE.Vector3 } | null,
+  opts: { castShadow?: boolean; thetaFrom?: number; thetaTo?: number } = {},
+): void {
+  const t0 = opts.thetaFrom ?? 0;
+  const t1 = opts.thetaTo ?? Math.PI * 2;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const uv: number[] = [];
+  let prev: { in: THREE.Vector3; out: THREE.Vector3 } | null = null;
+  let count = 0;
+  for (let i = 0; i <= N; i++) {
+    const theta = t0 + ((t1 - t0) * i) / N;
+    const p = fn(theta);
+    if (!p) {
+      prev = null;
+      continue;
+    }
+    pos.push(p.in.x, p.in.y, p.in.z, p.out.x, p.out.y, p.out.z);
+    uv.push(i / N, 0, i / N, 1);
+    if (prev) {
+      const k = count * 2;
+      idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
+    }
+    prev = p;
+    count++;
+  }
+  if (idx.length === 0) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = opts.castShadow ?? false;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+/** Gli archi dei settori sul giro [gradi]: centro e semiampiezza. */
+const SECTOR_ARCS: Record<string, [number, number]> = {
+  curvaSud: [0, 30],
+  angoloSE: [45, 15],
+  principale: [90, 30],
+  angoloSO: [135, 15],
+  curvaNord: [180, 30],
+  angoloNO: [225, 15],
+  distinti: [270, 30],
+  angoloNE: [315, 15],
+};
+
+function sectorAtDeg(deg: number): string {
+  const d = ((deg % 360) + 360) % 360;
+  for (const [id, [c, h]] of Object.entries(SECTOR_ARCS)) {
+    const delta = Math.abs(((d - c + 540) % 360) - 180);
+    if (delta <= h) return id;
+  }
+  return 'curvaSud';
+}
+
+interface BowlMats {
+  seatA: THREE.Material;
+  seatB: THREE.Material;
+  concrete: THREE.Material;
+  roof: THREE.Material;
+  fascia: THREE.Material;
+  band: THREE.Material;
+  crowdColors: THREE.Color[];
+  crowdThr: number;
+  night: boolean;
+  accent: string;
+}
+
+/**
+ * La CIOTOLA unica (richiesta utente: "come nelle foto, copiali e rifalli"):
+ * anelli continui che seguono i posti veri di ogni settore (raccordi morbidi),
+ * scalinate radiali color accento, ringhiere, nastro-pubblicità luminoso in
+ * facciata; cupola chiusa con oculo luminoso e anello LED quando TUTTO è
+ * coperto, tettoie ad arco altrimenti.
+ */
+function buildBowl(
+  scene: THREE.Scene,
+  sectors: Record<string, SectorView>,
+  m: BowlMats,
+): { markers: SectorMarker[]; maxTop: number } {
+  const A0 = 63;
+  const B0 = 45;
+  const EXP = 2.6;
+  const N = 160;
+  const TIERS = [
+    { depth: 13, h: 8 },
+    { depth: 15, h: 10.5 },
+    { depth: 17, h: 13 },
+  ];
+  const GAP = 1.8;
+
+  const scaleOf = (id: string): number => {
+    const sec = sectors[id];
+    if (!sec || sec.seats === 0) return 0;
+    const ref = id.startsWith('angolo') ? 2500 : id.startsWith('curva') ? 9000 : 15000;
+    return Math.min(1.45, Math.max(0.35, Math.sqrt(sec.seats / ref)));
+  };
+  const tierRaw = (id: string, t: number): number => {
+    const sec = sectors[id];
+    if (!sec || sec.seats === 0 || t >= sec.tiers) return 0;
+    return TIERS[t]!.h * scaleOf(id);
+  };
+  /** Altezza dell'anello t a θ, RACCORDATA tra settori (finestra ±6°). */
+  const hAt = (theta: number, t: number): number => {
+    const deg = (theta * 180) / Math.PI;
+    return (
+      0.25 * tierRaw(sectorAtDeg(deg - 6), t) +
+      0.5 * tierRaw(sectorAtDeg(deg), t) +
+      0.25 * tierRaw(sectorAtDeg(deg + 6), t)
+    );
+  };
+  const dStart = (t: number): number => {
+    let d = 2.5;
+    for (let u = 0; u < t; u++) d += TIERS[u]!.depth + GAP;
+    return d;
+  };
+  const yBaseAt = (theta: number, t: number): number => {
+    let y = 0;
+    for (let u = 0; u < t; u++) {
+      const h = hAt(theta, u);
+      y += h + Math.min(1.6, h * 0.5);
+    }
+    return y;
+  };
+  const topYAt = (theta: number): number => yBaseAt(theta, TIERS.length);
+  const dShell = dStart(TIERS.length) + 1.2;
+
+  const P = (theta: number, d: number, y: number): THREE.Vector3 => {
+    const p = ringPoint(theta, d, A0, B0, EXP);
+    return new THREE.Vector3(p.x, y, p.y);
+  };
+
+  // ---- Bordocampo: muretto scuro + LED pubblicitario che corre tutto il giro.
+  const boardTex = adsTexture(`boards-${m.accent}-${m.night}`, m.accent, m.night);
+  sweep(scene, m.concrete, N, (th) => ({ in: P(th, -1.6, 0), out: P(th, -1.6, 1.0) }));
+  sweep(
+    scene,
+    m.night
+      ? new THREE.MeshBasicMaterial({ map: boardTex })
+      : new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.6 }),
+    N,
+    (th) => ({ in: P(th, -1.5, 0.1), out: P(th, -1.5, 1.15) }),
+  );
+
+  // ---- Gli ANELLI: pendenza, passerella, risalita — continui, raccordati.
+  const railMat = new THREE.MeshStandardMaterial({
+    color: '#e8e9ec',
+    roughness: 0.4,
+    emissive: new THREE.Color('#9aa3b6'),
+    emissiveIntensity: m.night ? 0.35 : 0,
+  });
+  for (let t = 0; t < TIERS.length; t++) {
+    const d0 = dStart(t);
+    const d1 = d0 + TIERS[t]!.depth;
+    const seat = t % 2 === 0 ? m.seatA : m.seatB;
+    (seat as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    // Pendenza dei seggiolini.
+    sweep(
+      scene,
+      seat,
+      N,
+      (th) => {
+        const h = hAt(th, t);
+        const y0 = yBaseAt(th, t);
+        return { in: P(th, d0, y0), out: P(th, d1, y0 + h) };
+      },
+      { castShadow: true },
+    );
+    // Passerella dietro l'anello.
+    sweep(scene, m.concrete, N, (th) => {
+      const y = yBaseAt(th, t) + hAt(th, t);
+      return { in: P(th, d1, y), out: P(th, d1 + GAP, y) };
+    });
+    // Risalita verticale verso l'anello sopra (solo dove esiste).
+    if (t < TIERS.length - 1) {
+      sweep(scene, m.concrete, N, (th) => {
+        const yTop = yBaseAt(th, t) + hAt(th, t);
+        const yNext = yBaseAt(th, t + 1);
+        if (yNext <= yTop + 0.05) return null;
+        return { in: P(th, d1 + GAP, yTop), out: P(th, d1 + GAP, yNext) };
+      });
+    }
+    // Ringhiera bianca sul fronte dell'anello.
+    sweep(scene, railMat, N, (th) => {
+      const y0 = yBaseAt(th, t);
+      if (hAt(th, t) < 1) return null;
+      return { in: P(th, d0 + 0.15, y0 + 0.05), out: P(th, d0 + 0.15, y0 + 0.95) };
+    });
+  }
+
+  // ---- Le SCALINATE radiali color accento (le "vie" gialle della Royal).
+  const aisleMat = new THREE.MeshStandardMaterial({
+    color: m.accent,
+    roughness: 0.6,
+    emissive: new THREE.Color(m.accent),
+    emissiveIntensity: m.night ? 0.3 : 0,
+  });
+  const AISLES = 26;
+  const aisleBoxes: THREE.Matrix4[] = [];
+  const tmpM = new THREE.Matrix4();
+  const tmpQ = new THREE.Quaternion();
+  const tmpE = new THREE.Euler();
+  for (let k = 0; k < AISLES; k++) {
+    const th = (k / AISLES) * Math.PI * 2 + Math.PI / AISLES;
+    for (let t = 0; t < TIERS.length; t++) {
+      const h = hAt(th, t);
+      if (h < 1.2) continue;
+      const d0 = dStart(t);
+      const d1 = d0 + TIERS[t]!.depth;
+      const pIn = P(th, d0, yBaseAt(th, t));
+      const pOut = P(th, d1, yBaseAt(th, t) + h);
+      const mid = pIn.clone().add(pOut).multiplyScalar(0.5);
+      const len = pIn.distanceTo(pOut);
+      const dir = pOut.clone().sub(pIn).normalize();
+      // Orientamento: la scala giace sulla pendenza, punta verso l'esterno.
+      tmpE.set(-Math.asin(dir.y) + Math.PI / 2, Math.atan2(dir.x, dir.z), 0, 'YXZ');
+      tmpQ.setFromEuler(tmpE);
+      tmpM.compose(mid, tmpQ, new THREE.Vector3(1.7, 0.3, len));
+      aisleBoxes.push(tmpM.clone());
+    }
+  }
+  if (aisleBoxes.length > 0) {
+    const inst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      aisleMat,
+      aisleBoxes.length,
+    );
+    aisleBoxes.forEach((mx, i) => inst.setMatrixAt(i, mx));
+    scene.add(inst);
+  }
+
+  // ---- La FOLLA sulla ciotola (istanze, densità dai paganti veri).
+  const dummy = new THREE.Object3D();
+  const crowdPos: { v: THREE.Vector3; c: THREE.Color }[] = [];
+  for (let t = 0; t < TIERS.length; t++) {
+    const d0 = dStart(t);
+    const rows = Math.max(3, Math.floor(TIERS[t]!.depth / 2.3));
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * Math.PI * 2;
+      const h = hAt(th, t);
+      if (h < 1.2) continue;
+      for (let r = 0; r < rows; r++) {
+        for (let s = 0; s < 2; s++) {
+          const hsh = (i * 73856093 + r * 19349663 + s * 83492791 + t * 97) >>> 0;
+          if (hsh % 100 >= m.crowdThr) continue;
+          const dd = d0 + ((r + 0.5) / rows) * TIERS[t]!.depth;
+          const thJ = th + (((s - 0.5) * 0.55 + ((hsh % 7) - 3) * 0.02) * (Math.PI * 2)) / N;
+          const y = yBaseAt(thJ, t) + ((r + 0.5) / rows) * hAt(thJ, t) + 0.8;
+          crowdPos.push({ v: P(thJ, dd, y), c: m.crowdColors[hsh % m.crowdColors.length]! });
+        }
+      }
+    }
+  }
+  if (crowdPos.length > 0) {
+    const inst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1.0, 1.5, 0.75),
+      new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+      crowdPos.length,
+    );
+    crowdPos.forEach((p, i) => {
+      dummy.position.copy(p.v);
+      dummy.rotation.y = Math.atan2(p.v.x, p.v.z);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+      inst.setColorAt(i, p.c);
+    });
+    scene.add(inst);
+  }
+
+  // ---- La PELLE esterna: muro + nastro pubblicitario luminoso con filetti.
+  sweep(
+    scene,
+    new THREE.MeshStandardMaterial({ color: m.night ? '#15234d' : '#e3e2db', roughness: 0.85 }),
+    N,
+    (th) => ({ in: P(th, dShell, 0), out: P(th, dShell, Math.max(4, topYAt(th) + 1.2)) }),
+    { castShadow: true },
+  );
+  const ribbonTex = adsTexture(`ribbon-${m.accent}-${m.night}`, m.accent, m.night);
+  sweep(
+    scene,
+    m.night
+      ? new THREE.MeshBasicMaterial({ map: ribbonTex })
+      : new THREE.MeshStandardMaterial({ map: ribbonTex, roughness: 0.55 }),
+    N,
+    (th) => {
+      const top = topYAt(th);
+      if (top < 5) return null;
+      return { in: P(th, dShell + 0.4, top * 0.42), out: P(th, dShell + 0.4, top * 0.42 + 4.6) };
+    },
+  );
+  const trimMat = new THREE.MeshBasicMaterial({
+    color: m.night ? new THREE.Color(1.1, 1.5, 1.4) : new THREE.Color('#9fd8cd'),
+  });
+  for (const off of [-0.5, 4.7]) {
+    sweep(scene, trimMat, N, (th) => {
+      const top = topYAt(th);
+      if (top < 5) return null;
+      const y = top * 0.42 + off;
+      return { in: P(th, dShell + 0.5, y), out: P(th, dShell + 0.5, y + 0.4) };
+    });
+  }
+
+  // ---- Il TETTO: cupola chiusa con oculo luminoso se tutto è coperto,
+  //      altrimenti tettoie ad arco sopra i soli settori coperti.
+  const ids = Object.keys(SECTOR_ARCS);
+  const builtIds = ids.filter((sid) => (sectors[sid]?.seats ?? 0) > 0);
+  const fullDome = builtIds.length === ids.length && builtIds.every((sid) => sectors[sid]!.covered);
+  let maxTop = 0;
+  for (let i = 0; i < N; i++) maxTop = Math.max(maxTop, topYAt((i / N) * Math.PI * 2));
+
+  if (fullDome) {
+    const rise = 9;
+    const domeMat = new THREE.MeshStandardMaterial({
+      color: m.night ? '#0e1b3f' : '#e9e8e2',
+      roughness: 0.5,
+      metalness: m.night ? 0.35 : 0.05,
+      side: THREE.DoubleSide,
+    });
+    const opening = (th: number, d = 0) => {
+      const p = ringPoint(th, d, 40, 27, 6); // oculo: rettangolo stondato sopra il campo
+      return p;
+    };
+    const steps = 5;
+    for (let s = 0; s < steps; s++) {
+      const f0 = s / steps;
+      const f1 = (s + 1) / steps;
+      sweep(
+        scene,
+        domeMat,
+        N,
+        (th) => {
+          const o = ringPoint(th, dShell + 0.6, A0, B0, EXP);
+          const c = opening(th);
+          const y0 = topYAt(th) + 1.6 + Math.sin((f0 * Math.PI) / 2) * rise;
+          const y1 = topYAt(th) + 1.6 + Math.sin((f1 * Math.PI) / 2) * rise;
+          return {
+            in: new THREE.Vector3(o.x + (c.x - o.x) * f0, y0, o.y + (c.y - o.y) * f0),
+            out: new THREE.Vector3(o.x + (c.x - o.x) * f1, y1, o.y + (c.y - o.y) * f1),
+          };
+        },
+        { castShadow: true },
+      );
+    }
+    const apexY = maxTop + 1.6 + rise;
+    // L'anello LUMINOSO dell'oculo (ne accende il bloom) + il nastro LED appeso.
+    sweep(
+      scene,
+      new THREE.MeshBasicMaterial({
+        color: m.night ? new THREE.Color(1.8, 1.8, 1.6) : new THREE.Color('#f5f5ef'),
+        side: THREE.DoubleSide,
+      }),
+      N,
+      (th) => {
+        const c = opening(th);
+        return {
+          in: new THREE.Vector3(c.x, apexY + 0.2, c.y),
+          out: new THREE.Vector3(c.x, apexY - 1.0, c.y),
+        };
+      },
+    );
+    const ledTex = adsTexture(`oculus-${m.accent}-${m.night}`, m.accent, true);
+    sweep(scene, new THREE.MeshBasicMaterial({ map: ledTex, side: THREE.DoubleSide }), N, (th) => {
+      const c = opening(th, -0.4);
+      return {
+        in: new THREE.Vector3(c.x, apexY - 1.1, c.y),
+        out: new THREE.Vector3(c.x, apexY - 3.2, c.y),
+      };
+    });
+  } else {
+    // Tettoie ad arco sui settori coperti (raccordate col profilo vero).
+    for (const sid of builtIds) {
+      const sec = sectors[sid]!;
+      if (!sec.covered) continue;
+      const [c, h] = SECTOR_ARCS[sid]!;
+      const t0 = ((c - h) * Math.PI) / 180;
+      const t1 = ((c + h) * Math.PI) / 180;
+      const segs = Math.max(10, Math.round((h / 180) * N));
+      sweep(
+        scene,
+        m.roof,
+        segs,
+        (th) => {
+          const y = topYAt(th);
+          if (y < 2) return null;
+          return { in: P(th, dStart(0) + 4, y + 2.2), out: P(th, dShell + 2.4, y + 3.8) };
+        },
+        { castShadow: true, thetaFrom: t0, thetaTo: t1 },
+      );
+      sweep(
+        scene,
+        m.fascia,
+        segs,
+        (th) => {
+          const y = topYAt(th);
+          if (y < 2) return null;
+          return { in: P(th, dStart(0) + 4, y + 1.0), out: P(th, dStart(0) + 4, y + 2.2) };
+        },
+        { thetaFrom: t0, thetaTo: t1 },
+      );
+    }
+  }
+
+  // ---- I medaglioni dei settori, sul bordo del loro arco.
+  const markers: SectorMarker[] = [];
+  for (const sid of builtIds) {
+    const [c] = SECTOR_ARCS[sid]!;
+    const th = (c * Math.PI) / 180;
+    const p = ringPoint(th, dShell + 5, A0, B0, EXP);
+    markers.push({ id: sid, x: p.x, y: topYAt(th) + (fullDome ? 14 : 8), z: p.y });
+  }
+  return { markers, maxTop };
+}
+
+/**
+ * Texture "pubblicità": blocchi colorati deterministici su fondo blu notte —
+ * il nastro sponsor della Royal (e i LED a bordocampo).
+ */
+function adsTexture(key: string, accent: string, lit: boolean): THREE.CanvasTexture {
+  const t = canvasTex(key, 1024, 64, (x) => {
+    x.fillStyle = lit ? '#0c1f4a' : '#20304f';
+    x.fillRect(0, 0, 1024, 64);
+    const cols = [accent, '#e8e9ee', '#6fb3ff', '#ffd166', '#ff6b81', '#3ddc97'];
+    let px = 4;
+    let i = 0;
+    while (px < 1000) {
+      const h = (i * 2654435761) >>> 0;
+      const w = 34 + (h % 60);
+      x.fillStyle = cols[h % cols.length]!;
+      x.globalAlpha = lit ? 0.92 : 0.8;
+      x.fillRect(px, 12, w, 40);
+      // "Scritte": barrette scure dentro il blocco.
+      x.globalAlpha = 0.85;
+      x.fillStyle = '#0d1430';
+      for (let b = 0; b < 3; b++) x.fillRect(px + 5, 20 + b * 10, w - 10, 3);
+      px += w + 14;
+      i++;
+    }
+    x.globalAlpha = 1;
+  });
+  t.repeat.set(4, 1);
+  return t;
 }
 
 /** Impalcature + pannelli a strisce + gru sul settore in lavori. */

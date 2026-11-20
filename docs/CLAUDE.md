@@ -2261,6 +2261,19 @@ SECTOR_ORDER esportato. Moduli: ui/src/Stadium3D.tsx,
 ui/src/screens/StadiumScreen.tsx, ui/src/StadiumBuilder.tsx,
 docs/MODULE_STADIUM.md. NOTA: resta in sospeso la proposta valori di mercato
 (elasticità 11) in attesa di ok.
+2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
+voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
+da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci
+sono i sectors: ciotola unica su superellisse swept (helper sweep →
+BufferGeometry a strisce chiuse, ringPoint con normale), 3 anelli raccordati
+morbidi sui posti veri per settore (hAt con finestra ±6°, SECTOR_ARCS),
+scalinate radiali accento instanced, ringhiere, folla sul profilo, bordocampo
+LED e nastro-sponsor luminoso (adsTexture canvas deterministica con filetti
+HDR), CUPOLA con oculo luminoso + nastro LED quando tutto coperto / tettoie ad
+arco altrimenti; piloni spostati fuori dal guscio (92/76), facciata legacy
+chiarita di giorno; addStand/addCornerArc/addFins restano per la via legacy
+(campetti e chiamanti senza sectors). MODULE_STADIUM §4 riscritto. Modulo:
+ui/src/Stadium3D.tsx.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;
