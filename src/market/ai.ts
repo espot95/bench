@@ -658,12 +658,17 @@ export function solicitOffers(
     const player = world.players.get(pid);
     if (!player || !userClub.playerIds.includes(pid)) continue;
     if (!rng.chance(AI_MARKET.HOT_OFFER_CHANCE)) continue;
+    const ask = askingPrice(world, userClub, presidentOf(world, userClub.id), player, yr);
+    const bid = Math.max(100_000, Math.round((ask * AI_MARKET.HOT_DISCOUNT) / 100_000) * 100_000);
+    // Bussa solo chi può pagare il prezzo scontato: per i fuoriclasse l'ask
+    // intero può superare ogni budget del mondo, ed è proprio per questo che
+    // l'addio annunciato si incassa al ribasso (HOT_DISCOUNT).
     const suitors = [...world.clubs.values()]
       .filter(
         (c) =>
           c.id !== userClub.id &&
           c.playerIds.length < SQUAD_CAP &&
-          c.finances.transferBudget > 1_000_000,
+          c.finances.transferBudget >= bid,
       )
       .sort(
         (a, b) =>
@@ -672,9 +677,6 @@ export function solicitOffers(
       );
     const suitor = suitors[rng.int(0, Math.max(0, Math.min(5, suitors.length - 1)))];
     if (!suitor) continue;
-    const ask = askingPrice(world, userClub, presidentOf(world, userClub.id), player, yr);
-    const bid = Math.max(100_000, Math.round((ask * AI_MARKET.HOT_DISCOUNT) / 100_000) * 100_000);
-    if (bid > suitor.finances.transferBudget) continue;
     out.push({
       playerId: pid,
       playerName: player.name,
@@ -706,8 +708,11 @@ export function returnOffer(
   const buyer = world.clubs.get(rejected.fromClubId as ClubId);
   const player = world.players.get(rejected.playerId as PlayerId);
   if (!buyer || !player || !userClub.playerIds.includes(player.id)) return null;
-  const bid = Math.round((rejected.bid * AI_MARKET.RETURN_RAISE) / 100_000) * 100_000;
-  if (bid > buyer.finances.transferBudget) return null;
+  // Torna con tutto quello che ha: rilancio pieno se il budget lo copre,
+  // altrimenti fino all'ultimo centesimo — ma un rilancio vero, o niente.
+  const full = Math.round((rejected.bid * AI_MARKET.RETURN_RAISE) / 100_000) * 100_000;
+  const bid = Math.min(full, Math.floor(buyer.finances.transferBudget / 100_000) * 100_000);
+  if (bid <= rejected.bid) return null;
   const ask = askingPrice(world, userClub, presidentOf(world, userClub.id), player, yr);
   return {
     playerId: player.id,

@@ -65,12 +65,20 @@ estimatedValue = baseMarketValue(stimaOverall→curva, età, potenziale stimato,
 scouting — vedi ARCHITECTURE §6):
 
 ```
-curvaOverall  = V_REF · (overall / 70)^ELASTICITY      # V_REF=5M, ELASTICITY=3.5
+curvaOverall  = V_REF · (overall / 70)^ELASTICITY      # V_REF=5M, ELASTICITY=11
 curvaEtà      = picco 24-27 = 1.0; giovani ≥0.8; oltre 30 decade (×0.82/anno, floor 0.15)
-upliftGiovani = 1 + UPLIFT · max(0, potential − overall)/100 se età < 24   # UPLIFT=1.5
+upliftGiovani = 1 + UPLIFT · max(0, potential − overall)/100 se età < 24   # UPLIFT=2.0
 fattoreResiduo= 0 anni→0.3 · 1→0.7 · 2→0.9 · ≥3→1.0
 value = curvaOverall × curvaEtà × upliftGiovani × fattoreResiduo   (arrotondato a 10k)
 ```
+
+**Ricalibrazione nov 2026** (richiesta utente: la curva era troppo piatta — un 85 nel
+pieno valeva ~9M quando nel mondo reale un difensore di quella fascia è stato pagato
+30M). `ELASTICITY` 3.5→**11** e `UPLIFT` 1.5→**2.0**, `V_REF` invariato: il pivot resta
+l'overall 70 a 5M, quindi sopra 70 i valori salgono (85 nel pieno ≈ 42M, 91 ≈ 90M,
+95 ≈ 145M) e sotto 70 crollano in modo realistico (60 ≈ 0.9M, 50 ≈ 120k). Àncore
+numeriche in `src/market/value.test.ts` — se ritocchi le costanti, aggiorna prima
+questo paragrafo e poi le bande dei test.
 
 Il *prezzo reale* di una trattativa (quanto qualcuno paga davvero) NON è qui: arriva col
 mercato profondo (Fasi 2-3). Questo è il punto di partenza.

@@ -2259,8 +2259,25 @@ onSelectSector su StadiumBuilder (riga evidenziata e cliccabile), stato in
 StadiumScreen; la selezione entra nella firma JSON (rebuild ~istantaneo).
 SECTOR_ORDER esportato. Moduli: ui/src/Stadium3D.tsx,
 ui/src/screens/StadiumScreen.tsx, ui/src/StadiumBuilder.tsx,
-docs/MODULE_STADIUM.md. NOTA: resta in sospeso la proposta valori di mercato
-(elasticità 11) in attesa di ok.
+docs/MODULE_STADIUM.md.
+G4 — RICALIBRAZIONE VALORI DI MERCATO (ok utente sull'àncora reale: un 85 in-game
+valeva ~9M contro i 30M pagati nel mondo vero). MARKET_VALUE.ELASTICITY 3.5→11 e
+UPLIFT 1.5→2.0, V_REF invariato (pivot: 70 overall = 5M): sopra il pivot i valori
+salgono (85 pieno ≈42M, 91 ≈90M, 95 ≈145M, bande per fascia: 88-91 avg 72M,
+80-83 avg 26M), sotto crollano realisticamente (60-63 avg 1.2M). Nuovo
+src/market/value.test.ts con 8 àncore numeriche (pivot esatto + bande). Effetto
+collaterale corretto in solicitOffers (market/ai.ts): il pretendente ora si
+sceglie tra chi può pagare il BID SCONTATO (prima si sceglieva al buio e con i
+valori nuovi il bid superava il suo budget → zero offerte hot); returnOffer
+rilancia ×1.12 ma mai oltre il budget ("torna con tutto quello che ha", null se
+non può superare il bid rifiutato). Draw-neutral: stessi 2 draw (chance, int).
+Budget in src/core/finance.ts NON toccati (READ-ONLY e realistici: il
+fuoriclasse da 120M di ask che nessuno può pagare per intero è il motivo per cui
+l'addio annunciato si incassa scontato). Sonda volume (3 mondi × 4 leghe ×
+stagione): 226→162 affari AI (−28%, mercato vivo), fee media 9.6→18.3M, colpo
+massimo 23.7→70.2M — numeri da calcio vero. RICH_BUDGET invariato.
+Moduli: src/market/value.ts, src/market/value.test.ts, src/market/ai.ts,
+docs/MODULE_SCOUTING.md §4 (costanti + paragrafo ricalibrazione).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

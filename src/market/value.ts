@@ -6,12 +6,16 @@
  */
 
 export const MARKET_VALUE = {
-  /** Value of a 70-overall peak-age player with a running contract. */
+  /** Value of a 70-overall peak-age player with a running contract (the curve's pivot). */
   V_REF: 5_000_000,
-  /** Superlinear growth of value with overall (stars are disproportionately pricey). */
-  ELASTICITY: 3.5,
+  /**
+   * Superlinear growth of value with overall (stars are disproportionately pricey).
+   * Recalibrated 3.5→11 on real-world anchors (MODULE_SCOUTING §4): 85 ≈ 42M, 91 ≈ 90M;
+   * below the 70-pivot values collapse (60 ≈ 0.9M), which is the realistic shape.
+   */
+  ELASTICITY: 11,
   /** Youth uplift per point of (potential − overall), only under 24. */
-  UPLIFT: 1.5,
+  UPLIFT: 2.0,
   /** Per-year value decay after 30. */
   AGE_DECAY: 0.82,
   AGE_FLOOR: 0.15,
