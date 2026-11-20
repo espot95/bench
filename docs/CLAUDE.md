@@ -2216,6 +2216,16 @@ models.list — zero token, scelta modello). Dipendenza nuova: @anthropic-ai/sdk
 ui/src/ai/* (nuovi), ui/src/SettingsModal.tsx (nuovo), ui/src/MainMenu.tsx,
 ui/src/MarketMap.tsx, ui/src/ContractsPane.tsx, docs/MODULE_MARKET.md,
 docs/ARCHITECTURE.md.
+COPPE: NOMI NUOVI + TABELLONI DI TUTTO IL MONDO (richiesta utente "crea Coppa
+Italia/FA Cup/Carabao" — esistevano già nel motore dal F3, ma la UI mostrava
+solo la coppa della tua nazione). Rinomina in-game: Coppa Italia → COPPA
+NAZIONALE, League Cup → CARABAO CUP (FA Cup invariata); gli ID restano gli
+storici (coppa-italia/league-cup) → stream RNG e save byte-identici, i save in
+corso mostrano il vecchio nome fino alla stagione nuova. cupView non filtra più
+per nazione (tutte le coppe, le tue prime, flag mine/nation; status estero solo
+in corso/conclusa); CupModal con TAB per coppa (estere da spettatore col codice
+nazione). MODULE_CUPS §1/§6 aggiornati. Moduli: src/engine/cup.ts (soli nomi),
+ui/src/game/cups.ts, ui/src/modals/CupModal.tsx, docs/MODULE_CUPS.md.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

@@ -14,8 +14,16 @@ import type { GameSession } from '../game';
 export function cupView(s: GameSession) {
   const myNation = nationOfClub(s.world, s.club.id)?.code;
   const n = (id: string) => s.world.clubs.get(id as never)?.name ?? '—';
-  return (s.cups ?? [])
-    .filter((cup) => cup.nationCode === myNation)
+  // TUTTE le coppe del mondo (richiesta utente: anche FA Cup e Carabao visibili),
+  // le tue per prime.
+  return [...(s.cups ?? [])]
+    .sort((a, b) =>
+      a.nationCode === myNation && b.nationCode !== myNation
+        ? -1
+        : b.nationCode === myNation && a.nationCode !== myNation
+          ? 1
+          : 0,
+    )
     .map((cup) => {
       // Eliminato se ha perso un tie; in attesa se testa di serie non ancora entrata.
       let out = false;
@@ -29,8 +37,12 @@ export function cupView(s: GameSession) {
             out = true;
         }
       }
-      const status =
-        cup.winnerId === s.club.id
+      const mine = cup.nationCode === myNation;
+      const status = !mine
+        ? cup.winnerId
+          ? 'conclusa'
+          : 'in corso'
+        : cup.winnerId === s.club.id
           ? 'vinta'
           : out
             ? 'eliminati'
@@ -40,6 +52,8 @@ export function cupView(s: GameSession) {
       return {
         id: cup.id,
         name: cup.name,
+        nation: cup.nationCode,
+        mine,
         status,
         winner: cup.winnerId ? n(cup.winnerId) : null,
         stages: cup.stages

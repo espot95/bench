@@ -140,7 +140,8 @@ function rankedClubs(world: World, leagues: League[]): ClubId[] {
 
 /**
  * Crea le coppe dell'anno per ogni nazione con almeno una lega (MODULE_CUPS §1):
- * ITA → Coppa Italia; ENG → FA Cup + League Cup; altre → Coppa {nazione} seeded.
+ * ITA → Coppa Nazionale; ENG → FA Cup + Carabao Cup; altre → Coppa {nazione} seeded.
+ * (Nomi in-game, richiesta utente; gli id restano gli storici: RNG e save intatti.)
  */
 export function createNationalCups(world: World, year: number, seed: number): NationalCup[] {
   const byNation = new Map<string, League[]>();
@@ -153,11 +154,11 @@ export function createNationalCups(world: World, year: number, seed: number): Na
     const nationName = nationById(world, leagues[0]!.nationId)?.name ?? code;
     const formats =
       code === 'ITA'
-        ? [{ id: 'coppa-italia', name: 'Coppa Italia', seeded: true, prizeMult: 1.2 }]
+        ? [{ id: 'coppa-italia', name: 'Coppa Nazionale', seeded: true, prizeMult: 1.2 }]
         : code === 'ENG'
           ? [
               { id: 'fa-cup', name: 'FA Cup', seeded: false, prizeMult: 1.6 },
-              { id: 'league-cup', name: 'League Cup', seeded: true, prizeMult: 0.7 },
+              { id: 'league-cup', name: 'Carabao Cup', seeded: true, prizeMult: 0.7 },
             ]
           : [
               {

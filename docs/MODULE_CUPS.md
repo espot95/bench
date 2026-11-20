@@ -9,9 +9,13 @@
 
 | Coppa | Nazione | Formato | Montepremi |
 |---|---|---|---|
-| **Coppa Italia** | ITA (40 club) | tabellone FISSO con teste di serie: le prime 8 del tier 1 (rank reputazione) entrano agli OTTAVI; le altre 32 giocano due turni preliminari. Gara secca in casa della meglio classificata; finale campo neutro. | ×1.2 |
-| **FA Cup** | ENG (40 club) | SORTEGGIO integrale a ogni turno, nessuna testa di serie: il piccolo può pescare il gigante (in casa di chi è estratto primo). Le 16 di rango più basso giocano il turno preliminare. Finale campo neutro. | ×1.6 |
-| **League Cup** | ENG (40 club) | come la Coppa Italia (tabellone con teste di serie; Carabao è solo lo sponsor). | ×0.7 |
+| **Coppa Nazionale** (id `coppa-italia`) | ITA (40 club) | tabellone FISSO con teste di serie: le prime 8 del tier 1 (rank reputazione) entrano agli OTTAVI; le altre 32 giocano due turni preliminari. Gara secca in casa della meglio classificata; finale campo neutro. | ×1.2 |
+| **FA Cup** (id `fa-cup`) | ENG (40 club) | SORTEGGIO integrale a ogni turno, nessuna testa di serie: il piccolo può pescare il gigante (in casa di chi è estratto primo). Le 16 di rango più basso giocano il turno preliminare. Finale campo neutro. | ×1.6 |
+| **Carabao Cup** (id `league-cup`) | ENG (40 club) | come la Coppa Nazionale (tabellone con teste di serie). | ×0.7 |
+
+Nomi in-game rinominati su richiesta utente (erano "Coppa Italia"/"League Cup");
+gli **id restano gli storici** → stream RNG e salvataggi identici (i save in corso
+mostrano il vecchio nome fino alla stagione nuova).
 
 Nazioni future senza formato dedicato: una "Coppa {nazione}" seeded ×1.0.
 
@@ -79,7 +83,9 @@ turno (deterministico a parità di storia). Zero draw fuori dallo stream di copp
 
 - **UI**: `SessionExtras.cups` (create a inizio stagione e a ogni `advanceSeason`);
   `playRound` fa avanzare i turni dovuti, referto della gara utente nel report,
-  gazzetta per sorprese/eliminazioni; vista tabellone (`cupView`).
+  gazzetta per sorprese/eliminazioni; vista tabellone (`cupView`) con TUTTE le
+  coppe del mondo (richiesta utente): tab per coppa nel CupModal, le tue per
+  prime, le estere da spettatore (status solo in corso/conclusa).
 - **CLI**: `simulate-season` crea e gioca le coppe, stampa il cammino e le vincitrici;
   `simulate-career` le gioca ogni stagione dentro `runCareer` (vincitrici nel report).
   `manage` senza coppe in v1 (dichiarato).
