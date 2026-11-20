@@ -401,3 +401,33 @@ in campionato (TODO dichiarato: turni di coppa in casa).
 Gate: suite verde, `calibrate` invariato (il building non tocca il motore partita),
 `finance-health` con bande aggiornate (i ricavi commerciali non devono rompere la
 sostenibilità della Serie B né gonfiare la PL oltre le bande esistenti).
+
+## 5. ARCHETIPI DI STADIO — roadmap (richiesta utente, da screenshot)
+
+**L'idea madre (segnata su richiesta): COSA puoi costruire dipende dal TIPO di
+stadio.** Ogni impianto ha un archetipo che determina le unità edilizie offerte
+dal builder:
+
+- **Tribune staccate** (provinciale/all'inglese): si costruiscono SINGOLE
+  TRIBUNE o CURVE; gli angoli restano vuoti (o recinzione). È lo stato attuale
+  del builder per-settore.
+- **Anello continuo** (catino): quando gli angoli chiudono il giro, l'unità
+  diventa l'ANELLO intero (primo/secondo/terzo) — non più il settore singolo.
+- **A piani** (grande arena): l'unità è il PIANO/livello.
+- L'archetipo EVOLVE: tribune staccate → chiusura angoli → anello → piani.
+
+**Nuovi TIPI VISIVI da inserire** (riferimenti utente, da ricostruire):
+1. **"Cattedrale"**: ovale con lamelle verticali a tutta altezza, pelle bianca
+   continua (screenshot 1).
+2. **"Tubolare bianco"**: 4 tribune STACCATE con tetto a TUBO bianco curvo che
+   corre continuo sui quattro lati, PORTALI AD ARCO sugli angoli aperti,
+   recinzione perimetrale bassa, fari montati sul bordo del tetto
+   (screenshot 2).
+3. Variante del tubolare SENZA archi, tribune staccate pure.
+4. Campo minimo con UNA SOLA tribunetta (reso già presente <1k; opzionale:
+   generazione con soli posti in `principale` sotto i 1.000).
+
+**Già vero oggi (confermato a codice)**: la COPERTURA si compra per settore
+(`buildStadiumProject` kind copertura); i club nati grandi (≥15k, alta
+classifica) partono con tutti i settori coperti (`defaultStadium`,
+coveredAll).

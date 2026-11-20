@@ -2280,6 +2280,14 @@ maxischermi solo legacy (via gli "schermi nell'aria"); VIA i medaglioni
 numerati (inutili per l'utente — selezione da barra ‹ › e lista builder,
 anello a terra); VESTITO PER TAGLIA: <3k tribunette legacy, 3k-15k catino
 provinciale aperto in cemento (BowlMats.grand=false), ≥15k pelle+nastro+cupola.
+SEGNATO su richiesta utente (MODULE_STADIUM §5): roadmap ARCHETIPI di stadio —
+l'unità edilizia dipende dal tipo (tribune staccate → tribuna/curva; catino →
+anello intero; arena → piano); due nuovi tipi visivi dai riferimenti ("cattedrale"
+a lamelle verticali; "tubolare bianco" con 4 tribune staccate, tetto a tubo curvo,
+portali ad arco agli angoli, recinzione — più variante senza archi); campo con una
+sola tribunetta. Verificato già vero oggi: copertura acquistabile per settore
+(engine/stadium kind 'copertura') e club nati ≥15k posti partono tutti coperti
+(core/stadium defaultStadium coveredAll).
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;
