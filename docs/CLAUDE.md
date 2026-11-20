@@ -2226,6 +2226,23 @@ per nazione (tutte le coppe, le tue prime, flag mine/nation; status estero solo
 in corso/conclusa); CupModal con TAB per coppa (estere da spettatore col codice
 nazione). MODULE_CUPS §1/§6 aggiornati. Moduli: src/engine/cup.ts (soli nomi),
 ui/src/game/cups.ts, ui/src/modals/CupModal.tsx, docs/MODULE_CUPS.md.
+SERIE A COMPLETA NEI ROSTERPACK, NOMI REALI IN LOCALE (richiesta utente:
+"tutta la Serie A, nomi veri per ora; online useremo i distorti" — NIENTE
+scraping SoFIFA: ToS/IP, rose scritte dalla conoscenza di Claude a inizio
+2026). PackPlayer.name: commento aggiornato (nomi reali ammessi SOLO nei pack
+personali locali; prima dell'online → mappa di distorsione, GAME_DESIGN §9.2
+resta il gate). 20 pack totali per città+colore kit (mondo seed 42, tutte le
+20 mappature trovate): real-ita.ts riscritto (Inter/Milan nomi veri),
+seriea-nord.ts e seriea-centrosud.ts nuovi (Juve/Toro/Atalanta/Como/Verona/
+Udinese/Genoa/Samp/Monza/Parma + Napoli/Roma/Lazio/Fiorentina/Bologna/
+Cagliari/Empoli/Lecce), 14-21 profili l'uno con archetipi/standouts/tratti/
+vivaio/confidenza (B reale = confidenza bassa). Probe seed 42: 20/20 applicati,
+zero skipped (Baldanzi spostato MF trequartista). NOTA APERTA da rivedere: i
+club generati fortissimi (Parma Crociati rep 95, Blucerchiati 89) tengono i
+loro big generati sopra i profili reali del pack — scelta conservativa (la
+forza del club segue la reputazione del mondo). Moduli:
+src/generation/roster-pack.ts (commento), ui/src/packs/* (2 nuovi + 2
+riscritti), memoria progetto aggiornata.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;

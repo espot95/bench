@@ -20,7 +20,11 @@ import {
 } from '../core/types.js';
 
 export interface PackPlayer {
-  /** Nome INVENTATO (mai nomi reali — GAME_DESIGN §9.2). */
+  /**
+   * Nome del profilo. Nei pack PERSONALI locali (non distribuiti) sono ammessi
+   * nomi reali (scelta utente); PRIMA di qualunque distribuzione/online va
+   * applicata la mappa di distorsione (GAME_DESIGN §9.2).
+   */
   name: string;
   age: number;
   /** Codice 3 lettere (ITA, FRA, ARG…). */
