@@ -234,90 +234,17 @@ export function Stadium3D({
       selectedSector,
     );
 
-    // ---- Medaglioni numerati dei settori (richiesta utente, stile annotation) ----
-    const sprites: THREE.Sprite[] = [];
-    for (const mk of markers) {
-      const n = SECTOR_ORDER.indexOf(mk.id as (typeof SECTOR_ORDER)[number]) + 1;
-      const sel = mk.id === selectedSector;
-      // Texture FRESCA per medaglione (niente cache: il dispose del rebuild la
-      // lasciava nera in alcune modalità) — cerchio pieno + alphaTest.
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
-      const x = c.getContext('2d')!;
-      x.clearRect(0, 0, 128, 128);
-      x.beginPath();
-      x.arc(64, 64, 54, 0, Math.PI * 2);
-      x.fillStyle = sel ? id.accent : 'rgba(24,24,27,0.95)';
-      x.fill();
-      x.lineWidth = 6;
-      x.strokeStyle = sel ? '#ffffff' : 'rgba(235,235,238,0.95)';
-      x.stroke();
-      x.fillStyle = sel ? '#09090b' : '#f4f4f5';
-      x.font = '700 60px Verdana, sans-serif';
-      x.textAlign = 'center';
-      x.textBaseline = 'middle';
-      x.fillText(String(n), 64, 68);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: tex,
-          depthTest: false,
-          transparent: true,
-          alphaTest: 0.2,
-          fog: false,
-        }),
+    // Niente più numeri sospesi (feedback utente: inutili) — resta l'ANELLO
+    // d'accento a terra sotto il settore selezionato dalla barra o dal builder.
+    const selMk = markers.find((mk) => mk.id === selectedSector);
+    if (selMk) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(7, 0.5, 10, 48),
+        new THREE.MeshBasicMaterial({ color: id.accent, fog: false }),
       );
-      sprite.position.set(mk.x, mk.y, mk.z);
-      sprite.scale.setScalar(sel ? 11 : 9);
-      sprite.renderOrder = 999;
-      sprite.userData.sector = mk.id;
-      scene.add(sprite);
-      sprites.push(sprite);
-      if (sel) {
-        // Anello a terra sotto il settore scelto: il faro della selezione.
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(7, 0.5, 10, 48),
-          new THREE.MeshBasicMaterial({ color: id.accent, fog: false }),
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(mk.x, 0.6, mk.z);
-        scene.add(ring);
-      }
-    }
-    // Click vs trascinamento: si seleziona solo se il mouse non ha ruotato la scena.
-    const ray = new THREE.Raycaster();
-    const ndc = new THREE.Vector2();
-    let down: { x: number; y: number } | null = null;
-    const pickAt = (ev: PointerEvent): string | null => {
-      const r = renderer.domElement.getBoundingClientRect();
-      ndc.set(
-        ((ev.clientX - r.left) / r.width) * 2 - 1,
-        -((ev.clientY - r.top) / r.height) * 2 + 1,
-      );
-      ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObjects(sprites, false)[0];
-      return hit ? ((hit.object.userData.sector as string) ?? null) : null;
-    };
-    const onDown = (ev: PointerEvent) => {
-      down = { x: ev.clientX, y: ev.clientY };
-    };
-    const onUp = (ev: PointerEvent) => {
-      if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) return;
-      down = null;
-      const hitId = pickAt(ev);
-      if (hitId) {
-        propsRef.current.onPickSector?.(hitId === propsRef.current.selectedSector ? null : hitId);
-      }
-    };
-    const onMove = (ev: PointerEvent) => {
-      renderer.domElement.style.cursor = pickAt(ev) ? 'pointer' : 'grab';
-    };
-    if (sprites.length > 0 && propsRef.current.onPickSector) {
-      renderer.domElement.addEventListener('pointerdown', onDown);
-      renderer.domElement.addEventListener('pointerup', onUp);
-      renderer.domElement.addEventListener('pointermove', onMove);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(selMk.x, 0.6, selMk.z);
+      scene.add(ring);
     }
 
     // Post-processing: bloom (di notte sui fari), grana da pellicola, vignettatura.
@@ -362,9 +289,6 @@ export function Stadium3D({
       };
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
-      renderer.domElement.removeEventListener('pointerdown', onDown);
-      renderer.domElement.removeEventListener('pointerup', onUp);
-      renderer.domElement.removeEventListener('pointermove', onMove);
       controls.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -578,10 +502,12 @@ function buildStadium(
   let showPylons = pylons;
   let maxTop = 0;
 
-  if (sectors) {
+  if (sectors && capacity >= 3000) {
     // ---- IL CATINO CONTINUO (richiesta utente: "come nelle foto") ----
     // Non più quattro scatole: un'unica ciotola ellittica parametrica, con gli
     // anelli che salgono e scendono fluidi seguendo i POSTI VERI di ogni settore.
+    // Sotto i 3k restano le tribunette di paese (via legacy); la PELLE col
+    // nastro sponsor arriva coi grandi impianti (≥15k).
     const bowl = buildBowl(scene, sectors, {
       seatA,
       seatB,
@@ -593,6 +519,7 @@ function buildStadium(
       crowdThr,
       night,
       accent: id.accent,
+      grand: capacity >= 15000,
     });
     markers.push(...bowl.markers);
     maxTop = bowl.maxTop;
@@ -990,6 +917,8 @@ interface BowlMats {
   crowdThr: number;
   night: boolean;
   accent: string;
+  /** Grande impianto (≥15k): pelle esterna col nastro sponsor e cupola possibile. */
+  grand: boolean;
 }
 
 /**
@@ -1187,7 +1116,8 @@ function buildBowl(
   // media su ±14°; con la cupola piena, quota COSTANTE al colmo.
   const ids = Object.keys(SECTOR_ARCS);
   const builtIds = ids.filter((sid) => (sectors[sid]?.seats ?? 0) > 0);
-  const fullDome = builtIds.length === ids.length && builtIds.every((sid) => sectors[sid]!.covered);
+  const fullDome =
+    m.grand && builtIds.length === ids.length && builtIds.every((sid) => sectors[sid]!.covered);
   let maxTop = 0;
   for (let i = 0; i < N; i++) maxTop = Math.max(maxTop, topYAt((i / N) * Math.PI * 2));
   const topSmoothAt = (theta: number): number => {
@@ -1197,37 +1127,52 @@ function buildBowl(
     return s / 5;
   };
 
-  // ---- La PELLE esterna: muro + nastro pubblicitario luminoso con filetti.
-  sweep(
-    scene,
-    new THREE.MeshStandardMaterial({ color: m.night ? '#15234d' : '#e3e2db', roughness: 0.85 }),
-    N,
-    (th) => ({ in: P(th, dShell, 0), out: P(th, dShell, Math.max(4, topSmoothAt(th) + 1.2)) }),
-    { castShadow: true },
-  );
-  const ribbonTex = adsTexture(`ribbon-${m.accent}-${m.night}`, m.accent, m.night);
-  sweep(
-    scene,
-    m.night
-      ? new THREE.MeshBasicMaterial({ map: ribbonTex })
-      : new THREE.MeshStandardMaterial({ map: ribbonTex, roughness: 0.55 }),
-    N,
-    (th) => {
-      const top = topSmoothAt(th);
-      if (top < 5) return null;
-      return { in: P(th, dShell + 0.4, top * 0.42), out: P(th, dShell + 0.4, top * 0.42 + 4.6) };
-    },
-  );
-  const trimMat = new THREE.MeshBasicMaterial({
-    color: m.night ? new THREE.Color(1.1, 1.5, 1.4) : new THREE.Color('#9fd8cd'),
-  });
-  for (const off of [-0.5, 4.7]) {
-    sweep(scene, trimMat, N, (th) => {
-      const top = topSmoothAt(th);
-      if (top < 5) return null;
-      const y = top * 0.42 + off;
-      return { in: P(th, dShell + 0.5, y), out: P(th, dShell + 0.5, y + 0.4) };
+  if (m.grand) {
+    // ---- La PELLE esterna dei grandi: muro + nastro sponsor luminoso con filetti.
+    sweep(
+      scene,
+      new THREE.MeshStandardMaterial({ color: m.night ? '#15234d' : '#e3e2db', roughness: 0.85 }),
+      N,
+      (th) => ({ in: P(th, dShell, 0), out: P(th, dShell, Math.max(4, topSmoothAt(th) + 1.2)) }),
+      { castShadow: true },
+    );
+    const ribbonTex = adsTexture(`ribbon-${m.accent}-${m.night}`, m.accent, m.night);
+    sweep(
+      scene,
+      m.night
+        ? new THREE.MeshBasicMaterial({ map: ribbonTex })
+        : new THREE.MeshStandardMaterial({ map: ribbonTex, roughness: 0.55 }),
+      N,
+      (th) => {
+        const top = topSmoothAt(th);
+        if (top < 5) return null;
+        return { in: P(th, dShell + 0.4, top * 0.42), out: P(th, dShell + 0.4, top * 0.42 + 4.6) };
+      },
+    );
+    const trimMat = new THREE.MeshBasicMaterial({
+      color: m.night ? new THREE.Color(1.1, 1.5, 1.4) : new THREE.Color('#9fd8cd'),
     });
+    for (const off of [-0.5, 4.7]) {
+      sweep(scene, trimMat, N, (th) => {
+        const top = topSmoothAt(th);
+        if (top < 5) return null;
+        const y = top * 0.42 + off;
+        return { in: P(th, dShell + 0.5, y), out: P(th, dShell + 0.5, y + 0.4) };
+      });
+    }
+  } else {
+    // ---- Il PROVINCIALE (3k-15k): catino aperto, retro in cemento a vista.
+    sweep(
+      scene,
+      m.concrete,
+      N,
+      (th) => {
+        const top = topSmoothAt(th);
+        if (top < 1.5) return null;
+        return { in: P(th, dShell, 0), out: P(th, dShell, top + 0.6) };
+      },
+      { castShadow: true },
+    );
   }
 
   if (fullDome) {
