@@ -350,11 +350,14 @@ anello luminoso HDR (bloom) e nastro LED appeso; altrimenti tettoie ad arco
 raccordate sui soli settori coperti. PODIO ovale con giardini a spicchi, 6
 passerelle radiali e ~44 alberi instanced (giorno maquette bianca, notte blu
 "Royal"). Camera DENTRO il catino (minDistance 20), inquadratura che
-sopravvive ai rebuild (camState). **Annotazioni numerate** 1-8 (sprite canvas):
-click = selezione toggle (soglia click-vs-drag), anello d'accento a terra,
-barra ‹ › overlay; sincronia con la lista dello StadiumBuilder
-(selectedSector/onPickSector/onSelectSector, firma JSON). La via legacy (senza
-`sectors`) conserva il vecchio render per i campetti.
+sopravvive ai rebuild (camState). **Selezione settori** (3ª iterazione: via i
+numeri sospesi, "inutili"): barra ‹ › overlay + lista dello StadiumBuilder
+(selectedSector/onPickSector/onSelectSector, firma JSON), anello d'accento a
+terra sul settore scelto. **Vestito per taglia**: <3k = tribunette di paese
+(via legacy anche coi sectors); 3k-15k = catino PROVINCIALE aperto, retro in
+cemento a vista, niente nastro né cupola; ≥15k = pelle col nastro sponsor,
+filetti e cupola possibile. La via legacy (senza `sectors`) conserva il
+vecchio render.
 
 ## 4b. Manto erboso (richiesta utente)
 

@@ -2273,7 +2273,13 @@ HDR), CUPOLA con oculo luminoso + nastro LED quando tutto coperto / tettoie ad
 arco altrimenti; piloni spostati fuori dal guscio (92/76), facciata legacy
 chiarita di giorno; addStand/addCornerArc/addFins restano per la via legacy
 (campetti e chiamanti senza sectors). MODULE_STADIUM §4 riscritto. Modulo:
-ui/src/Stadium3D.tsx.
+ui/src/Stadium3D.tsx. 3ª iterazione (feedback utente): guscio/cupola/tettoie su
+quota LISCIATA ±14° (via l'ondulazione), cupola da bordo piatto al colmo;
+scalinate = strisce swept nella pendenza (via i "pali bianchi" instanced);
+maxischermi solo legacy (via gli "schermi nell'aria"); VIA i medaglioni
+numerati (inutili per l'utente — selezione da barra ‹ › e lista builder,
+anello a terra); VESTITO PER TAGLIA: <3k tribunette legacy, 3k-15k catino
+provinciale aperto in cemento (BowlMats.grand=false), ≥15k pelle+nastro+cupola.
 PROSSIMO (dichiarato): coda storica: coppe nel
 `manage` CLI; rotazione manuale in coppa (formazione dedicata); impero v3 (momento-
 conquista animato nell'offseason, storia rivali); fix parallelismo vitest;
