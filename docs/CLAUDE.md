@@ -2278,6 +2278,16 @@ stagione): 226→162 affari AI (−28%, mercato vivo), fee media 9.6→18.3M, co
 massimo 23.7→70.2M — numeri da calcio vero. RICH_BUDGET invariato.
 Moduli: src/market/value.ts, src/market/value.test.ts, src/market/ai.ts,
 docs/MODULE_SCOUTING.md §4 (costanti + paragrafo ricalibrazione).
+4ª ITERAZIONE STADIO (feedback utente: 27k "tutto deformato" + screenshot —
+denti rossi tra i settori e lame nere sospese). Causa: layout default ≥15k =
+4 principali alti/coperti con angoli a zero; hAt a 3 campioni ±6° era un
+gradino → cliff verticali; le tettoie inseguivano quel profilo da d=6.5 (sul
+campo) in roofMat quasi nero → sciabole torte. Fix in buildBowl: profilo
+continuo (coseno rialzato ±12° precalcolato Float32Array[360]/anello, lerp),
+topSmoothAt = max(topYAt, media) così il guscio non si fa bucare, tettoie
+piatte per settore (quota = max dell'arco, arretrate a dStart(1), canopyMat
+chiaro di giorno/scuro metallico di notte, fascia sotto il bordo).
+Modulo: ui/src/Stadium3D.tsx, docs/MODULE_STADIUM.md §4.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

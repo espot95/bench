@@ -955,14 +955,34 @@ function buildBowl(
     if (!sec || sec.seats === 0 || t >= sec.tiers) return 0;
     return TIERS[t]!.h * scaleOf(id);
   };
-  /** Altezza dell'anello t a θ, RACCORDATA tra settori (finestra ±6°). */
+  /**
+   * Altezza dell'anello t a θ: il gradino per-settore convoluto con un coseno
+   * rialzato (±12°), precalcolato per grado e interpolato. Il vecchio raccordo
+   * a 3 campioni era una scala: con settori alti accanto ad angoli vuoti (es.
+   * 27k di default) produceva denti verticali (feedback utente: "deformato").
+   */
+  const SMOOTH = 12;
+  const profiles: Float32Array[] = [];
+  for (let t = 0; t < TIERS.length; t++) {
+    const prof = new Float32Array(360);
+    for (let deg = 0; deg < 360; deg++) {
+      let s = 0;
+      let wSum = 0;
+      for (let k = -SMOOTH; k <= SMOOTH; k++) {
+        const w = 1 + Math.cos((Math.PI * k) / SMOOTH);
+        s += w * tierRaw(sectorAtDeg(deg + k), t);
+        wSum += w;
+      }
+      prof[deg] = s / wSum;
+    }
+    profiles.push(prof);
+  }
   const hAt = (theta: number, t: number): number => {
-    const deg = (theta * 180) / Math.PI;
-    return (
-      0.25 * tierRaw(sectorAtDeg(deg - 6), t) +
-      0.5 * tierRaw(sectorAtDeg(deg), t) +
-      0.25 * tierRaw(sectorAtDeg(deg + 6), t)
-    );
+    const deg = ((((theta * 180) / Math.PI) % 360) + 360) % 360;
+    const i0 = Math.floor(deg) % 360;
+    const f = deg - Math.floor(deg);
+    const p = profiles[t]!;
+    return p[i0]! * (1 - f) + p[(i0 + 1) % 360]! * f;
   };
   const dStart = (t: number): number => {
     let d = 2.5;
@@ -1124,7 +1144,9 @@ function buildBowl(
     if (fullDome) return maxTop;
     let s = 0;
     for (let k = -2; k <= 2; k++) s += topYAt(theta + (k * 7 * Math.PI) / 180);
-    return s / 5;
+    // Mai sotto le gradinate vere: il guscio non deve farsi bucare dai settori
+    // alti quando i vicini sono bassi o vuoti.
+    return Math.max(topYAt(theta), s / 5);
   };
 
   if (m.grand) {
@@ -1235,7 +1257,17 @@ function buildBowl(
       };
     });
   } else {
-    // Tettoie ad arco sui settori coperti (raccordate col profilo vero).
+    // Tettoie sui settori coperti: PIATTE per settore, alla quota massima del
+    // loro arco, arretrate sopra le gradinate. Prima inseguivano il profilo
+    // lisciato partendo quasi sul campo: con i vicini vuoti si torcevano in
+    // lame scure sospese (feedback utente: "tutto deformato").
+    const canopyMat = new THREE.MeshStandardMaterial({
+      color: m.night ? '#262a33' : '#d8d9d1',
+      roughness: 0.55,
+      metalness: m.night ? 0.5 : 0.1,
+      side: THREE.DoubleSide,
+    });
+    const dRoofIn = dStart(1);
     for (const sid of builtIds) {
       const sec = sectors[sid]!;
       if (!sec.covered) continue;
@@ -1243,26 +1275,23 @@ function buildBowl(
       const t0 = ((c - h) * Math.PI) / 180;
       const t1 = ((c + h) * Math.PI) / 180;
       const segs = Math.max(10, Math.round((h / 180) * N));
+      let yRoof = 0;
+      for (let s = 0; s <= segs; s++) {
+        yRoof = Math.max(yRoof, topSmoothAt(t0 + ((t1 - t0) * s) / segs));
+      }
+      if (yRoof < 2) continue;
       sweep(
         scene,
-        m.roof,
+        canopyMat,
         segs,
-        (th) => {
-          const y = topSmoothAt(th);
-          if (y < 2) return null;
-          return { in: P(th, dStart(0) + 4, y + 2.2), out: P(th, dShell + 2.4, y + 3.8) };
-        },
+        (th) => ({ in: P(th, dRoofIn, yRoof + 1.4), out: P(th, dShell + 2.4, yRoof + 3.0) }),
         { castShadow: true, thetaFrom: t0, thetaTo: t1 },
       );
       sweep(
         scene,
         m.fascia,
         segs,
-        (th) => {
-          const y = topSmoothAt(th);
-          if (y < 2) return null;
-          return { in: P(th, dStart(0) + 4, y + 1.0), out: P(th, dStart(0) + 4, y + 2.2) };
-        },
+        (th) => ({ in: P(th, dRoofIn, yRoof + 0.4), out: P(th, dRoofIn, yRoof + 1.4) }),
         { thetaFrom: t0, thetaTo: t1 },
       );
     }

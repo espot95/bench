@@ -359,6 +359,19 @@ cemento a vista, niente nastro né cupola; ≥15k = pelle col nastro sponsor,
 filetti e cupola possibile. La via legacy (senza `sectors`) conserva il
 vecchio render.
 
+**4ª iterazione — il 27k deformato (feedback utente)**: con settori alti accanto
+ad angoli vuoti (il layout di default sopra i 15k: 4 principali coperti, angoli
+a zero) il vecchio raccordo `hAt` a 3 campioni su ±6° era una SCALA → denti
+verticali color seggiolino tra un settore e l'altro, e le tettoie — che
+inseguivano quel profilo partendo quasi sul campo, in `roofMat` quasi nero
+anche di giorno — si torcevano in lame scure sospese. Correzioni: (1) profilo
+CONTINUO — gradino per-settore convoluto con coseno rialzato ±12°, precalcolato
+per grado (`Float32Array[360]` per anello) e interpolato linearmente; (2) il
+guscio non scende mai sotto le gradinate vere (`topSmoothAt = max(topYAt,
+media ±14°)`); (3) tettoie PIATTE per settore alla quota massima del loro arco,
+arretrate a `dStart(1)` sopra le gradinate, materiale dedicato chiaro di giorno
+(maquette) e scuro metallico di notte, fascia accento sotto il bordo interno.
+
 ## 4b. Manto erboso (richiesta utente)
 
 L'altezza dell'erba del campo di CASA si sceglie **solo prima della 1ª giornata** e vale
