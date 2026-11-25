@@ -2288,6 +2288,19 @@ topSmoothAt = max(topYAt, media) così il guscio non si fa bucare, tettoie
 piatte per settore (quota = max dell'arco, arretrate a dStart(1), canopyMat
 chiaro di giorno/scuro metallico di notte, fascia sotto il bordo).
 Modulo: ui/src/Stadium3D.tsx, docs/MODULE_STADIUM.md §4.
+REGIA DAL CAMPO — FASE A (ok utente; stile editor stadio di FC). Stadium3D:
+prop `editor` nella firma; in regia autorotate off, minDistance 6, tween
+ease-in-out cubico di camera+target nel RAF loop (flyTo), cancellato
+dall'evento `start` dei controls se l'utente afferra il mouse; ingresso =
+discesa a bordo campo, selezione settore = volo dal prato opposto a inquadrarlo
+(ringPoint dell'arco), uscita = risalita al plastico; anello di selezione che
+respira (scala+opacità). StadiumScreen: toggle "Regia" (icona videocam),
+auto-selezione del primo settore costruito, card-lavori in overlay sul 3D
+(dati settore + cantiere + EBtn +1k/+2k/+5k/Copri/Anello via
+stadiumQuote/buildStadiumProject). FASE B DECISA (non ancora implementata):
+cosmetici per settore con piccola spesa una tantum; palette vs colori liberi
+da decidere. Moduli: ui/src/Stadium3D.tsx, ui/src/screens/StadiumScreen.tsx,
+docs/MODULE_STADIUM.md.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

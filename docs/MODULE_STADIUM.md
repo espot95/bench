@@ -372,6 +372,24 @@ media ±14°)`); (3) tettoie PIATTE per settore alla quota massima del loro arco
 arretrate a `dStart(1)` sopra le gradinate, materiale dedicato chiaro di giorno
 (maquette) e scuro metallico di notte, fascia accento sotto il bordo interno.
 
+**Regia dal campo — Fase A (richiesta utente, stile editor di FC)**: toggle
+"Regia" accanto a Giorno/Notte (solo col render per-settore e almeno un settore
+costruito). Attivandola la camera SCENDE a bordo erba con un tween ease-in-out
+cubico (`flyTo` in Stadium3D: lerp di posizione e target dentro il RAF loop,
+interrotto se l'utente afferra i controlli — evento `start` di OrbitControls);
+selezionando un settore (barra ‹ ›, lista builder) la camera vola dal prato
+opposto a inquadrarlo frontalmente, occhi a ~5 unità da terra, `minDistance` 6,
+autorotate spento in regia e durante i voli. L'anello d'accento a terra RESPIRA
+(scala ±5%, opacità 0.4→1). In overlay una card-lavori sul settore inquadrato:
+posti/anelli/copertura, cantiere in corso, bottoni +1k/+2k/+5k/Copri/Anello con
+preventivo nel tooltip (`stadiumQuote` → `buildStadiumProject`, stesso motore
+del builder). Uscendo dalla regia la camera risale all'inquadratura da plastico.
+**Fase B decisa (da fare)**: cosmetici per settore (colore seggiolini e
+tettoia) con PICCOLA SPESA UNA TANTUM, istantanea e senza occupare il cantiere;
+serve il campo `style` opzionale sul settore (docs prima di `src/core`), render
+con vertex colors sfumati lungo l'arco; palette curata vs colori liberi ancora
+da scegliere con l'utente.
+
 ## 4b. Manto erboso (richiesta utente)
 
 L'altezza dell'erba del campo di CASA si sceglie **solo prima della 1ª giornata** e vale

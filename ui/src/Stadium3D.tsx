@@ -65,6 +65,7 @@ export function Stadium3D({
   selectedSector = null,
   onPickSector,
   sectorNames,
+  editor = false,
 }: {
   id: ClubIdentity;
   capacity: number;
@@ -84,6 +85,9 @@ export function Stadium3D({
   onPickSector?: (id: string | null) => void;
   /** Nomi dei settori per la barra ‹ › (id → nome). */
   sectorNames?: Record<string, string>;
+  /** REGIA DAL CAMPO (richiesta utente, stile FC): camera a bordo erba che
+   * vola sul settore selezionato con un tween morbido. */
+  editor?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -101,6 +105,7 @@ export function Stadium3D({
     daylight,
     fill,
     selectedSector,
+    editor,
     onPickSector,
   });
   propsRef.current = {
@@ -113,6 +118,7 @@ export function Stadium3D({
     daylight,
     fill,
     selectedSector,
+    editor,
     onPickSector,
   };
   const sig = JSON.stringify(propsRef.current);
@@ -120,10 +126,12 @@ export function Stadium3D({
   const camState = useRef<{ pos: [number, number, number]; tgt: [number, number, number] } | null>(
     null,
   );
+  /** Per capire se la regia è appena entrata/uscita (tween di andata e ritorno). */
+  const wasEditor = useRef(false);
 
   useEffect(() => {
     void sig; // la firma È la dipendenza: i dati si leggono freschi dal ref
-    const { id, capacity, pitch, site, built, sectors, daylight, fill, selectedSector } =
+    const { id, capacity, pitch, site, built, sectors, daylight, fill, selectedSector, editor } =
       propsRef.current;
     const el = ref.current;
     if (!el) return;
@@ -172,13 +180,57 @@ export function Stadium3D({
       camera.position.set(...camState.current.pos);
       controls.target.set(...camState.current.tgt);
     }
-    controls.autoRotate = true;
+    controls.autoRotate = !editor;
     controls.autoRotateSpeed = 0.7;
     controls.enableDamping = true;
     // Dentro il catino (richiesta utente): lo zoom ENTRA nello stadio.
-    controls.minDistance = 20;
+    controls.minDistance = editor ? 6 : 20;
     controls.maxDistance = 360;
     controls.maxPolarAngle = Math.PI * 0.48;
+
+    // ---- REGIA DAL CAMPO (richiesta utente, stile FC): voli di camera morbidi.
+    let tween: {
+      fromP: THREE.Vector3;
+      fromT: THREE.Vector3;
+      toP: THREE.Vector3;
+      toT: THREE.Vector3;
+      t0: number;
+      dur: number;
+    } | null = null;
+    const flyTo = (toP: THREE.Vector3, toT: THREE.Vector3, dur = 1500) => {
+      tween = {
+        fromP: camera.position.clone(),
+        fromT: controls.target.clone(),
+        toP,
+        toT,
+        t0: performance.now(),
+        dur,
+      };
+    };
+    // Se l'utente afferra i controlli, la regia gli cede il volante.
+    controls.addEventListener('start', () => {
+      tween = null;
+    });
+    if (editor) {
+      const arc = selectedSector ? SECTOR_ARCS[selectedSector] : undefined;
+      if (arc) {
+        // Dal prato sul lato opposto, occhi quasi a terra, sguardo sul settore.
+        const th = (arc[0] * Math.PI) / 180;
+        const edge = ringPoint(th, 0, 63, 45, 2.6);
+        const u = new THREE.Vector2(edge.x, edge.y).normalize();
+        flyTo(
+          new THREE.Vector3(-u.x * 32, 5, -u.y * 32),
+          new THREE.Vector3(edge.x * 0.82, 9.5, edge.y * 0.82),
+        );
+      } else if (!wasEditor.current) {
+        // Ingresso in regia senza settore: discesa a bordo campo.
+        flyTo(new THREE.Vector3(0, 8, 58), new THREE.Vector3(0, 7, -8));
+      }
+    } else if (wasEditor.current) {
+      // Uscita dalla regia: risalita all'inquadratura da plastico.
+      flyTo(new THREE.Vector3(150, 95, 165), new THREE.Vector3(0, 8, 0), 1800);
+    }
+    wasEditor.current = editor;
 
     if (daylight) {
       // Pomeriggio di partita: sole caldo obliquo con ombre lunghe, cielo aperto.
@@ -237,14 +289,16 @@ export function Stadium3D({
     // Niente più numeri sospesi (feedback utente: inutili) — resta l'ANELLO
     // d'accento a terra sotto il settore selezionato dalla barra o dal builder.
     const selMk = markers.find((mk) => mk.id === selectedSector);
+    let selRing: THREE.Mesh | null = null;
     if (selMk) {
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(7, 0.5, 10, 48),
-        new THREE.MeshBasicMaterial({ color: id.accent, fog: false }),
+        new THREE.MeshBasicMaterial({ color: id.accent, fog: false, transparent: true }),
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(selMk.x, 0.6, selMk.z);
       scene.add(ring);
+      selRing = ring;
     }
 
     // Post-processing: bloom (di notte sui fari), grana da pellicola, vignettatura.
@@ -269,6 +323,22 @@ export function Stadium3D({
 
     let raf = 0;
     const loop = () => {
+      const now = performance.now();
+      if (tween) {
+        const f = Math.min(1, (now - tween.t0) / tween.dur);
+        const e = f < 0.5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2; // ease in-out cubico
+        camera.position.lerpVectors(tween.fromP, tween.toP, e);
+        controls.target.lerpVectors(tween.fromT, tween.toT, e);
+        if (f >= 1) tween = null;
+      }
+      // L'autorotate riposa durante i voli di regia.
+      controls.autoRotate = !propsRef.current.editor && !tween;
+      if (selRing) {
+        // Respiro LED dell'anello di selezione.
+        const s = 1 + 0.05 * Math.sin(now / 420);
+        selRing.scale.set(s, s, 1);
+        (selRing.material as THREE.MeshBasicMaterial).opacity = 0.7 + 0.3 * Math.sin(now / 420);
+      }
       controls.update();
       composer.render();
       raf = requestAnimationFrame(loop);

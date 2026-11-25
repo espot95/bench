@@ -6,13 +6,24 @@ import { useState } from 'react';
 import type { CommercialId } from '../../../src/core/types';
 import { Help } from '../Help';
 import { Ic } from '../Ic';
-import { Stadium3D } from '../Stadium3D';
+import { SECTOR_ORDER, Stadium3D } from '../Stadium3D';
 import { StadiumBuilder } from '../StadiumBuilder';
 import { BackBar } from '../bits';
-import { type GameSession, chooseGrass, chooseWatering, grassView, stadiumView } from '../game';
+import {
+  type GameSession,
+  type ProjectRequest,
+  buildStadiumProject,
+  chooseGrass,
+  chooseWatering,
+  grassView,
+  stadiumQuote,
+  stadiumView,
+} from '../game';
 import type { ClubIdentity } from '../identity';
 
 const CARD = 'anim-in card-su rounded-xl p-4';
+const M = (n: number) =>
+  n >= 1e6 ? `${(n / 1e6).toFixed(n % 1e6 ? 1 : 0)}M` : `${Math.round(n / 1000)}k`;
 
 export function StadiumScreen({
   session,
@@ -36,9 +47,38 @@ export function StadiumScreen({
   const accent = id.accent;
   /** Annotazioni numerate (richiesta utente): il settore aperto nel 3D e nel builder. */
   const [selSector, setSelSector] = useState<string | null>(null);
+  /** REGIA DAL CAMPO (richiesta utente, stile FC): camera a bordo erba + card lavori. */
+  const [editorMode, setEditorMode] = useState(false);
 
   const sv = stadiumView(session);
   const sectorNames = Object.fromEntries(sv.sectors.map((s) => [s.id, s.name]));
+  const builtIds = sv.render
+    ? SECTOR_ORDER.filter((sid) => (sv.render?.[sid]?.seats ?? 0) > 0)
+    : [];
+  const selInfo = selSector ? sv.sectors.find((s) => s.id === selSector) : undefined;
+
+  /** Bottone-lavori della regia: preventivo nel tooltip, esegue e rinfresca. */
+  const EBtn = ({ req, label }: { req: ProjectRequest; label: string }) => {
+    const q = stadiumQuote(session, req);
+    return (
+      <button
+        type="button"
+        disabled={!q.ok}
+        title={q.ok ? `${M(q.cost)} · ${q.matchdays} giornate` : (q.reason ?? '')}
+        onClick={() => {
+          setBuildMsg(buildStadiumProject(session, req));
+          refresh();
+        }}
+        className={`rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors ${
+          q.ok ? 'hover:bg-zinc-800' : 'cursor-not-allowed border-zinc-800 text-zinc-600'
+        }`}
+        style={q.ok ? { borderColor: accent, color: accent } : undefined}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <section className={CARD}>
       <BackBar
@@ -46,22 +86,76 @@ export function StadiumScreen({
         onBack={onBack}
       />
       <div className="mb-5">
-        <Stadium3D
-          id={id}
-          capacity={sv.capacity}
-          pitch={sv.pitch}
-          site={sv.site}
-          built={sv.commercial.filter((c) => c.built).map((c) => c.id)}
-          sectors={sv.render}
-          daylight={dayMode}
-          fill={sv.fill}
-          selectedSector={selSector}
-          onPickSector={setSelSector}
-          sectorNames={sectorNames}
-        />
+        <div className="relative">
+          <Stadium3D
+            id={id}
+            capacity={sv.capacity}
+            pitch={sv.pitch}
+            site={sv.site}
+            built={sv.commercial.filter((c) => c.built).map((c) => c.id)}
+            sectors={sv.render}
+            daylight={dayMode}
+            fill={sv.fill}
+            selectedSector={selSector}
+            onPickSector={setSelSector}
+            sectorNames={sectorNames}
+            editor={editorMode}
+          />
+          {/* La card-lavori della regia: dati del settore inquadrato + cantieri. */}
+          {editorMode && selInfo && (
+            <div className="anim-in absolute right-3 top-3 w-64 rounded-xl border border-zinc-700/70 bg-zinc-950/85 p-3 backdrop-blur">
+              <div className="text-sm font-bold" style={{ color: accent }}>
+                {selInfo.name}
+              </div>
+              <div className="mt-0.5 text-xs text-zinc-400">
+                {selInfo.seats === 0
+                  ? 'non costruito — espandi per crearlo'
+                  : `${selInfo.seats.toLocaleString('it-IT')} posti · ${selInfo.tiers} ${
+                      selInfo.tiers === 1 ? 'anello' : 'anelli'
+                    } · ${selInfo.covered ? 'coperto' : 'scoperto'}`}
+              </div>
+              {sv.project && (
+                <div className="mt-2 rounded-md border border-amber-700/50 bg-amber-950/30 px-2 py-1 text-[11px] text-amber-200">
+                  🏗 {sv.project}
+                </div>
+              )}
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <EBtn req={{ kind: 'espansione', target: selInfo.id, seats: 1000 }} label="+1k" />
+                <EBtn req={{ kind: 'espansione', target: selInfo.id, seats: 2000 }} label="+2k" />
+                <EBtn req={{ kind: 'espansione', target: selInfo.id, seats: 5000 }} label="+5k" />
+                {selInfo.seats > 0 && !selInfo.covered && (
+                  <EBtn req={{ kind: 'copertura', target: selInfo.id }} label="Copri" />
+                )}
+                {selInfo.seats > 0 && selInfo.tiers < 3 && (
+                  <EBtn req={{ kind: 'anello', target: selInfo.id }} label="Anello" />
+                )}
+              </div>
+              <p className="mt-1.5 text-[10px] text-zinc-600">
+                costo e durata nel tooltip · ‹ › per cambiare settore
+              </p>
+            </div>
+          )}
+        </div>
         <div className="mt-1 flex items-center justify-between">
           <p className="text-xs text-zinc-500">trascina per ruotare · rotella per lo zoom</p>
           <div className="flex gap-1">
+            {sv.render && builtIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !editorMode;
+                  setEditorMode(next);
+                  if (next && !selSector) setSelSector(builtIds[0] ?? null);
+                }}
+                className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  editorMode ? 'bg-zinc-800' : 'border-zinc-800 hover:bg-zinc-800/60'
+                }`}
+                style={editorMode ? { borderColor: accent, color: accent } : undefined}
+                title="camera a bordo campo: inquadra i settori e costruisci"
+              >
+                <Ic name="videocam" fill={editorMode} /> Regia
+              </button>
+            )}
             {(
               [
                 [false, 'dark_mode', 'Notte'],
