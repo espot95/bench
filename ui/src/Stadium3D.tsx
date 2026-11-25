@@ -386,8 +386,10 @@ export function Stadium3D({
     };
   }, [sig]);
 
-  // La barra ‹ › delle annotazioni (come i visori dei plastici): scorre i settori.
-  const builtIds = sectors ? SECTOR_ORDER.filter((sid) => (sectors[sid]?.seats ?? 0) > 0) : [];
+  // La barra ‹ › delle annotazioni (come i visori dei plastici): scorre TUTTI
+  // i settori, anche quelli vuoti (richiesta utente: si costruisce pure negli
+  // angoli — la regia inquadra il prato dove sorgerà lo spalto).
+  const builtIds = sectors ? SECTOR_ORDER.filter((sid) => sectors[sid] !== undefined) : [];
   const cycle = (dir: -1 | 1) => {
     if (!onPickSector || builtIds.length === 0) return;
     const i = selectedSector ? builtIds.indexOf(selectedSector as (typeof builtIds)[number]) : -1;
@@ -1367,9 +1369,10 @@ function buildBowl(
     }
   }
 
-  // ---- I medaglioni dei settori, sul bordo del loro arco.
+  // ---- Le ancore dei settori (anello di selezione): anche per i settori
+  // VUOTI, così la regia può inquadrare l'angolo da costruire.
   const markers: SectorMarker[] = [];
-  for (const sid of builtIds) {
+  for (const sid of ids) {
     const [c] = SECTOR_ARCS[sid]!;
     const th = (c * Math.PI) / 180;
     const p = ringPoint(th, dShell + 5, A0, B0, EXP);

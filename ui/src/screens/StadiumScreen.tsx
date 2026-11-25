@@ -52,9 +52,8 @@ export function StadiumScreen({
 
   const sv = stadiumView(session);
   const sectorNames = Object.fromEntries(sv.sectors.map((s) => [s.id, s.name]));
-  const builtIds = sv.render
-    ? SECTOR_ORDER.filter((sid) => (sv.render?.[sid]?.seats ?? 0) > 0)
-    : [];
+  // Tutti i settori, anche i vuoti: si costruisce pure negli angoli (richiesta utente).
+  const builtIds = sv.render ? SECTOR_ORDER.filter((sid) => sv.render?.[sid] !== undefined) : [];
   const selInfo = selSector ? sv.sectors.find((s) => s.id === selSector) : undefined;
 
   /** Bottone-lavori della regia: preventivo nel tooltip, esegue e rinfresca. */

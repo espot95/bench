@@ -384,6 +384,10 @@ autorotate spento in regia e durante i voli. L'anello d'accento a terra RESPIRA
 posti/anelli/copertura, cantiere in corso, bottoni +1k/+2k/+5k/Copri/Anello con
 preventivo nel tooltip (`stadiumQuote` → `buildStadiumProject`, stesso motore
 del builder). Uscendo dalla regia la camera risale all'inquadratura da plastico.
+Dal feedback successivo: la barra ‹ › e la regia scorrono TUTTI gli 8 settori,
+anche i vuoti (il motore li espandeva già: `espansione` su `angolo*` con
+settore EMPTY) — l'anello di selezione nasce pure sul prato dell'angolo da
+costruire e la card-lavori offre lì i bottoni di espansione.
 **Fase B decisa (da fare)**: cosmetici per settore (colore seggiolini e
 tettoia) con PICCOLA SPESA UNA TANTUM, istantanea e senza occupare il cantiere;
 serve il campo `style` opzionale sul settore (docs prima di `src/core`), render

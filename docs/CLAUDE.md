@@ -2300,7 +2300,9 @@ auto-selezione del primo settore costruito, card-lavori in overlay sul 3D
 stadiumQuote/buildStadiumProject). FASE B DECISA (non ancora implementata):
 cosmetici per settore con piccola spesa una tantum; palette vs colori liberi
 da decidere. Moduli: ui/src/Stadium3D.tsx, ui/src/screens/StadiumScreen.tsx,
-docs/MODULE_STADIUM.md.
+docs/MODULE_STADIUM.md. Feedback successivo: barra ‹ ›, regia e anello di
+selezione ora coprono anche i settori VUOTI (angoli da costruire) — il motore
+li espandeva già, era la UI a filtrarli su seats>0.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci
