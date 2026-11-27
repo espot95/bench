@@ -16,6 +16,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+import { buildKitPitch, buildKitStadium } from './StadiumKit';
 import {
   addBarrier,
   addCrane,
@@ -503,13 +504,24 @@ function buildStadium(
   apron.position.y = -0.05;
   apron.receiveShadow = true;
   scene.add(apron);
-  const pitch = new THREE.Mesh(
-    new THREE.PlaneGeometry(105, 68),
-    new THREE.MeshStandardMaterial({ map: pitchTexture(dirt), roughness: 0.9 }),
-  );
-  pitch.rotation.x = -Math.PI / 2;
-  pitch.receiveShadow = true;
-  scene.add(pitch);
+  // Il modellino usa il CAMPO REGOLAMENTARE del kit (porting del modulo
+  // fornito dall'utente): righe FIFA vere, porte con reti, bandierine,
+  // panchine plexi. La terra battuta dei campetti resta su texture.
+  const kitStands = !!sectors && capacity >= 1000 && capacity < 40000;
+  if (dirt) {
+    const pitch = new THREE.Mesh(
+      new THREE.PlaneGeometry(105, 68),
+      new THREE.MeshStandardMaterial({ map: pitchTexture(true), roughness: 0.9 }),
+    );
+    pitch.rotation.x = -Math.PI / 2;
+    pitch.receiveShadow = true;
+    scene.add(pitch);
+  } else {
+    buildKitPitch(scene, id.primary, id.secondary, night, {
+      boards: kitStands, // nel catino i LED a bordocampo li mette già il nastro
+      dugouts: capacity >= 1000,
+    });
+  }
 
   // Materiali fisici: i seggiolini opachi, il tetto leggermente metallico che coglie i fari.
   const seatA = new THREE.MeshStandardMaterial({ color: id.primary, roughness: 0.85 });
@@ -574,12 +586,36 @@ function buildStadium(
   let showPylons = pylons;
   let maxTop = 0;
 
-  if (sectors && capacity >= 3000) {
-    // ---- IL CATINO CONTINUO (richiesta utente: "come nelle foto") ----
-    // Non più quattro scatole: un'unica ciotola ellittica parametrica, con gli
-    // anelli che salgono e scendono fluidi seguendo i POSTI VERI di ogni settore.
-    // Sotto i 3k restano le tribunette di paese (via legacy); la PELLE col
-    // nastro sponsor arriva coi grandi impianti (≥15k).
+  if (sectors && kitStands) {
+    // ---- IL MODELLINO (richiesta utente: "voglio proprio quello") ----
+    // Tribune staccate a file dal kit, una per settore del motore, angoli
+    // smussati a 45° inclusi; tetti su colonne, hospitality, torri a griglia.
+    const kit = buildKitStadium(scene, sectors, id.primary, id.secondary, night);
+    markers.push(...kit.markers);
+    maxTop = kit.maxTop;
+    showPylons = false; // le torri faro le costruisce il kit
+    // Folla instanced dai paganti veri (stessa densità del catino).
+    const seen = kit.crowd.filter((c) => c.h < crowdThr);
+    if (seen.length > 0) {
+      const dummyK = new THREE.Object3D();
+      const inst = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.85, 1.4, 0.6),
+        new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+        seen.length,
+      );
+      seen.forEach((p, i) => {
+        dummyK.position.copy(p.v);
+        dummyK.rotation.y = Math.atan2(-p.v.x, -p.v.z);
+        dummyK.updateMatrix();
+        inst.setMatrixAt(i, dummyK.matrix);
+        inst.setColorAt(i, crowdColors[p.h % crowdColors.length]!);
+      });
+      scene.add(inst);
+    }
+  } else if (sectors && capacity >= 40000) {
+    // ---- IL CATINO CONTINUO dei giganti (richiesta utente: "come nelle foto") ----
+    // Un'unica ciotola ellittica parametrica che segue i POSTI VERI di ogni
+    // settore; la PELLE col nastro sponsor e la cupola possibile.
     const bowl = buildBowl(scene, sectors, {
       seatA,
       seatB,

@@ -2303,6 +2303,19 @@ da decidere. Moduli: ui/src/Stadium3D.tsx, ui/src/screens/StadiumScreen.tsx,
 docs/MODULE_STADIUM.md. Feedback successivo: barra ‹ ›, regia e anello di
 selezione ora coprono anche i settori VUOTI (angoli da costruire) — il motore
 li espandeva già, era la UI a filtrarli su seats>0.
+IL MODELLINO (richiesta utente: zip `bench-stadium` analizzato e voluto "proprio
+quello"): porting adattato in ui/src/StadiumKit.ts (nuovo, ~550 righe) —
+tribune staccate a file con 2°/3° anello, tetti su colonne, hospitality
+vetrata, torri a griglia, campo FIFA con reti/bandierine/panchine
+plexi/cartelloni LED nei colori del club. Adattamenti: 8 settori del motore
+(angoli = spalti a 45° tra le testate, tribune accorciate 96/56 per aprirli),
+file derivate dai posti (rowsFor, cap 30/22/18), orientamento allineato agli
+archi del catino, giorno/notte. Stadium3D: vestito per taglia aggiornato —
+<1k tribunetta legacy, 1k-40k MODELLINO, ≥40k catino grand; campo kit in
+tutte le vie con l'erba (terra battuta resta su texture); folla kit instanced
+dai paganti; fix orientamento normale degli angoli (localZ=(−uz,ux)).
+Moduli: ui/src/StadiumKit.ts, ui/src/Stadium3D.tsx, docs/MODULE_STADIUM.md
+§4-quater.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

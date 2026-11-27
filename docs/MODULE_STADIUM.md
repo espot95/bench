@@ -394,6 +394,26 @@ serve il campo `style` opzionale sul settore (docs prima di `src/core`), render
 con vertex colors sfumati lungo l'arco; palette curata vs colori liberi ancora
 da scegliere con l'utente.
 
+**§4-quater — IL MODELLINO (richiesta utente: "vorrei proprio quello")**: porting
+del modulo `bench-stadium.zip` fornito dall'utente (tribune staccate a file,
+generato fuori sessione per bench), adattato in `ui/src/StadiumKit.ts` e reso il
+look standard degli stadi da 1k a 40k posti. Differenze dal pilota: **8 settori
+veri** del motore — gli angoli diventano spalti smussati a 45° tra le testate
+delle tribune (SIDE_LEN 96, END_LEN 56 per aprire gli angoli) — file DERIVATE
+dai posti (`rowsFor`: perRow dalla lunghezza, riparto su 1-3 anelli con cap
+30/22/18), copertura per settore (tetto su colonne d'acciaio), vetrata
+hospitality sulla principale a 2+ anelli, tunnel+panchine plexi lato
+principale (+z, coerente con gli archi del catino: principale=90°,
+curvaSud=0°), torri faro a griglia 4×3 inclinate sul campo, materiali
+giorno/notte (LED e proiettori emissivi di notte). **Campo regolamentare
+condiviso** (`buildKitPitch`, tutte le vie con l'erba): strisce di taglio,
+righe FIFA con lunetta, porte con RETI, bandierine, cartelloni LED nei colori
+sociali (spenti nel catino, dove c'è già il nastro). Primitive fuse per
+(parte, materiale). Vestito per taglia aggiornato: <1k tribunetta legacy,
+**1k-40k modellino kit**, ≥40k catino continuo grand con cupola. La folla del
+kit è instanced dai paganti veri come nel catino. Dal pilota restano da
+saccheggiare: i 14€/posto di riverniciatura come àncora dei cosmetici Fase B.
+
 ## 4b. Manto erboso (richiesta utente)
 
 L'altezza dell'erba del campo di CASA si sceglie **solo prima della 1ª giornata** e vale
