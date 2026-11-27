@@ -148,23 +148,26 @@ export function Stadium3D({
     }
     renderer.setSize(el.clientWidth, H);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    // Look cinematografico: ombre morbide + tone mapping filmico (via OutputPass).
+    // La ricetta della demo del modellino (richiesta utente: "grafica migliore"):
+    // ACES filmic + ombre morbide 4096 con normalBias — colori pieni, niente acne.
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.toneMappingExposure = daylight ? 0.85 : 1.0;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMappingExposure = daylight ? 0.8 : 1.0;
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const skyColor = daylight ? '#71879f' : '#07070b';
-    scene.fog = new THREE.Fog(skyColor, daylight ? 750 : 300, daylight ? 1800 : 560);
+    const skyColor = daylight ? '#8fb3dc' : '#07070b';
+    scene.fog = new THREE.Fog(skyColor, daylight ? 340 : 300, daylight ? 950 : 560);
     if (daylight) {
-      // Cielo a GRADIENTE disegnato (via il modello fisico: troppi aloni o troppo buio):
-      // zenit blu spento → orizzonte grigio-azzurro, mai bianco, sempre leggibile.
+      // Cielo a GRADIENTE chiaro come nella demo del modellino: zenit azzurro,
+      // orizzonte luminoso — con l'ACES resta pieno senza bruciarsi.
       const skyTex = canvasTex('daysky', 4, 256, (x) => {
         const grad = x.createLinearGradient(0, 0, 0, 256);
-        grad.addColorStop(0, '#3f5878');
-        grad.addColorStop(0.65, '#71879f');
-        grad.addColorStop(1, '#8496a9');
+        grad.addColorStop(0, '#5d82b0');
+        grad.addColorStop(0.65, '#8fb3dc');
+        grad.addColorStop(1, '#a3b8cb');
         x.fillStyle = grad;
         x.fillRect(0, 0, 4, 256);
       });
@@ -234,13 +237,15 @@ export function Stadium3D({
     wasEditor.current = editor;
 
     if (daylight) {
-      // Pomeriggio di partita: sole caldo obliquo con ombre lunghe, cielo aperto.
-      scene.add(new THREE.HemisphereLight('#cfe0f2', '#5c6a4e', 0.7));
-      const sun = new THREE.DirectionalLight('#ffe8c2', 1.9);
+      // Pomeriggio di partita come nella demo: cielo generoso, sole caldo 2.6,
+      // ombre morbide ad alta risoluzione.
+      scene.add(new THREE.HemisphereLight('#dfeaff', '#8a8f86', 1.1));
+      const sun = new THREE.DirectionalLight('#fff3df', 2.6);
       sun.position.set(160, 190, 70);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.mapSize.set(4096, 4096);
       sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.4;
       const cam = sun.shadow.camera;
       cam.left = -260;
       cam.right = 260;
@@ -302,23 +307,19 @@ export function Stadium3D({
       selRing = ring;
     }
 
-    // Post-processing: bloom (di notte sui fari), grana da pellicola, vignettatura.
+    // Post-processing: di GIORNO pulito come la demo del modellino (solo una
+    // vignetta leggera); di NOTTE restano bloom sui fari, AO e grana pellicola.
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    // Occlusione ambientale: incolla edifici e tribune a terra (realismo di contatto).
-    const gtao = new GTAOPass(scene, camera, el.clientWidth, H);
-    composer.addPass(gtao);
-    const bloom = new UnrealBloomPass(
-      new THREE.Vector2(el.clientWidth, H),
-      daylight ? 0.12 : 0.25, // strength
-      0.3, // radius
-      daylight ? 1.0 : 0.92, // threshold: brillano solo fari e finestre accese
-    );
-    composer.addPass(bloom);
-    composer.addPass(new FilmPass(daylight ? 0.12 : 0.22));
+    if (!daylight) {
+      // Occlusione ambientale: incolla edifici e tribune a terra nella notturna.
+      composer.addPass(new GTAOPass(scene, camera, el.clientWidth, H));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(el.clientWidth, H), 0.25, 0.3, 0.92));
+      composer.addPass(new FilmPass(0.22));
+    }
     const vignette = new ShaderPass(VignetteShader);
-    vignette.uniforms.offset!.value = daylight ? 1.05 : 0.92;
-    vignette.uniforms.darkness!.value = daylight ? 0.95 : 1.25;
+    vignette.uniforms.offset!.value = daylight ? 1.18 : 0.92;
+    vignette.uniforms.darkness!.value = daylight ? 0.7 : 1.25;
     composer.addPass(vignette);
     composer.addPass(new OutputPass());
 

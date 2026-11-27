@@ -414,6 +414,14 @@ sociali (spenti nel catino, dove c'è già il nastro). Primitive fuse per
 kit è instanced dai paganti veri come nel catino. Dal pilota restano da
 saccheggiare: i 14€/posto di riverniciatura come àncora dei cosmetici Fase B.
 
+**Ricetta di render della demo (richiesta utente: "su Claude online si vede
+meglio")**: adottata da `demo.ts` del pacchetto — `ACESFilmicToneMapping` +
+`outputColorSpace sRGB` (prima NESSUN tone mapping: colori piatti), ombre
+`PCFSoftShadowMap` 4096 con `normalBias 0.4`, diurna generosa (hemi
+#dfeaff/#8a8f86 1.1 + sole #fff3df 2.6, exposure 0.8), cielo chiaro #8fb3dc
+con fog 340-950. Post-processing SDOPPIATO: di giorno pulito come la demo
+(solo vignetta leggera 1.18/0.7), di notte restano GTAO + bloom + grana.
+
 ## 4b. Manto erboso (richiesta utente)
 
 L'altezza dell'erba del campo di CASA si sceglie **solo prima della 1ª giornata** e vale

@@ -2315,7 +2315,11 @@ archi del catino, giorno/notte. Stadium3D: vestito per taglia aggiornato —
 tutte le vie con l'erba (terra battuta resta su texture); folla kit instanced
 dai paganti; fix orientamento normale degli angoli (localZ=(−uz,ux)).
 Moduli: ui/src/StadiumKit.ts, ui/src/Stadium3D.tsx, docs/MODULE_STADIUM.md
-§4-quater.
+§4-quater. RICETTA RENDER della demo adottata (utente: "online si vede
+meglio"; l'artifact non era leggibile ma demo.ts era nello zip): ACES filmic
++ sRGB out (prima mancava il tone mapping), PCFSoft 4096 + normalBias, diurna
+hemi 1.1/sole 2.6 exposure 0.8, cielo #8fb3dc fog 340-950; post sdoppiato —
+giorno pulito (solo vignetta leggera), notte GTAO+bloom+film.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci
