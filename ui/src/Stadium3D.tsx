@@ -13,9 +13,7 @@ import { FilmPass } from 'three/addons/postprocessing/FilmPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { buildKitPitch, buildKitStadium } from './StadiumKit';
 import {
   addBarrier,
@@ -154,7 +152,7 @@ export function Stadium3D({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMappingExposure = daylight ? 0.8 : 1.0;
+    renderer.toneMappingExposure = daylight ? 0.8 : 1.15;
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -307,20 +305,17 @@ export function Stadium3D({
       selRing = ring;
     }
 
-    // Post-processing: di GIORNO pulito come la demo del modellino (solo una
-    // vignetta leggera); di NOTTE restano bloom sui fari, AO e grana pellicola.
+    // Post-processing: di GIORNO pulito come la demo del modellino; di NOTTE
+    // restano bloom sui fari, AO e un velo di grana. NIENTE vignetta (feedback
+    // utente: con l'ACES faceva un alone sporco a cornice).
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     if (!daylight) {
       // Occlusione ambientale: incolla edifici e tribune a terra nella notturna.
       composer.addPass(new GTAOPass(scene, camera, el.clientWidth, H));
       composer.addPass(new UnrealBloomPass(new THREE.Vector2(el.clientWidth, H), 0.25, 0.3, 0.92));
-      composer.addPass(new FilmPass(0.22));
+      composer.addPass(new FilmPass(0.14));
     }
-    const vignette = new ShaderPass(VignetteShader);
-    vignette.uniforms.offset!.value = daylight ? 1.18 : 0.92;
-    vignette.uniforms.darkness!.value = daylight ? 0.7 : 1.25;
-    composer.addPass(vignette);
     composer.addPass(new OutputPass());
 
     let raf = 0;
