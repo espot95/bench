@@ -2319,7 +2319,23 @@ Moduli: ui/src/StadiumKit.ts, ui/src/Stadium3D.tsx, docs/MODULE_STADIUM.md
 meglio"; l'artifact non era leggibile ma demo.ts era nello zip): ACES filmic
 + sRGB out (prima mancava il tone mapping), PCFSoft 4096 + normalBias, diurna
 hemi 1.1/sole 2.6 exposure 0.8, cielo #8fb3dc fog 340-950; post sdoppiato —
-giorno pulito (solo vignetta leggera), notte GTAO+bloom+film.
+giorno pulito, notte GTAO+bloom+film. Vignetta poi RIMOSSA del tutto (feedback:
+alone oliva a cornice sotto ACES), grana 0.14, exposure notte 1.15.
+UFFICIO DEL PRESIDENTE — 3 porting dalla demo (ok utente): (1) INQUADRATURE
+preset Aerea/Regia TV/Panchina/Curva sotto il 3D (prop `view` con nonce,
+flyTo tween; cliccarle esce dalla regia); (2) CARD-LAVORI stile demo in regia:
+righe full-width con costo · giornate · +N posti in verde e motivo del blocco
+scritto inline (non più tooltip); (3) FASE B.1 VERNICE: campo
+`Stadium.style?` (core esteso docs-first, persistenza gratis via JSON intero),
+`repaintStadium`/`repaintQuote` in engine/stadium.ts (14€/posto arrotondato
+10k, istantaneo senza cantiere, fido-aware, ledger 'stadio', 2 test nuovi),
+pannello "Vernice e colori" in StadiumScreen con anteprima DAL VIVO sul 3D
+(id3d con override primary/secondary, si paga solo alla conferma) + bottone
+Colori sociali. L'"annulla decisione" della demo NON portato (salvadanaio
+magico). Fase B.2 (per-settore, vertex colors) resta in roadmap.
+Moduli: ui/src/Stadium3D.tsx, ui/src/screens/StadiumScreen.tsx,
+ui/src/game/hq.ts, src/core/types.ts, src/engine/stadium.ts(+test),
+docs/MODULE_STADIUM.md.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

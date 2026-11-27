@@ -26,6 +26,7 @@ import {
 import type { ClubIdentity } from './identity';
 
 const H = 420;
+type Vec3Tuple = [number, number, number];
 
 /** Cantiere in corso (MODULE_STADIUM §4): dove mettere gru e impalcature. */
 export interface BuildSite {
@@ -65,6 +66,7 @@ export function Stadium3D({
   onPickSector,
   sectorNames,
   editor = false,
+  view = null,
 }: {
   id: ClubIdentity;
   capacity: number;
@@ -87,6 +89,9 @@ export function Stadium3D({
   /** REGIA DAL CAMPO (richiesta utente, stile FC): camera a bordo erba che
    * vola sul settore selezionato con un tween morbido. */
   editor?: boolean;
+  /** Inquadrature preset della demo (Aerea/Regia TV/Panchina/Curva): il nonce
+   * fa rivolare anche sullo stesso preset. */
+  view?: { k: 'aerea' | 'tv' | 'panchina' | 'curva'; n: number } | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -105,6 +110,7 @@ export function Stadium3D({
     fill,
     selectedSector,
     editor,
+    view,
     onPickSector,
   });
   propsRef.current = {
@@ -118,6 +124,7 @@ export function Stadium3D({
     fill,
     selectedSector,
     editor,
+    view,
     onPickSector,
   };
   const sig = JSON.stringify(propsRef.current);
@@ -130,8 +137,19 @@ export function Stadium3D({
 
   useEffect(() => {
     void sig; // la firma È la dipendenza: i dati si leggono freschi dal ref
-    const { id, capacity, pitch, site, built, sectors, daylight, fill, selectedSector, editor } =
-      propsRef.current;
+    const {
+      id,
+      capacity,
+      pitch,
+      site,
+      built,
+      sectors,
+      daylight,
+      fill,
+      selectedSector,
+      editor,
+      view,
+    } = propsRef.current;
     const el = ref.current;
     if (!el) return;
     let renderer: THREE.WebGLRenderer;
@@ -228,6 +246,28 @@ export function Stadium3D({
         // Ingresso in regia senza settore: discesa a bordo campo.
         flyTo(new THREE.Vector3(0, 8, 58), new THREE.Vector3(0, 7, -8));
       }
+    } else if (view) {
+      // Le inquadrature della demo: Aerea, Regia TV, Panchina, Curva.
+      const VIEWS: Record<string, [Vec3Tuple, Vec3Tuple]> = {
+        aerea: [
+          [150, 125, -160],
+          [0, 8, 0],
+        ],
+        tv: [
+          [0, 26, 52],
+          [0, 1, -6],
+        ],
+        panchina: [
+          [-9, 1.8, 34],
+          [6, 1.2, 0],
+        ],
+        curva: [
+          [76, 15, 0],
+          [0, 2, 0],
+        ],
+      };
+      const [p, t] = VIEWS[view.k]!;
+      flyTo(new THREE.Vector3(...p), new THREE.Vector3(...t));
     } else if (wasEditor.current) {
       // Uscita dalla regia: risalita all'inquadratura da plastico.
       flyTo(new THREE.Vector3(150, 95, 165), new THREE.Vector3(0, 8, 0), 1800);

@@ -388,11 +388,18 @@ Dal feedback successivo: la barra ‹ › e la regia scorrono TUTTI gli 8 settor
 anche i vuoti (il motore li espandeva già: `espansione` su `angolo*` con
 settore EMPTY) — l'anello di selezione nasce pure sul prato dell'angolo da
 costruire e la card-lavori offre lì i bottoni di espansione.
-**Fase B decisa (da fare)**: cosmetici per settore (colore seggiolini e
-tettoia) con PICCOLA SPESA UNA TANTUM, istantanea e senza occupare il cantiere;
-serve il campo `style` opzionale sul settore (docs prima di `src/core`), render
-con vertex colors sfumati lungo l'arco; palette curata vs colori liberi ancora
-da scegliere con l'utente.
+**Fase B.1 — VERNICE E COLORI (implementata, dalla demo del modellino)**:
+campo opzionale `Stadium.style?: { primary; secondary }` (core esteso docs-first;
+persistenza gratis: lo stadio è serializzato come JSON intero). Il 3D usa
+`style` al posto dei colori sociali per seggiolini/folla/cartelloni quando
+presente. Ridipingere è ISTANTANEO, senza cantiere: costo `REPAINT_PER_SEAT`
+14€ × capienza, arrotondato ai 10k, fido-aware, ledger 'stadio'
+(`repaintStadium` in engine/stadium.ts). In UI: pannello "Vernice e colori"
+nella schermata stadio con due color picker (ANTEPRIMA DAL VIVO sul 3D prima
+di pagare) e il bottone col costo; "Colori sociali" li ripristina (sempre a
+pagamento, è una mano di vernice). **Fase B.2 (da fare)**: colore PER SETTORE
+(seggiolini/tettoia) con vertex colors sfumati; palette curata vs libera da
+decidere.
 
 **§4-quater — IL MODELLINO (richiesta utente: "vorrei proprio quello")**: porting
 del modulo `bench-stadium.zip` fornito dall'utente (tribune staccate a file,

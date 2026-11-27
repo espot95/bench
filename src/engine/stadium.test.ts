@@ -16,6 +16,7 @@ import {
   fanZones,
   quoteProject,
   renameSector,
+  repaintStadium,
   sectorName,
   setStadiumActivityPrice,
   setStructurePrice,
@@ -263,5 +264,30 @@ describe('stadio componibile (MODULE_STADIUM)', () => {
     expect(COMMERCIALS).toHaveLength(7);
     expect(defaultStadium(70000).sectors.principale.tiers).toBe(3);
     expect(defaultStadium(500).pitch).toBe('terra');
+  });
+});
+
+describe('vernice e colori (MODULE_STADIUM Fase B.1)', () => {
+  it('ridipinge subito, scala la cassa a 14 euro/posto e scrive il ledger stadio', () => {
+    const world = generateWorld(createRng(11));
+    const club = [...world.clubs.values()][0]!;
+    const cashBefore = club.finances.cash;
+    const expected = Math.max(10_000, Math.round((stadiumCapacity(club) * 14) / 10_000) * 10_000);
+    const res = repaintStadium(world, club, '#101010', '#f0f0f0', 2026);
+    expect(res.ok).toBe(true);
+    expect(res.cost).toBe(expected);
+    expect(club.finances.cash).toBe(cashBefore - expected);
+    expect(club.stadium.style).toEqual({ primary: '#101010', secondary: '#f0f0f0' });
+    expect(club.finances.expenses.at(-1)).toMatchObject({ type: 'stadio', amount: expected });
+    expect(club.stadium.project).toBeUndefined(); // niente cantiere: e' solo vernice
+  });
+
+  it('oltre il fido la vernice resta nel barattolo', () => {
+    const world = generateWorld(createRng(11));
+    const club = [...world.clubs.values()][0]!;
+    club.finances.cash = -1_000_000_000;
+    const res = repaintStadium(world, club, '#101010', '#f0f0f0', 2026);
+    expect(res.ok).toBe(false);
+    expect(club.stadium.style).toBeUndefined();
   });
 });

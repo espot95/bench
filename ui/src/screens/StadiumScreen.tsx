@@ -16,6 +16,8 @@ import {
   chooseGrass,
   chooseWatering,
   grassView,
+  repaintQuoteOf,
+  repaintStadiumAction,
   stadiumQuote,
   stadiumView,
 } from '../game';
@@ -49,31 +51,57 @@ export function StadiumScreen({
   const [selSector, setSelSector] = useState<string | null>(null);
   /** REGIA DAL CAMPO (richiesta utente, stile FC): camera a bordo erba + card lavori. */
   const [editorMode, setEditorMode] = useState(false);
+  /** Inquadrature preset della demo: il nonce fa rivolare sullo stesso tasto. */
+  const [view, setView] = useState<{
+    k: 'aerea' | 'tv' | 'panchina' | 'curva';
+    n: number;
+  } | null>(null);
 
   const sv = stadiumView(session);
   const sectorNames = Object.fromEntries(sv.sectors.map((s) => [s.id, s.name]));
+  /** Vernice (Fase B.1, dalla demo): anteprima dal vivo, si paga alla conferma. */
+  const painted = sv.style ?? { primary: id.primary, secondary: id.secondary };
+  const [paint, setPaint] = useState<{ primary: string; secondary: string } | null>(null);
+  const shown = paint ?? painted;
+  const id3d = { ...id, primary: shown.primary, secondary: shown.secondary };
   // Tutti i settori, anche i vuoti: si costruisce pure negli angoli (richiesta utente).
   const builtIds = sv.render ? SECTOR_ORDER.filter((sid) => sv.render?.[sid] !== undefined) : [];
   const selInfo = selSector ? sv.sectors.find((s) => s.id === selSector) : undefined;
 
-  /** Bottone-lavori della regia: preventivo nel tooltip, esegue e rinfresca. */
+  /** Riga-lavori stile demo: costo · giornate · +posti inline, blocco spiegato. */
   const EBtn = ({ req, label }: { req: ProjectRequest; label: string }) => {
     const q = stadiumQuote(session, req);
+    const seats = req.kind === 'espansione' ? req.seats : 0;
     return (
       <button
         type="button"
         disabled={!q.ok}
-        title={q.ok ? `${M(q.cost)} · ${q.matchdays} giornate` : (q.reason ?? '')}
         onClick={() => {
           setBuildMsg(buildStadiumProject(session, req));
           refresh();
         }}
-        className={`rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors ${
-          q.ok ? 'hover:bg-zinc-800' : 'cursor-not-allowed border-zinc-800 text-zinc-600'
+        className={`block w-full rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+          q.ok
+            ? 'border-zinc-700 hover:border-zinc-500'
+            : 'cursor-not-allowed border-zinc-800 opacity-60'
         }`}
-        style={q.ok ? { borderColor: accent, color: accent } : undefined}
       >
-        {label}
+        <span className="block text-xs font-semibold" style={q.ok ? { color: accent } : undefined}>
+          {label}
+        </span>
+        {q.ok ? (
+          <span className="block text-[11px] text-zinc-400">
+            {M(q.cost)} · {q.matchdays} giornate
+            {seats ? (
+              <b className="font-semibold text-emerald-400">
+                {' '}
+                · +{seats.toLocaleString('it-IT')} posti
+              </b>
+            ) : null}
+          </span>
+        ) : (
+          <span className="block text-[11px] text-rose-300/80">{q.reason}</span>
+        )}
       </button>
     );
   };
@@ -87,7 +115,7 @@ export function StadiumScreen({
       <div className="mb-5">
         <div className="relative">
           <Stadium3D
-            id={id}
+            id={id3d}
             capacity={sv.capacity}
             pitch={sv.pitch}
             site={sv.site}
@@ -99,10 +127,11 @@ export function StadiumScreen({
             onPickSector={setSelSector}
             sectorNames={sectorNames}
             editor={editorMode}
+            view={view}
           />
           {/* La card-lavori della regia: dati del settore inquadrato + cantieri. */}
           {editorMode && selInfo && (
-            <div className="anim-in absolute right-3 top-3 w-64 rounded-xl border border-zinc-700/70 bg-zinc-950/85 p-3 backdrop-blur">
+            <div className="anim-in absolute right-3 top-3 w-72 rounded-xl border border-zinc-700/70 bg-zinc-950/85 p-3 backdrop-blur">
               <div className="text-sm font-bold" style={{ color: accent }}>
                 {selInfo.name}
               </div>
@@ -118,25 +147,61 @@ export function StadiumScreen({
                   🏗 {sv.project}
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <EBtn req={{ kind: 'espansione', target: selInfo.id, seats: 1000 }} label="+1k" />
-                <EBtn req={{ kind: 'espansione', target: selInfo.id, seats: 2000 }} label="+2k" />
-                <EBtn req={{ kind: 'espansione', target: selInfo.id, seats: 5000 }} label="+5k" />
+              <div className="mt-2 space-y-1.5">
+                <EBtn
+                  req={{ kind: 'espansione', target: selInfo.id, seats: 1000 }}
+                  label="Amplia di 1.000 posti"
+                />
+                <EBtn
+                  req={{ kind: 'espansione', target: selInfo.id, seats: 2000 }}
+                  label="Amplia di 2.000 posti"
+                />
+                <EBtn
+                  req={{ kind: 'espansione', target: selInfo.id, seats: 5000 }}
+                  label="Amplia di 5.000 posti"
+                />
                 {selInfo.seats > 0 && !selInfo.covered && (
-                  <EBtn req={{ kind: 'copertura', target: selInfo.id }} label="Copri" />
+                  <EBtn req={{ kind: 'copertura', target: selInfo.id }} label="Copri il settore" />
                 )}
                 {selInfo.seats > 0 && selInfo.tiers < 3 && (
-                  <EBtn req={{ kind: 'anello', target: selInfo.id }} label="Anello" />
+                  <EBtn req={{ kind: 'anello', target: selInfo.id }} label="Costruisci un anello" />
                 )}
               </div>
-              <p className="mt-1.5 text-[10px] text-zinc-600">
-                costo e durata nel tooltip · ‹ › per cambiare settore
-              </p>
+              <p className="mt-1.5 text-[10px] text-zinc-600">‹ › per cambiare settore</p>
             </div>
           )}
         </div>
-        <div className="mt-1 flex items-center justify-between">
-          <p className="text-xs text-zinc-500">trascina per ruotare · rotella per lo zoom</p>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          {/* Le inquadrature della demo: voli di camera preset. */}
+          <div className="flex gap-1">
+            {(
+              [
+                ['aerea', 'Aerea'],
+                ['tv', 'Regia TV'],
+                ['panchina', 'Panchina'],
+                ['curva', 'Curva'],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setEditorMode(false);
+                  setView((v) => ({ k, n: (v?.n ?? 0) + 1 }));
+                }}
+                className={`rounded-md border px-2 py-1 text-xs font-semibold transition-colors ${
+                  view?.k === k && !editorMode
+                    ? 'bg-zinc-800'
+                    : 'border-zinc-800 hover:bg-zinc-800/60'
+                }`}
+                style={
+                  view?.k === k && !editorMode ? { borderColor: accent, color: accent } : undefined
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="flex gap-1">
             {sv.render && builtIds.length > 0 && (
               <button
@@ -144,6 +209,7 @@ export function StadiumScreen({
                 onClick={() => {
                   const next = !editorMode;
                   setEditorMode(next);
+                  if (next) setView(null);
                   if (next && !selSector) setSelSector(builtIds[0] ?? null);
                 }}
                 className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
@@ -253,6 +319,64 @@ export function StadiumScreen({
           </div>
         );
       })()}
+      {/* Vernice e colori (Fase B.1, dalla demo): anteprima live, si paga alla conferma */}
+      <div className="mb-5 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+        <div className="flex items-center text-sm font-bold">
+          Vernice e colori
+          <Help
+            text={`Ridipingi i seggiolini nei colori che vuoi: l'anteprima sul 3D è gratuita e immediata, la mano di vernice costa ${(repaintQuoteOf(session) / 1000).toFixed(0)}k (14€ a posto, dalla cassa) e si paga solo alla conferma. Niente cantiere: lo stadio cambia faccia subito.`}
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-xs text-zinc-400">
+            seggiolini
+            <input
+              type="color"
+              value={shown.primary}
+              onChange={(e) => setPaint({ primary: e.target.value, secondary: shown.secondary })}
+              className="h-9 w-12 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900 p-0.5"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-xs text-zinc-400">
+            fascia
+            <input
+              type="color"
+              value={shown.secondary}
+              onChange={(e) => setPaint({ primary: shown.primary, secondary: e.target.value })}
+              className="h-9 w-12 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900 p-0.5"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!paint}
+            onClick={() => {
+              setBuildMsg(repaintStadiumAction(session, shown.primary, shown.secondary));
+              setPaint(null);
+              refresh();
+            }}
+            className="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            style={paint ? { borderColor: accent, color: accent } : { borderColor: '#3f3f46' }}
+          >
+            <Ic name="format_paint" /> Ridipingi · {M(repaintQuoteOf(session))}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaint({ primary: id.primary, secondary: id.secondary })}
+            className="rounded-lg border border-zinc-800 px-3 py-1.5 text-xs font-semibold hover:bg-zinc-800/60"
+          >
+            Colori sociali
+          </button>
+          {paint && (
+            <button
+              type="button"
+              onClick={() => setPaint(null)}
+              className="text-xs text-zinc-500 hover:text-zinc-300"
+            >
+              annulla anteprima
+            </button>
+          )}
+        </div>
+      </div>
       <StadiumBuilder
         session={session}
         accent={accent}

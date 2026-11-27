@@ -375,3 +375,32 @@ function applyProject(club: Club, p: StadiumProject): void {
     ];
   }
 }
+
+// ------------------------------------------------------- vernice (Fase B.1)
+
+/** €/posto per ridipingere i seggiolini (demo del modellino, MODULE_STADIUM). */
+export const REPAINT_PER_SEAT = 14;
+
+export function repaintQuote(club: Club): number {
+  return Math.max(10_000, Math.round((stadiumCapacity(club) * REPAINT_PER_SEAT) / 10_000) * 10_000);
+}
+
+/**
+ * Ridipinge lo stadio nei colori scelti (MODULE_STADIUM Fase B.1): ISTANTANEO,
+ * niente cantiere — una mano di vernice, non un progetto. Fido-aware, ledger
+ * 'stadio'. Passare i colori sociali equivale a ripristinarli (si paga lo stesso).
+ */
+export function repaintStadium(
+  world: World,
+  club: Club,
+  primary: string,
+  secondary: string,
+  year: number,
+): { ok: boolean; reason?: string; cost: number } {
+  const cost = repaintQuote(club);
+  if (spendingRoom(world, club, year) < cost) return { ok: false, reason: 'oltre il fido', cost };
+  club.finances.cash -= cost;
+  club.finances.expenses.push({ type: 'stadio', amount: cost, year, note: 'vernice seggiolini' });
+  club.stadium.style = { primary, secondary };
+  return { ok: true, cost };
+}

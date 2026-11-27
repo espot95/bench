@@ -461,6 +461,11 @@ export interface Stadium {
   commercialPrices?: Partial<Record<CommercialId, PriceLevel>>;
   /** Nomi custom dei settori (MODULE_STADIUM §3.3): vincono sui default in UI. */
   sectorNames?: Partial<Record<SectorId, string>>;
+  /**
+   * Vernice dello stadio (MODULE_STADIUM Fase B.1): colori di seggiolini e
+   * arredi se ridipinti; assente = colori sociali del club.
+   */
+  style?: { primary: string; secondary: string };
   project?: StadiumProject;
 }
 

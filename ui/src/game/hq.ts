@@ -19,6 +19,8 @@ import {
   locationFactor,
   priceMultiplier,
   quoteProject,
+  repaintQuote,
+  repaintStadium,
   sectorName,
   startProject,
   ticketFactors,
@@ -296,6 +298,8 @@ export function stadiumView(s: GameSession) {
     capacity: stadiumCapacity(s.club),
     cash: s.club.finances.cash,
     pitch: st.pitch,
+    /** Vernice (Fase B.1): colori custom dei seggiolini, se ridipinti. */
+    style: st.style ?? null,
     project: projectLabel(s),
     /** Cantiere per il render 3D (impalcature/gru sul settore in lavori). */
     site: st.project ? { kind: st.project.kind, target: st.project.target ?? null } : null,
@@ -497,6 +501,17 @@ export function buildStadiumProject(s: GameSession, req: ProjectRequest): string
   const res = startProject(s.world, s.club, req, s.year);
   if (!res.ok) return `Il progetto non parte: ${res.reason}.`;
   return 'Cantiere aperto — i lavori avanzano a ogni giornata giocata.';
+}
+
+/** Vernice e colori (Fase B.1): preventivo e mano di vernice istantanea. */
+export function repaintQuoteOf(s: GameSession): number {
+  return repaintQuote(s.club);
+}
+
+export function repaintStadiumAction(s: GameSession, primary: string, secondary: string): string {
+  const res = repaintStadium(s.world, s.club, primary, secondary, s.year);
+  if (!res.ok) return `Niente vernice: ${res.reason}.`;
+  return `Seggiolini ridipinti per ${(res.cost / 1000).toFixed(0)}k — lo stadio cambia faccia subito.`;
 }
 
 export type { CommercialId, ProjectRequest, SectorId };
