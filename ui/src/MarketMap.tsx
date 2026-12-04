@@ -25,6 +25,7 @@ import {
   closeNegotiation,
   dsAdvice,
   hearAnswer,
+  huntMarket,
   marketClubSquad,
   marketClubs,
   marketLeagues,
@@ -38,7 +39,6 @@ import {
   playerCareer,
   playerHeatView,
   playerSeasonLine,
-  searchPlayers,
   shortlistRows,
   startNegotiation,
   swapCandidates,
@@ -119,12 +119,18 @@ export function MarketMap({
   const [filters, setFilters] = useState<PlayerSearchFilters>(() =>
     initialNationality ? { nationality: initialNationality } : {},
   );
+  /** Il MANDATO lanciato (richiesta utente): si cerca col bottone, non a ogni tasto. */
+  const [hunt, setHunt] = useState<ReturnType<typeof huntMarket> | null>(() =>
+    initialNationality ? huntMarket(session, { nationality: initialNationality }) : null,
+  );
   const [citySel, setCitySel] = useState<string | null>(null);
   const [clubSel, setClubSel] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const mapDiv = useRef<HTMLDivElement>(null);
   const citySelRef = useRef(setCitySel);
+  /** I marker delle città, per accenderli/spegnerli al lancio del mandato. */
+  const cityMarkers = useRef(new Map<string, L.Marker>());
 
   const world = marketWorldView(session);
   const clubs = useMemo(() => marketClubs(session), [session]);
@@ -151,6 +157,19 @@ export function MarketMap({
     return [...map.values()];
   }, [clubs]);
 
+  /** Icona-città in tre stati: base, ACCESA dal mandato (badge+pulsazione), spenta. */
+  const cityIcon = (mine: boolean, state: 'base' | 'hot' | 'dim', count: number) => {
+    const col = mine ? '#facc15' : id.accent;
+    const badge =
+      state === 'hot' ? `<span class="hunt-badge" style="--hb:${id.accent}">${count}</span>` : '';
+    return L.divIcon({
+      html: `<div class="hub-in${state === 'hot' ? ' hub-hot' : ''}${state === 'dim' ? ' hub-dim' : ''}" style="--hb:${col}"><svg width="26" height="26" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="${col}" stroke-width="3"/><circle cx="10" cy="10" r="2.5" fill="${col}"/></svg>${badge}</div>`,
+      className: 'hub-marker',
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    });
+  };
+
   // La mappa d'Europa: si costruisce una volta (le città non si muovono).
   useEffect(() => {
     if (!mapDiv.current) return;
@@ -175,12 +194,7 @@ export function MarketMap({
     for (const city of cities) {
       const mine = city.clubs.some((c) => c.mine);
       const m = L.marker([city.lat, city.lon], {
-        icon: L.divIcon({
-          html: `<svg width="26" height="26" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="${mine ? '#facc15' : id.accent}" stroke-width="3"/><circle cx="10" cy="10" r="2.5" fill="${mine ? '#facc15' : id.accent}"/></svg>`,
-          className: 'hub-marker',
-          iconSize: [26, 26],
-          iconAnchor: [13, 13],
-        }),
+        icon: cityIcon(mine, 'base', 0),
       }).addTo(map);
       m.bindTooltip(`${city.name} · ${city.clubs.length} club${mine ? ' · casa tua' : ''}`, {
         direction: 'right',
@@ -191,6 +205,7 @@ export function MarketMap({
         map.flyTo([city.lat, city.lon], 7, { duration: 0.6 });
         citySelRef.current(city.name);
       });
+      cityMarkers.current.set(city.name, m);
     }
     // Nazioni in costruzione: marker spenti col cartello.
     for (const f of FUTURE_CITIES) {
@@ -212,9 +227,25 @@ export function MarketMap({
     mapRef.current = map;
     return () => {
       mapRef.current = null;
+      cityMarkers.current.clear();
       map.remove();
     };
+    // biome-ignore lint/correctness/useExhaustiveDependencies: cityIcon è stabile (dipende solo da id.accent, già in deps)
   }, [cities, id.hue, id.accent]);
+
+  // Il mandato accende la mappa (richiesta utente): città con match pulsanti e
+  // numerate, le altre si affievoliscono; senza mandato, tutte in stato base.
+  // Dichiarato DOPO la costruzione: al mount i marker esistono già.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cityIcon è stabile (id.accent non cambia in sessione)
+  useEffect(() => {
+    for (const city of cities) {
+      const m = cityMarkers.current.get(city.name);
+      if (!m) continue;
+      const mine = city.clubs.some((c) => c.mine);
+      const count = hunt ? city.clubs.reduce((k, c) => k + (hunt.perClub[c.id] ?? 0), 0) : 0;
+      m.setIcon(cityIcon(mine, !hunt ? 'base' : count > 0 ? 'hot' : 'dim', count));
+    }
+  }, [hunt, cities]);
 
   const flyToClub = (clubId: string) => {
     const c = clubs.find((x) => x.id === clubId);
@@ -234,11 +265,7 @@ export function MarketMap({
 
   const hub = negotiationHub(session);
   const results =
-    tab === 'ricerca'
-      ? searchPlayers(session, filters)
-      : tab === 'taccuino'
-        ? shortlistRows(session)
-        : [];
+    tab === 'ricerca' ? (hunt?.rows ?? []) : tab === 'taccuino' ? shortlistRows(session) : [];
 
   /** I bottoni del tavolo, consapevoli del CALENDARIO: prima la call, poi il tavolo. */
   const TableButtons = ({ playerId }: { playerId: string }) => {
@@ -320,8 +347,17 @@ export function MarketMap({
             {r.pos} · {r.age} anni · {r.nat}
           </span>
         </div>
-        <span className="text-sm font-black" style={{ color: id.accent }} title={r.band}>
+        <span
+          className="text-sm font-black"
+          style={{ color: id.accent }}
+          title={
+            r.uncertain
+              ? `${r.band} — stima da verificare: fai osservare (schede, trattative, scontri diretti)`
+              : r.band
+          }
+        >
           {r.stars}
+          {r.uncertain && <span className="ml-0.5 align-middle text-xs text-zinc-500">?</span>}
         </span>
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
@@ -523,6 +559,24 @@ export function MarketMap({
                   </option>
                 ))}
               </select>
+              <select
+                value={filters.minStars ?? ''}
+                onChange={(e) =>
+                  setFilters({
+                    ...filters,
+                    minStars: e.target.value ? Number(e.target.value) : null,
+                  })
+                }
+                title="livello minimo secondo i TUOI osservatori: è una stima, non un verdetto"
+                className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-1"
+              >
+                <option value="">Livello</option>
+                {[2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {'★'.repeat(n)}+
+                  </option>
+                ))}
+              </select>
               <label className="flex items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-1">
                 <input
                   type="checkbox"
@@ -532,6 +586,44 @@ export function MarketMap({
                 in scadenza
               </label>
             </div>
+            {/* Il MANDATO si lancia, non gocciola a ogni tasto (richiesta utente). */}
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHunt(huntMarket(session, filters))}
+                className="rounded-lg border px-3 py-1 text-xs font-bold transition-colors hover:bg-zinc-800"
+                style={{ borderColor: id.accent, color: id.accent }}
+              >
+                <Ic name="travel_explore" /> Cerca
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilters({});
+                  setHunt(null);
+                }}
+                className="rounded-lg border border-zinc-800 px-3 py-1 text-xs font-semibold hover:bg-zinc-800/60"
+              >
+                Azzera
+              </button>
+              {hunt && (
+                <span className="text-[11px] text-zinc-500">
+                  {hunt.total} nel mirino ·{' '}
+                  {Object.values(hunt.perClub).filter((n) => n > 0).length} club
+                </span>
+              )}
+            </div>
+            {hunt && hunt.total === 0 && (
+              <p className="mt-1.5 text-[11px] text-amber-300/80">
+                Il DS: «Mandato a vuoto, mister — allarga età o budget, o togli un filtro.»
+              </p>
+            )}
+            {hunt && hunt.total > 120 && (
+              <p className="mt-1.5 text-[11px] text-amber-300/80">
+                Il DS: «{hunt.total} nomi non sono un mandato, sono l'elenco del telefono — stringi
+                su ruolo o livello.»
+              </p>
+            )}
           </div>
         )}
 
@@ -705,7 +797,9 @@ export function MarketMap({
               <p className="text-sm text-zinc-500">
                 {tab === 'taccuino'
                   ? 'Il taccuino è vuoto: segna i giocatori con la ☆.'
-                  : 'Nessun giocatore trovato con questi filtri.'}
+                  : hunt
+                    ? 'Nessun giocatore a mandato: allarga i filtri e rilancia.'
+                    : 'Compila il mandato e premi Cerca: sulla mappa si accendono le città dei giocatori giusti. Le stelle sono stime dei tuoi osservatori — il "?" si toglie osservando.'}
               </p>
             ) : (
               results.map(playerLine)

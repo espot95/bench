@@ -16,8 +16,9 @@ import {
 import { NEGOTIATION, dsSuggestions, playerMarketStatus } from '../../../src/market/negotiation';
 import { askingPrice, contractYearsLeft } from '../../../src/market/transfers';
 import { createRng } from '../../../src/rng/rng';
-import { bandOf, starString } from '../band';
+import { bandOf, starString, starsOf } from '../band';
 import { clubIdentity } from '../identity';
+import { stimaOverall } from './scheda';
 import { formFor, refreshTreasury } from './shared';
 
 import type { GameSession } from '../game';
@@ -165,9 +166,11 @@ export interface MarketPlayerRow {
   age: number;
   nat: string;
   overall: number;
-  /** G2: la valutazione VISIBILE (mai il numero). */
+  /** G2: la valutazione VISIBILE (mai il numero) — ed è la STIMA scouting. */
   stars: string;
   band: string;
+  /** Conoscenza bassa: le stelle sono una pista, non un verdetto ("?" in UI). */
+  uncertain: boolean;
   club: string;
   clubId: string;
   league: string;
@@ -192,15 +195,19 @@ function playerRow(s: GameSession, p: Player, seller: Club): MarketPlayerRow {
         100_000,
     ) * 100_000;
   const contract = p.contractId ? s.world.contracts.get(p.contractId) : undefined;
+  // La valutazione nelle righe è la STIMA del tuo scouting (G2 + mandato di
+  // ricerca): mai la verità — osservando, stelle e fascia si assestano.
+  const { est, sigma } = stimaOverall(s, p);
   return {
     id: p.id as string,
     name: p.name,
     pos: p.position,
     age: p.age,
     nat: p.nationality,
-    overall: Math.round(playerOverall(p)),
-    stars: starString(playerOverall(p)),
-    band: bandOf(playerOverall(p), p.age),
+    overall: Math.round(est),
+    stars: starString(est),
+    band: bandOf(est, p.age),
+    uncertain: sigma >= 4,
     club: seller.name,
     clubId: seller.id as string,
     league: lg.name,
@@ -220,6 +227,8 @@ export interface PlayerSearchFilters {
   ageMax?: number | null;
   maxAsk?: number | null;
   expiring?: boolean;
+  /** Livello minimo in STELLE (1-5), sulla stima scouting — mai sul vero. */
+  minStars?: number | null;
 }
 
 /** Ricerca globale con filtri combinabili (§8.1). Mai i propri giocatori. */
@@ -246,7 +255,11 @@ export function searchPlayers(
       if (f.nationality && p.nationality !== f.nationality) continue;
       if (f.ageMax != null && p.age > f.ageMax) continue;
       if (f.expiring && contractYearsLeft(s.world, p, s.year) > 1) continue;
-      candidates.push({ p, seller, ov: Math.round(playerOverall(p)) });
+      // Filtro e ordinamento sulla STIMA scouting: la ricerca dà piste, non
+      // certezze — un mai-visto può rivelarsi un bidone (o un affare).
+      const { est } = stimaOverall(s, p);
+      if (f.minStars != null && starsOf(est) < f.minStars) continue;
+      candidates.push({ p, seller, ov: est });
     }
   }
   candidates.sort((a, b) => b.ov - a.ov || a.p.name.localeCompare(b.p.name));
@@ -258,6 +271,22 @@ export function searchPlayers(
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/**
+ * Il MANDATO di ricerca (richiesta utente): si lancia col bottone "Cerca" e
+ * accende la mappa — righe per il listone (max 40) + conteggi PER CLUB per
+ * illuminare le città che hanno giocatori a mandato, più il totale per il
+ * commento del DS.
+ */
+export function huntMarket(
+  s: GameSession,
+  f: PlayerSearchFilters,
+): { rows: MarketPlayerRow[]; perClub: Record<string, number>; total: number } {
+  const all = searchPlayers(s, f, 10_000);
+  const perClub: Record<string, number> = {};
+  for (const r of all) perClub[r.clubId] = (perClub[r.clubId] ?? 0) + 1;
+  return { rows: all.slice(0, 40), perClub, total: all.length };
 }
 
 /** Le nazionalità presenti nel mondo (per il filtro). */

@@ -139,6 +139,40 @@
   animation: marker-pulse 2s ease-in-out infinite;
 }
 
+/* Il MANDATO di ricerca sul mercato (richiesta utente): le città coi giocatori
+   a mandato pulsano col badge numerato, le altre si affievoliscono. */
+.hub-in {
+  position: relative;
+  display: block;
+  transform-origin: center;
+}
+.leaflet-marker-icon.hub-marker:hover .hub-in > svg {
+  transform: scale(1.35);
+}
+.hub-hot {
+  animation: marker-pulse 1.7s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px var(--hb, #fff));
+}
+.hub-dim {
+  opacity: 0.3;
+}
+.hunt-badge {
+  position: absolute;
+  top: -7px;
+  right: -10px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 9999px;
+  background: var(--hb, #fff);
+  color: #09090b;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0 9px var(--hb, transparent);
+}
+
 /* La scena del menu principale respira: lenta zoomata cinematografica. */
 @keyframes kenburns {
   from {

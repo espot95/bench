@@ -67,6 +67,17 @@ export function conoscenzaOf(s: GameSession, p: Player): Conoscenza {
   return { level: 0, label: 'sconosciuta', pct: 0.12, obs };
 }
 
+/**
+ * La stima dell'overall come la vede il TUO scouting (stessa matematica della
+ * scheda, deterministica: converge osservando). Serve a derivare stelle e fasce
+ * nel mercato — MAI mostrare il numero in UI (regola G2).
+ */
+export function stimaOverall(s: GameSession, p: Player): { est: number; sigma: number } {
+  const c = conoscenzaOf(s, p);
+  const sigma = SIGMA_BY_LEVEL[c.level];
+  return { est: clamp99(playerOverall(p) + noise(`${p.id}|ovr`) * sigma), sigma };
+}
+
 // ---------------------------------------------------------------------------
 // Profilo tecnico: i 6 attributi chiave del ruolo, come GIUDIZI
 // ---------------------------------------------------------------------------

@@ -2336,6 +2336,21 @@ magico). Fase B.2 (per-settore, vertex colors) resta in roadmap.
 Moduli: ui/src/Stadium3D.tsx, ui/src/screens/StadiumScreen.tsx,
 ui/src/game/hq.ts, src/core/types.ts, src/engine/stadium.ts(+test),
 docs/MODULE_STADIUM.md.
+MANDATO DI RICERCA sul mercato (richiesta utente: "cerca → si illuminano i
+club", più gameplay). La ricerca si LANCIA col bottone (huntMarket in
+ui/game/market.ts: righe max 40 + perClub + total), la mappa si accende: città
+con match pulsanti e badge numerato (cityIcon a 3 stati base/hot/dim,
+.hub-hot/.hunt-badge/.hub-dim in index.css, effetto dichiarato DOPO la
+costruzione mappa), le altre si spengono; Azzera resetta. Filtro nuovo
+"Livello ★ minimo". SVOLTA GAMEPLAY (scelta utente: niente overall numerico da
+nessuna parte): filtro/ordinamento/stelle/fascia delle righe usano la STIMA
+scouting — nuovo stimaOverall esportato da ui/game/scheda.ts (stessa
+matematica della scheda: vero + noise det. × SIGMA_BY_LEVEL[conoscenza]) —
+righe con uncertain→"?" accanto alle stelle quando sigma≥4; marketClubSquad
+eredita (rosa altrui = occhi degli osservatori). DS commenta il mandato (0 o
+>120 risultati). initialNationality lancia il mandato già acceso.
+Moduli: ui/src/game/market.ts, ui/src/game/scheda.ts, ui/src/MarketMap.tsx,
+ui/src/index.css, docs/MODULE_MARKET.md §8.1.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci
