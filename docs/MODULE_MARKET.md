@@ -116,7 +116,7 @@ Inghilterra attive** (città reali dei club, da `clubIdentity`); le altre nazion
 marker spenti "In costruzione 🚧". Click città → club di quella città → rosa completa
 (overall derivato, età, scadenza, prezzo stimato, status). **Ricerca globale** con filtri
 combinabili: nome, ruolo, età, nazionalità, campionato, prezzo massimo, scadenza,
-livello minimo in STELLE.
+GRADINO minimo (la scala a 9 della scheda, scelta utente: niente stelle qui).
 
 **Il MANDATO di ricerca (richiesta utente)**: la ricerca non gocciola più a ogni
 tasto — si compila e si LANCIA col bottone "Cerca" (`huntMarket`: righe max 40 +
@@ -124,13 +124,15 @@ conteggi per club + totale). Al lancio la MAPPA SI ACCENDE: le città con
 giocatori a mandato pulsano con un badge numerato (`.hub-hot`/`.hunt-badge`,
 colore accento), le altre si affievoliscono (`.hub-dim`); "Azzera" spegne tutto.
 Il DS commenta il mandato (0 risultati → allarga; >120 → "elenco del telefono").
-**Si cerca sulla STIMA, mai sulla verità**: filtro, ordinamento, stelle e fascia
-delle righe usano `stimaOverall` (ui/game/scheda.ts — stessa matematica della
-scheda: overall vero + rumore deterministico × sigma della conoscenza, che si
-stringe osservando). Conoscenza scarsa → stelle col "?": la ricerca dà piste,
-non verdetti — un mai-visto da ★★★★? può rivelarsi un bidone, e osservare
-(schede, trattative, scontri diretti) affina. Nessun numero di overall in UI
-(regola G2, confermata dall'utente). Vale anche per `marketClubSquad` (la rosa
+**Si cerca sulla STIMA, mai sulla verità**: filtro, ordinamento e GRADINO delle
+righe usano `stimaOverall` (ui/game/scheda.ts — stessa matematica della scheda:
+overall vero + rumore deterministico × sigma della conoscenza, che si stringe
+osservando). Le righe mostrano il gradino (`gradinoOf`, nomi dei campionati
+dell'utente via `marketLadder`/`ladderNames`); conoscenza scarsa → "?": la
+ricerca dà piste, non verdetti — un "Titolare da big?" mai visto può rivelarsi
+un bidone, e osservare (schede, trattative, scontri diretti) affina. Nessun
+numero di overall in UI (regola G2) e niente stelle nel mercato (scelta utente:
+stesso linguaggio della scheda). Vale anche per `marketClubSquad` (la rosa
 altrui si vede con gli occhi degli osservatori). Arrivando dall'Ufficio
 Commerciale il mandato parte già lanciato sulla nazione.
 

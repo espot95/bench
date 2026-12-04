@@ -16,9 +16,9 @@ import {
 import { NEGOTIATION, dsSuggestions, playerMarketStatus } from '../../../src/market/negotiation';
 import { askingPrice, contractYearsLeft } from '../../../src/market/transfers';
 import { createRng } from '../../../src/rng/rng';
-import { bandOf, starString, starsOf } from '../band';
+import { bandOf, gradinoOf, ladderOf, starString } from '../band';
 import { clubIdentity } from '../identity';
-import { stimaOverall } from './scheda';
+import { ladderNames, stimaOverall } from './scheda';
 import { formFor, refreshTreasury } from './shared';
 
 import type { GameSession } from '../game';
@@ -169,7 +169,9 @@ export interface MarketPlayerRow {
   /** G2: la valutazione VISIBILE (mai il numero) — ed è la STIMA scouting. */
   stars: string;
   band: string;
-  /** Conoscenza bassa: le stelle sono una pista, non un verdetto ("?" in UI). */
+  /** Il GRADINO della scheda (scelta utente: niente stelle nel mercato). */
+  gradino: string;
+  /** Conoscenza bassa: il gradino è una pista, non un verdetto ("?" in UI). */
   uncertain: boolean;
   club: string;
   clubId: string;
@@ -207,6 +209,7 @@ function playerRow(s: GameSession, p: Player, seller: Club): MarketPlayerRow {
     overall: Math.round(est),
     stars: starString(est),
     band: bandOf(est, p.age),
+    gradino: gradinoOf(est, ladderNames(s)).label,
     uncertain: sigma >= 4,
     club: seller.name,
     clubId: seller.id as string,
@@ -227,8 +230,15 @@ export interface PlayerSearchFilters {
   ageMax?: number | null;
   maxAsk?: number | null;
   expiring?: boolean;
-  /** Livello minimo in STELLE (1-5), sulla stima scouting — mai sul vero. */
-  minStars?: number | null;
+  /** GRADINO minimo (idx della scala della scheda), sulla stima scouting. */
+  minGradino?: number | null;
+}
+
+/** La scala dei gradini coi nomi dei campionati dell'utente (per il filtro). */
+export function marketLadder(s: GameSession): { idx: number; label: string }[] {
+  return ladderOf(ladderNames(s))
+    .slice(0, 8)
+    .map((g) => ({ idx: g.idx, label: g.label }));
 }
 
 /** Ricerca globale con filtri combinabili (§8.1). Mai i propri giocatori. */
@@ -238,6 +248,7 @@ export function searchPlayers(
   limit = 40,
 ): MarketPlayerRow[] {
   const name = (f.name ?? '').trim().toLowerCase();
+  const names = ladderNames(s);
   // REVISIONE (perf): prima si costruiva la riga COMPLETA (prezzo, stato di
   // mercato, forma) per OGNI giocatore del mondo che passava i filtri, a ogni
   // tasto digitato — ora i candidati si filtrano e ordinano "leggeri" e le
@@ -258,7 +269,7 @@ export function searchPlayers(
       // Filtro e ordinamento sulla STIMA scouting: la ricerca dà piste, non
       // certezze — un mai-visto può rivelarsi un bidone (o un affare).
       const { est } = stimaOverall(s, p);
-      if (f.minStars != null && starsOf(est) < f.minStars) continue;
+      if (f.minGradino != null && gradinoOf(est, names).idx > f.minGradino) continue;
       candidates.push({ p, seller, ov: est });
     }
   }

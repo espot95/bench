@@ -2350,7 +2350,10 @@ righe con uncertain→"?" accanto alle stelle quando sigma≥4; marketClubSquad
 eredita (rosa altrui = occhi degli osservatori). DS commenta il mandato (0 o
 >120 risultati). initialNationality lancia il mandato già acceso.
 Moduli: ui/src/game/market.ts, ui/src/game/scheda.ts, ui/src/MarketMap.tsx,
-ui/src/index.css, docs/MODULE_MARKET.md §8.1.
+ui/src/index.css, docs/MODULE_MARKET.md §8.1. CORREZIONE su feedback: via le
+stelle dal mercato — righe e filtro usano i GRADINI della scheda (gradinoOf +
+ladderNames esportato, select "almeno: Titolare da big…" via marketLadder,
+campo MarketPlayerRow.gradino, minStars→minGradino).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

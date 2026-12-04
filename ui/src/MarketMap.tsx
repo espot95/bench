@@ -28,6 +28,7 @@ import {
   huntMarket,
   marketClubSquad,
   marketClubs,
+  marketLadder,
   marketLeagues,
   marketNationalities,
   marketWorldView,
@@ -171,6 +172,7 @@ export function MarketMap({
   };
 
   // La mappa d'Europa: si costruisce una volta (le città non si muovono).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cityIcon è stabile (dipende solo da id.accent, in deps)
   useEffect(() => {
     if (!mapDiv.current) return;
     const map = L.map(mapDiv.current, {
@@ -230,7 +232,6 @@ export function MarketMap({
       cityMarkers.current.clear();
       map.remove();
     };
-    // biome-ignore lint/correctness/useExhaustiveDependencies: cityIcon è stabile (dipende solo da id.accent, già in deps)
   }, [cities, id.hue, id.accent]);
 
   // Il mandato accende la mappa (richiesta utente): città con match pulsanti e
@@ -348,7 +349,7 @@ export function MarketMap({
           </span>
         </div>
         <span
-          className="text-sm font-black"
+          className="shrink-0 text-xs font-bold"
           style={{ color: id.accent }}
           title={
             r.uncertain
@@ -356,8 +357,8 @@ export function MarketMap({
               : r.band
           }
         >
-          {r.stars}
-          {r.uncertain && <span className="ml-0.5 align-middle text-xs text-zinc-500">?</span>}
+          {r.gradino}
+          {r.uncertain && <span className="ml-0.5 text-zinc-500">?</span>}
         </span>
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
@@ -560,20 +561,20 @@ export function MarketMap({
                 ))}
               </select>
               <select
-                value={filters.minStars ?? ''}
+                value={filters.minGradino ?? ''}
                 onChange={(e) =>
                   setFilters({
                     ...filters,
-                    minStars: e.target.value ? Number(e.target.value) : null,
+                    minGradino: e.target.value === '' ? null : Number(e.target.value),
                   })
                 }
-                title="livello minimo secondo i TUOI osservatori: è una stima, non un verdetto"
-                className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-1"
+                title="gradino minimo secondo i TUOI osservatori (la scala della scheda): è una stima, non un verdetto"
+                className="col-span-2 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-1"
               >
-                <option value="">Livello</option>
-                {[2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {'★'.repeat(n)}+
+                <option value="">Gradino minimo</option>
+                {marketLadder(session).map((g) => (
+                  <option key={g.idx} value={g.idx}>
+                    almeno: {g.label}
                   </option>
                 ))}
               </select>

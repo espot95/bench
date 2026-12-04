@@ -558,7 +558,7 @@ export function shirtOf(s: GameSession, p: Player, owner: Club | null): number |
 
 const POS_LABEL: Record<Position, string> = { GK: 'POR', DF: 'DIF', MF: 'CEN', FW: 'ATT' };
 
-function ladderNames(s: GameSession): LadderNames {
+export function ladderNames(s: GameSession): LadderNames {
   const userLeague = leagueOfClub(s.world, s.club.id);
   const nat = userLeague.nationId;
   const leagues = [...s.world.leagues.values()].filter(
