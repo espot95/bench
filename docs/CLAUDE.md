@@ -2354,6 +2354,29 @@ ui/src/index.css, docs/MODULE_MARKET.md §8.1. CORREZIONE su feedback: via le
 stelle dal mercato — righe e filtro usano i GRADINI della scheda (gradinoOf +
 ladderNames esportato, select "almeno: Titolare da big…" via marketLadder,
 campo MarketPlayerRow.gradino, minStars→minGradino).
+TRATTATIVE v4 — GALATEO, SPINTA, CONTROMOSSE (ok utente; MODULE_MARKET
+§8.1-bis). Tutto ADDITIVO e draw-neutral (hash01/speakHash, zero draw RNG
+nuovi): 'annunciato' (default) = numeri bit-identici a prima (test dedicato).
+(1) GALATEO: apertura 'freddo' senza appuntamento — floor/mood/pazienza
+per-voce (squalo immune), vecchio stampo può NON rispondere (FREDDO_NO_P 0.6,
+mai di persona/deadline); UI: bottoni Chiama ora/Appuntamento/Vola con dritte
+del DS (presidentStyle). (2) SPINTA: playerAcceptsMove valutato ALL'APERTURA —
+spingeSi floor×0.97, spingeNo ×1.04, battute agente per-voce; agentLogFrom
+fissato dal motore (la chat-ingaggio non si anticipa). (3) CONTROMOSSE: dal 2°
+giro a gap≥12% (COUNTER_P 0.6) il presidente CHIEDE un tuo giocatore (0.9×base,
+respondCounterAsk, floor×0.98 se accetti) o OFFRE un esubero in vetrina
+(0.8×base, respondBundle, floor×0.96+ask×0.98; bundle nel deal con guardie
+rosa/fido in executeDeal, secondo transfer). UI tavolo: pazienza a pallini
+LED, banner ULTIMA PAROLA, bivi accetta/rifiuta, badge a freddo/spinta.
+Copione: PRES.aFreddo/chiedeContropartita/contropartitaOk/bundleOffre,
+PRES_PLAIN.freddoNo/contropartitaRifiutata/bundleNo/bundleOk,
+AGENT.spingeSi/spingeNo. 6 test nuovi (negotiation.test.ts 19/19).
+FASE 2 IN RODMAP: prestiti come leva bidirezionale (secco/diritto di
+riscatto, "fammi crescere il tuo giovane") — docs-first, riapre il capitolo
+prestiti del backlog su scelta utente.
+Moduli: src/market/negotiation.ts, src/market/dialogue.ts,
+src/market/negotiation.test.ts, ui/src/game/negotiation.ts,
+ui/src/MarketMap.tsx, docs/MODULE_MARKET.md.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

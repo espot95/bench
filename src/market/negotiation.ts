@@ -67,6 +67,22 @@ export const NEGOTIATION = {
   MAX_INSTALLMENTS: 3,
   /** Giri sull'ingaggio (agente v2 anche qui). */
   WAGE_PATIENCE: 3,
+  // ---- v4: GALATEO, SPINTA e CONTROMOSSE (richiesta utente) ----
+  /** A freddo (senza annunciarsi) il floor si irrigidisce, per-voce. */
+  GALATEO_FLOOR: { vulcanico: 0.03, vecchioStampo: 0.05, squalo: 0, diplomatico: 0.02 } as const,
+  /** …e il mood d'apertura cala, per-voce. */
+  GALATEO_MOOD: { vulcanico: -0.1, vecchioStampo: -0.12, squalo: 0, diplomatico: -0.05 } as const,
+  /** Il vecchio stampo a freddo può proprio non rispondere. */
+  FREDDO_NO_P: 0.6,
+  /** La spinta del giocatore: il floor cede se vuole venire, si irrigidisce se no. */
+  PUSH_EASE: 0.97,
+  PUSH_BLOCK: 1.04,
+  /** Contromosse del presidente: probabilità che le tenti (a gap largo, dal 2° giro). */
+  COUNTER_P: 0.6,
+  /** Valutazione del giocatore che TI CHIEDE (più generosa dello swap offerto da te). */
+  COUNTER_ASK_VALUE: 0.9,
+  /** Prezzo dell'esubero che ti OFFRE nel pacchetto (sconto da svuota-spogliatoio). */
+  BUNDLE_VALUE: 0.8,
 } as const;
 
 /** Hash deterministico in [0,1): le decisioni dell'agente non toccano il flusso RNG. */
@@ -177,6 +193,24 @@ export interface NegotiationState {
   installments?: number;
   /** Ultimatum unico anche sull'ingaggio. */
   wageUltimatum?: boolean;
+  // ---- v4: galateo, spinta e contromosse ----
+  /** Come ti sei presentato: a freddo o annunciato (default: annunciato). */
+  etiquette?: 'freddo' | 'annunciato';
+  /** Il giocatore spinge per venire ('si') o frena ('no'). */
+  push?: 'si' | 'no';
+  /** Il presidente CHIEDE un tuo giocatore nel pacchetto (bivio aperto). */
+  wantsPlayerId?: PlayerId;
+  wantsPlayerName?: string;
+  wantsValue?: number;
+  wantsRefused?: boolean;
+  /** Il presidente OFFRE un suo esubero nel pacchetto (bivio aperto). */
+  bundlePlayerId?: PlayerId;
+  bundlePlayerName?: string;
+  bundleFee?: number;
+  bundleAccepted?: boolean;
+  bundleRefused?: boolean;
+  /** Indice del log da cui parte la chat del procuratore (stage ingaggio). */
+  agentLogFrom?: number;
   log: NegotiationEvent[];
 }
 
@@ -195,7 +229,13 @@ export function openNegotiation(
   seller: Club,
   player: Player,
   year: number,
-  opts: { inPerson: boolean; deadline: boolean; formFactor?: number },
+  opts: {
+    inPerson: boolean;
+    deadline: boolean;
+    formFactor?: number;
+    /** GALATEO (v4): 'freddo' = senza appuntamento; default 'annunciato' (invariato). */
+    etiquette?: 'freddo' | 'annunciato';
+  },
   rng: Rng,
 ): { ok: true; state: NegotiationState } | { ok: false; reason: string } {
   if (seller.id === buyer.id) return { ok: false, reason: 'È già un tuo giocatore.' };
@@ -208,6 +248,26 @@ export function openNegotiation(
   const ambition = pres?.personality.ambition ?? 0.5;
   // Rapporti storici (§9.1): con chi conosci, il tavolo parte più morbido.
   const rel = relationBetween(world, buyer.id, seller.id);
+  const voice = presVoiceOf(pres, seller.id as string);
+  const etiquette = opts.etiquette ?? 'annunciato';
+
+  // GALATEO (v4): a freddo, senza viaggio né appuntamento, il vecchio stampo
+  // può proprio non risponderti. Presentarsi in sede è il gesto che apre tutto.
+  if (
+    etiquette === 'freddo' &&
+    !opts.inPerson &&
+    voice === 'vecchioStampo' &&
+    !opts.deadline &&
+    hash01(`${player.id}|freddo|${year}`) < NEGOTIATION.FREDDO_NO_P
+  ) {
+    return {
+      ok: false,
+      reason: speakHash(`${player.id}|freddono|${year}`, PRES_PLAIN.freddoNo, {
+        club: seller.name,
+        p: player.name,
+      }),
+    };
+  }
 
   if (status === 'incedibile' && !opts.deadline && composure > 0.6 && rel < 1 && rng.chance(0.5)) {
     return {
@@ -235,16 +295,20 @@ export function openNegotiation(
         (opts.deadline ? NEGOTIATION.DEADLINE_SOFT : 0) -
         (opts.inPerson ? NEGOTIATION.IN_PERSON_DISCOUNT : 0) -
         RELATIONS.FLOOR_EASE * rel +
-        0.1 * composure,
+        0.1 * composure +
+        // GALATEO (v4): a freddo il floor si irrigidisce, per-voce (lo squalo se ne frega).
+        (etiquette === 'freddo' ? NEGOTIATION.GALATEO_FLOOR[voice] : 0),
     ),
   );
-  const mood =
+  const mood = Math.max(
+    0.05,
     (status === 'incedibile' ? 0.35 : status === 'vetrina' ? 0.7 : 0.55) +
-    (opts.inPerson ? 0.05 : 0) +
-    RELATIONS.MOOD_BOOST * rel;
+      (opts.inPerson ? 0.05 : 0) +
+      RELATIONS.MOOD_BOOST * rel +
+      (etiquette === 'freddo' ? NEGOTIATION.GALATEO_MOOD[voice] : 0),
+  );
 
   // IL COPIONE (§8-quater): l'apertura parla con la VOCE del presidente.
-  const voice = presVoiceOf(pres, seller.id as string);
   const opening: Record<MarketStatus, readonly string[]> = {
     incedibile: PRES.aperturaIncedibile[voice],
     cedibile: PRES.aperturaCedibile[voice],
@@ -259,19 +323,25 @@ export function openNegotiation(
     status,
     inPerson: opts.inPerson,
     deadline: opts.deadline,
+    etiquette,
     round: 0,
     wageRound: 0,
     ask,
     floor: Math.round((ask * floorFactor) / 100_000) * 100_000,
     mood,
-    // v2: l'agente ha una valutazione STABILE e una pazienza sua (3..6 giri).
+    // v2: l'agente ha una valutazione STABILE e una pazienza sua (3..6 giri);
+    // a freddo (v4) ne concede uno in meno — tranne lo squalo, che bada al sodo.
     valuation: ask,
     patience: Math.max(
       3,
       Math.min(
         6,
         Math.round(
-          3 + 2.5 * composure + (status === 'incedibile' ? 1 : 0) - (opts.deadline ? 1 : 0),
+          3 +
+            2.5 * composure +
+            (status === 'incedibile' ? 1 : 0) -
+            (opts.deadline ? 1 : 0) -
+            (etiquette === 'freddo' && voice !== 'squalo' ? 1 : 0),
         ),
       ),
     ),
@@ -279,15 +349,49 @@ export function openNegotiation(
       {
         who: 'sistema',
         text: opts.inPerson
-          ? `Sei volato nella sede del ${seller.name}: il tavolo è apparecchiato.`
-          : `Trattativa a distanza col ${seller.name}.`,
+          ? etiquette === 'freddo'
+            ? `Ti presenti nella sede del ${seller.name} senza preavviso: il gesto conta.`
+            : `Sei volato nella sede del ${seller.name}: il tavolo è apparecchiato.`
+          : etiquette === 'freddo'
+            ? `Chiamata a freddo al ${seller.name}: nessun appuntamento, si va diretti.`
+            : `Trattativa a distanza col ${seller.name}.`,
       },
+      ...(etiquette === 'freddo' && !opts.inPerson
+        ? [
+            {
+              who: 'venditore' as const,
+              text: speakHash(`${player.id}|afreddo|${year}`, PRES.aFreddo[voice], {
+                p: player.name,
+              }),
+            },
+          ]
+        : []),
       {
         who: 'venditore',
         text: speak(rng, opening[status], { p: player.name, m: M(ask) }),
       },
     ],
   };
+  // LA SPINTA del giocatore (v4, richiesta utente): si sa SUBITO da che parte sta —
+  // vuole venire e il floor cede, resta volentieri lì e il tavolo si irrigidisce.
+  const aVoice = agentVoiceOf(player.agencyId);
+  const wants = playerAcceptsMove(world, player, seller, buyer, year);
+  if (!wants) {
+    state.push = 'no';
+    state.floor = R100(state.floor * NEGOTIATION.PUSH_BLOCK);
+    state.log.push({
+      who: 'agente',
+      text: speakHash(`${player.id}|push|${year}`, AGENT.spingeNo[aVoice], { p: player.name }),
+    });
+  } else if (player.personality.ambition >= 0.55 && buyer.reputation + 3 >= seller.reputation) {
+    state.push = 'si';
+    state.floor = R100(state.floor * NEGOTIATION.PUSH_EASE);
+    state.mood = Math.min(1, state.mood + 0.05);
+    state.log.push({
+      who: 'agente',
+      text: speakHash(`${player.id}|push|${year}`, AGENT.spingeSi[aVoice], { p: player.name }),
+    });
+  }
   // La stima del TUO DS (v2): conosce il mercato, non il floor esatto (rumore ±8%).
   const noise = 0.92 + 0.16 * hash01(`${player.id}|ds|${year}`);
   state.dsLo = R100(state.floor * noise);
@@ -348,6 +452,9 @@ function feeAgreed(
     who: 'venditore',
     text: speak(rng, PRES.accordo[accordoVoice], { m: M(fee), p: state.playerName }),
   });
+  // Da qui parla il PROCURATORE: la seconda chat della UI parte da questo indice
+  // (v4: le battute-spinta dell'agente a inizio tavolo non la anticipano più).
+  state.agentLogFrom = state.log.length;
   if (!playerAcceptsMove(world, player, seller, buyer, year)) {
     state.stage = 'failed';
     state.log.push({
@@ -581,6 +688,187 @@ export function offerFee(
     text: speak(rng, warm ? PRES.concessioneCalda[voice] : PRES.concessioneFredda[voice], {
       m: M(newAsk),
       v: M(valuation),
+    }),
+  });
+  // LE CONTROMOSSE (v4, richiesta utente): concede E prova a muovere le sue pedine.
+  maybeCounterMove(world, state, buyer, seller, player, total, year);
+  return state;
+}
+
+/**
+ * Il presidente usa i TUOI strumenti (v4): a gap largo può CHIEDERTI un giocatore
+ * preciso nel pacchetto, o OFFRIRTI un suo esubero. Puramente additivo: i numeri
+ * del tavolo non si muovono finché non rispondi (respondCounterAsk/respondBundle).
+ * Deterministico via hash: zero draw RNG.
+ */
+function maybeCounterMove(
+  world: World,
+  state: NegotiationState,
+  buyer: Club,
+  seller: Club,
+  player: Player,
+  total: number,
+  year: number,
+): void {
+  if (state.stage !== 'fee') return;
+  if (state.wantsPlayerId !== undefined || state.bundlePlayerId !== undefined) return;
+  if (state.wantsRefused === true || state.bundleRefused === true) return;
+  if (state.swapPlayerId !== undefined) return; // una contropartita c'è già
+  if (state.round < 2) return;
+  const gap = (state.ask - total) / Math.max(1, state.ask);
+  if (gap < 0.12) return;
+  const key = `${state.playerId}|cm|${year}`;
+  if (hash01(key) > NEGOTIATION.COUNTER_P) return;
+  const voice = presVoiceOf(presidentOf(world, seller.id), seller.id as string);
+
+  // (a) Ti CHIEDE un giocatore: il suo bisogno di reparto, coperto dalla tua rosa.
+  const needs = squadNeeds(world, seller);
+  const wantables = buyer.playerIds
+    .map((id) => world.players.get(id))
+    .filter((q): q is Player => q !== undefined)
+    .filter(
+      (q) =>
+        q.age <= 29 &&
+        playerOverall(q) < playerOverall(player) &&
+        needs.some((n) => n.position === q.position),
+    )
+    .sort((a, b) => playerOverall(b) - playerOverall(a));
+  const want = wantables[Math.floor(hash01(`${key}|pick`) * Math.min(3, wantables.length))];
+  if (want && seller.playerIds.length < NEGOTIATION.SQUAD_CAP && hash01(`${key}|mode`) < 0.6) {
+    const value = R100(
+      baseMarketValue(
+        playerOverall(want),
+        want.age,
+        want.potential,
+        contractYearsLeft(world, want, year),
+      ) * NEGOTIATION.COUNTER_ASK_VALUE,
+    );
+    state.wantsPlayerId = want.id;
+    state.wantsPlayerName = want.name;
+    state.wantsValue = value;
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${key}|ask`, PRES.chiedeContropartita[voice], {
+        sw: want.name,
+        m: M(value),
+        p: state.playerName,
+      }),
+    });
+    return;
+  }
+
+  // (b) Ti OFFRE un suo esubero nel pacchetto (sconto da svuota-spogliatoio).
+  const surplus = seller.playerIds
+    .map((id) => world.players.get(id))
+    .filter((q): q is Player => q !== undefined)
+    .filter((q) => q.id !== player.id && playerMarketStatus(world, seller, q, year) === 'vetrina')
+    .sort((a, b) => playerOverall(b) - playerOverall(a));
+  const extra = surplus[Math.floor(hash01(`${key}|pick2`) * Math.min(3, surplus.length))];
+  if (extra && buyer.playerIds.length + 1 < NEGOTIATION.SQUAD_CAP) {
+    const fee = R100(
+      baseMarketValue(
+        playerOverall(extra),
+        extra.age,
+        extra.potential,
+        contractYearsLeft(world, extra, year),
+      ) * NEGOTIATION.BUNDLE_VALUE,
+    );
+    state.bundlePlayerId = extra.id;
+    state.bundlePlayerName = extra.name;
+    state.bundleFee = Math.max(100_000, fee);
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${key}|bundle`, PRES.bundleOffre[voice], {
+        sw: extra.name,
+        m: M(state.bundleFee),
+        p: state.playerName,
+      }),
+    });
+  }
+}
+
+/** La tua risposta alla RICHIESTA di contropartita (v4): accetti o la respingi. */
+export function respondCounterAsk(
+  world: World,
+  state: NegotiationState,
+  buyer: Club,
+  accept: boolean,
+  year: number,
+  formFactor = 1,
+): NegotiationState {
+  if (state.stage !== 'fee' || state.wantsPlayerId === undefined) return state;
+  const seller = world.clubs.get(state.sellerClubId);
+  const mine = world.players.get(state.wantsPlayerId);
+  const name = state.wantsPlayerName ?? '';
+  if (!accept || !seller || !mine || !buyer.playerIds.includes(state.wantsPlayerId)) {
+    state.log.push({ who: 'tu', text: `${name} non si tocca: resta fuori dal tavolo.` });
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${state.playerId}|cmno`, PRES_PLAIN.contropartitaRifiutata, { sw: name }),
+    });
+    state.mood = Math.max(0, state.mood - 0.06);
+    state.wantsRefused = true;
+    state.wantsPlayerId = undefined;
+    state.wantsPlayerName = undefined;
+    state.wantsValue = undefined;
+    return state;
+  }
+  // Accettare la SUA richiesta vale più di uno swap offerto da te: valutazione
+  // piena pattuita e il floor cede un filo (l'affare ora gli piace di più).
+  state.swapPlayerId = state.wantsPlayerId;
+  state.swapPlayerName = name;
+  state.swapValue = R100((state.wantsValue ?? 0) * formFactor);
+  state.floor = R100(state.floor * 0.98);
+  const voice = presVoiceOf(presidentOf(world, seller.id), seller.id as string);
+  state.log.push({ who: 'tu', text: `Va bene: ${name} entra nel pacchetto.` });
+  state.log.push({
+    who: 'venditore',
+    text: speakHash(`${state.playerId}|cmok`, PRES.contropartitaOk[voice], {
+      sw: name,
+      m: M(state.swapValue),
+    }),
+  });
+  state.wantsPlayerId = undefined;
+  state.wantsPlayerName = undefined;
+  state.wantsValue = undefined;
+  return state;
+}
+
+/** La tua risposta all'ESUBERO offerto nel pacchetto (v4): lo prendi o lo lasci. */
+export function respondBundle(
+  world: World,
+  state: NegotiationState,
+  accept: boolean,
+): NegotiationState {
+  if (state.stage !== 'fee' || state.bundlePlayerId === undefined || state.bundleAccepted === true)
+    return state;
+  const name = state.bundlePlayerName ?? '';
+  if (!accept) {
+    state.log.push({ who: 'tu', text: `${name} non ti serve: lo lasci dov'è.` });
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${state.playerId}|bno`, PRES_PLAIN.bundleNo, {
+        sw: name,
+        p: state.playerName,
+      }),
+    });
+    state.bundleRefused = true;
+    state.bundlePlayerId = undefined;
+    state.bundlePlayerName = undefined;
+    state.bundleFee = undefined;
+    return state;
+  }
+  state.bundleAccepted = true;
+  state.floor = R100(state.floor * 0.96);
+  state.ask = Math.max(state.floor, R100(state.ask * 0.98));
+  state.log.push({ who: 'tu', text: `Affare nell'affare: prendi anche ${name}.` });
+  state.log.push({
+    who: 'venditore',
+    text: speakHash(`${state.playerId}|bok`, PRES_PLAIN.bundleOk, {
+      sw: name,
+      m: M(state.bundleFee ?? 0),
+      p: state.playerName,
+      ask: M(state.ask),
     }),
   });
   return state;
@@ -978,6 +1266,10 @@ export interface AgreedDeal {
   buybackFee?: number;
   loanBack?: boolean;
   installments?: number;
+  /** v4: l'esubero del venditore accettato nel pacchetto (secondo arrivo). */
+  bundlePlayerId?: PlayerId;
+  bundlePlayerName?: string;
+  bundleFee?: number;
   /** Prestito-ritorno: il guscio esegue l'affare solo da quest'anno in poi. */
   arrivalYear?: number;
 }
@@ -1000,6 +1292,9 @@ export function dealFromState(state: NegotiationState): AgreedDeal | null {
     buybackFee: state.buybackFee,
     loanBack: state.loanBack,
     installments: state.installments,
+    bundlePlayerId: state.bundleAccepted === true ? state.bundlePlayerId : undefined,
+    bundlePlayerName: state.bundleAccepted === true ? state.bundlePlayerName : undefined,
+    bundleFee: state.bundleAccepted === true ? state.bundleFee : undefined,
   };
 }
 
@@ -1027,6 +1322,16 @@ export function executeDeal(
     return { ok: false, reason: 'il venditore ha la rosa piena per la contropartita' };
   // NB: la contropartita PUÒ valere più della richiesta — il conguaglio a favore
   // del compratore è voluto (due trasferimenti veri, ledger coerenti sui due lati).
+  // v4: il secondo arrivo del pacchetto (l'esubero accettato) — guardie dedicate.
+  const bundle =
+    deal.bundlePlayerId !== undefined ? world.players.get(deal.bundlePlayerId) : undefined;
+  if (deal.bundlePlayerId !== undefined) {
+    if (!bundle || !seller.playerIds.includes(deal.bundlePlayerId))
+      return { ok: false, reason: 'il giocatore del pacchetto non è più lì' };
+    if (buyer.playerIds.length + 1 >= NEGOTIATION.SQUAD_CAP)
+      return { ok: false, reason: 'rosa piena per il doppio arrivo' };
+  }
+  const bundleFee = bundle ? (deal.bundleFee ?? 0) : 0;
   const swapValue = swap ? (deal.swapValue ?? 0) : 0;
   const cashDue = Math.max(0, deal.fee - swapValue);
   const rate = Math.max(1, Math.min(NEGOTIATION.MAX_INSTALLMENTS, deal.installments ?? 1));
@@ -1035,9 +1340,9 @@ export function executeDeal(
   const perYear = Math.floor(cashDue / rate / 100_000) * 100_000;
   const firstShare = cashDue - perYear * (rate - 1);
   // Fido bancario (MODULE_FINANCES §5.4): serve coprire la PRIMA rata, non tutto.
-  if (spendingRoom(world, buyer, year) + swapValue < firstShare + deal.commission)
+  if (spendingRoom(world, buyer, year) + swapValue < firstShare + deal.commission + bundleFee)
     return { ok: false, reason: 'oltre il fido: la banca dice no' };
-  if (buyer.finances.transferBudget + swapValue < firstShare)
+  if (buyer.finances.transferBudget + swapValue < firstShare + bundleFee)
     return { ok: false, reason: 'disponibilità insufficiente' };
   // 1) La contropartita passa al venditore al valore pattuito (ledger e plusvalenze veri).
   if (swap) {
@@ -1066,6 +1371,21 @@ export function executeDeal(
     deal.commission,
     year,
   );
+  // 2-bis) v4: l'esubero del pacchetto arriva con il colpo principale.
+  if (bundle) {
+    const bWage = Math.round(expectedWage(playerOverall(bundle), bundle.age) / 500) * 500;
+    executeTransfer(
+      world,
+      seller,
+      buyer,
+      bundle,
+      bundleFee,
+      bWage,
+      offeredYears(bundle.age),
+      0,
+      year,
+    );
+  }
   // 3) Recompra: la clausola vive sul contratto nuovo (il venditore può riprenderselo).
   if (deal.buybackFee !== undefined) {
     contract.buyback = {

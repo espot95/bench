@@ -394,6 +394,82 @@ export const PRES = {
       `"Affare fatto a {m}. Il resto è tra voi e il suo entourage."`,
     ],
   },
+  // GALATEO (richiesta utente): la chiamata A FREDDO, senza annunciarsi.
+  aFreddo: {
+    vulcanico: [
+      `"Chi vi ha dato questo numero? Avete trenta secondi prima che riattacchi."`,
+      `"Si chiama così, adesso? Senza nemmeno un appuntamento? Parlate, e che sia buono."`,
+      `"Io a quest'ora guardo gli allenamenti. Sbrigatevi."`,
+    ],
+    vecchioStampo: [
+      `"Di solito chi vuole qualcosa da me si annuncia. Farò un'eccezione, ma non è un bel biglietto da visita."`,
+      `"Mio padre riceveva solo su appuntamento. Io sono più moderno, ma non troppo: ascolto, e basta."`,
+    ],
+    squalo: [
+      `"Niente convenevoli? Perfetto, li detesto. Il prezzo è l'unica lingua che parlo."`,
+      `"Dritti al punto, senza calendario: mi piacete già. Sentiamo la cifra."`,
+      `"Una chiamata a freddo vale quanto una calda, se dentro ci sono abbastanza zeri."`,
+    ],
+    diplomatico: [
+      `"Oh. Non vi aspettavo — di solito queste cose si fissano. Ma prego, ditemi pure."`,
+      `"Un po' irrituale, come approccio. Sorvoliamo: vi ascolto."`,
+    ],
+  },
+  // LE CONTROMOSSE (richiesta utente): il presidente usa i TUOI strumenti.
+  chiedeContropartita: {
+    vulcanico: [
+      `"I soldi non mi bastano, e lo sapete. Ma il vostro {sw}... quello sì. Mettetelo nel pacchetto a {m} e si ragiona."`,
+      `"Volete {p}? Allora io voglio {sw}. Dentro l'affare a {m}, o continuate a parlare col vento."`,
+    ],
+    vecchioStampo: [
+      `"Il mister mi tormenta da mesi: gli serve uno come il vostro {sw}. Mettetelo dentro — ve lo riconosco {m} — e la strada si spiana."`,
+      `"Facciamo alla vecchia maniera: un po' di contanti e un giocatore vero. {sw}, a {m} dentro il pacchetto."`,
+    ],
+    squalo: [
+      `"Vi faccio io una proposta: il vostro {sw} dentro l'affare, valutato {m}. Le operazioni migliori sono quelle dove tutti perdono qualcosa."`,
+      `"Ho studiato la vostra rosa: {sw} è sottovalutato da voi e servirebbe a me. {m} dentro il pacchetto, e il tavolo cambia faccia."`,
+    ],
+    diplomatico: [
+      `"Posso permettermi una proposta? Il vostro {sw} ci completerebbe: dentro l'affare a {m}, e troviamo l'accordo prima."`,
+      `"C'è un modo per avvicinarci: {sw}. Ve lo valuto {m} nel pacchetto, se la cosa non vi dispiace."`,
+    ],
+  },
+  contropartitaOk: {
+    vulcanico: [
+      `"ORA sì che si parla! {sw} da noi e il resto in contanti. Vedete che quando volete sapete trattare?"`,
+      `"{sw} in squadra mia. Bene. Benissimo. Il tavolo ora mi piace molto di più."`,
+    ],
+    vecchioStampo: [
+      `"Avete capito lo spirito: {sw} vestirà la nostra maglia e io me ne ricorderò. Proseguiamo con più calma."`,
+      `"Così si fa, tra società serie. {sw} da noi, e il discorso si fa in discesa."`,
+    ],
+    squalo: [
+      `"Operazione intelligente: {sw} a {m} dentro il pacchetto. Il resto, contanti veri."`,
+      `"Affare strutturato come piace a me. {sw} è nostro, parliamo del saldo."`,
+    ],
+    diplomatico: [
+      `"Vi ringrazio: {sw} ci serviva davvero. Vedrete che ora ci avviciniamo in fretta."`,
+      `"Ottimo. Con {sw} dentro, la distanza si accorcia parecchio."`,
+    ],
+  },
+  bundleOffre: {
+    vulcanico: [
+      `"Vi faccio un regalo che non merito di fare: prendetevi anche il mio {sw}, {m} e ve lo porto io in macchina. E su {p} divento più morbido."`,
+      `"Ho uno spogliatoio pieno! Portatevi via anche {sw} per {m} e vedrete che su {p} ci mettiamo d'accordo."`,
+    ],
+    vecchioStampo: [
+      `"C'è un ragazzo che qui non trova più spazio e mi spiace vederlo in tribuna: {sw}. Prendetelo per {m}, e su {p} vi vengo incontro."`,
+      `"Vi propongo una cosa da gentiluomini: {sw} nel pacchetto a {m} — da voi giocherebbe — e il prezzo di {p} si addolcisce."`,
+    ],
+    squalo: [
+      `"Occasione nell'occasione: {sw} a {m} dentro l'operazione. Due cartellini, un bonifico, e su {p} scendo. Fate i conti."`,
+      `"Il mio {sw} vi costerebbe il doppio a gennaio. Oggi: {m} nel pacchetto, e la richiesta su {p} cala."`,
+    ],
+    diplomatico: [
+      `"Un'idea per avvicinarci: vi cedo anche {sw} per {m} — da noi è chiuso, da voi no — e su {p} trovo margine."`,
+      `"Se vi può interessare, {sw} è in uscita: {m} nel pacchetto e il discorso su {p} si alleggerisce."`,
+    ],
+  },
 } satisfies Record<string, VoicePool>;
 
 // Scene SENZA voce (contesto meccanico): pesca via hash, zero draw RNG.
@@ -459,6 +535,26 @@ export const PRES_PLAIN = {
   rateReset: [
     `"Tutto alla firma? Perfetto: si torna a {m}."`,
     `"Contanti subito? Parole sante: {m}."`,
+  ],
+  // GALATEO: il vecchio stampo che NON risponde alla chiamata a freddo.
+  freddoNo: [
+    `Il centralino del {club} vi lascia in attesa venti minuti, poi la segretaria: "Il presidente riceve solo su appuntamento."`,
+    `"Il presidente non risponde ai numeri che non conosce" — e la linea cade. Fatevi annunciare, o presentatevi in sede.`,
+    `Squilla a vuoto. Più tardi un messaggio della segreteria: "Per {p} si viene di persona, o con un appuntamento."`,
+  ],
+  // Le contromosse rifiutate dall'utente.
+  contropartitaRifiutata: [
+    `"{sw} non si tocca, eh? Peccato. Allora servono più contanti, e più pazienza."`,
+    `"Capisco, ognuno tiene ai suoi. Ma il tavolo torna in salita."`,
+    `"Come volete. Era la strada più corta, ne resta una più ripida."`,
+  ],
+  bundleNo: [
+    `"Non lo volete? Pazienza, resterà a far panchina da me. Torniamo a {p}."`,
+    `"Offerta ritirata, non si ripete. Dove eravamo?"`,
+  ],
+  bundleOk: [
+    `"Affare nell'affare: {sw} è vostro per {m}. E su {p}, come promesso, scendo: {ask}."`,
+    `"{sw} viaggia con {p}: {m} per lui, e la richiesta scende a {ask}. Due firme, una cena."`,
   ],
 } as const;
 
@@ -587,6 +683,39 @@ export const AGENT = {
       `"Valutazione del dossier-piazza negativa: il giocatore declina. Pratica chiusa."`,
     ],
     selfmade: [`"Ve lo dico in faccia, come gioco: la vostra piazza non mi convince. No."`],
+  },
+  // LA SPINTA (richiesta utente): il giocatore fa sapere se vuole venire o no.
+  spingeSi: {
+    squalo: [
+      `"Confidenza da amico: {p} ha già chiesto di voi. Il presidente lo sa, e trema. Usatelo."`,
+      `"Il mio assistito spinge per questa destinazione. Il che, al tavolo, vale oro: il club non può tenerlo controvoglia."`,
+    ],
+    paterno: [
+      `"Ve lo dico col cuore: il ragazzo sogna questa maglia. Mi ha chiamato lui, non io."`,
+      `"{p} mi ha detto: 'portami lì'. Quando un ragazzo vuole una cosa così, il club lo asseconda."`,
+    ],
+    ragioniere: [
+      `"Nota a margine: il giocatore ha espresso formale gradimento per la destinazione. Il dato è noto alla controparte."`,
+    ],
+    selfmade: [
+      `"Ve lo dico io, senza giri: VOGLIO venire. E quando voglio una cosa, il mio presidente lo sa."`,
+    ],
+  },
+  spingeNo: {
+    squalo: [
+      `"Devo essere onesto: {p} non è entusiasta della destinazione. Il suo club lo sa, e farà il prezzo di chi non ha fretta."`,
+      `"Il mio assistito ha altre preferenze. Potete trattare lo stesso, ma remate controcorrente."`,
+    ],
+    paterno: [
+      `"Il ragazzo è legato a quella piazza, ve lo dico subito: strapparlo costerà il doppio della fatica."`,
+      `"Non vi illudo: {p} lì sta bene. Il presidente lo sa e si farà pagare la serenità."`,
+    ],
+    ragioniere: [
+      `"Il dossier segnala scarso gradimento della destinazione. Prevedibile irrigidimento della controparte."`,
+    ],
+    selfmade: [
+      `"Parlo chiaro perché gioco chiaro: non è il mio sogno, venire da voi. Poi i soldi parlano, eh."`,
+    ],
   },
 } satisfies Record<string, AgentPool>;
 

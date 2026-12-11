@@ -6,6 +6,7 @@
 import { playerOverall } from '../../../src/core/ratings';
 import { bestAssignment } from '../../../src/engine/lineup';
 import { isDeadlineDay, marketWindowOpen } from '../../../src/market/ai';
+import { presVoiceOf } from '../../../src/market/dialogue';
 import {
   NEGOTIATION,
   type NegotiationState,
@@ -20,6 +21,8 @@ import {
   openNegotiation,
   proposeSwap,
   resolveThink,
+  respondBundle,
+  respondCounterAsk,
   setInstallments,
 } from '../../../src/market/negotiation';
 import { contractYearsLeft } from '../../../src/market/transfers';
@@ -37,11 +40,16 @@ import { fulfilPromises } from './renewals';
 
 const MAX_TABLES = 3;
 
-/** Apre il tavolo (§8.3). In persona = trasferta: costo vero, max 1 per giornata. */
+/**
+ * Apre il tavolo (§8.3). In persona = trasferta: costo vero, max 1 per giornata.
+ * GALATEO (v4): `immediate` apre SUBITO senza appuntamento (etiquette 'freddo' —
+ * il vecchio stampo può non rispondere); l'appuntamento resta il plus.
+ */
 export function startNegotiation(
   s: GameSession,
   playerId: string,
   inPerson: boolean,
+  immediate = false,
 ): string | null {
   const tables = allTables(s);
   const existing = tables.find((t) => (t.playerId as string) === playerId);
@@ -58,13 +66,18 @@ export function startNegotiation(
     : undefined;
   if (!player || !seller) return 'Giocatore introvabile.';
   if (seller.id === s.club.id) return 'È già un tuo giocatore.';
-  // Calendario: il tavolo si apre SOLO all'appuntamento. Primo click = si fissa la call.
+  // GALATEO (v4): l'appuntamento non è più un obbligo ma un plus. A freddo si
+  // apre subito; con la call onorata il presidente arriva ben disposto.
   const call = (s.calls ?? []).find((c) => c.playerId === playerId && c.kind === 'presidente');
-  if (!call) return requestCall(s, playerId);
-  if (call.day > currentDay(s))
-    return `L'appuntamento col presidente è ${fmtDay(s.year, call.day)}: salta lì dal calendario (📅).`;
-  if (call.inPerson && !inPerson)
-    return 'Questo presidente è vecchio stampo: ti aspetta in sede. Si va col jet (✈ Vola).';
+  if (!immediate) {
+    if (!call) return requestCall(s, playerId);
+    if (call.day > currentDay(s))
+      return `L'appuntamento col presidente è ${fmtDay(s.year, call.day)}: salta lì dal calendario (📅) — o chiama A FREDDO, a tuo rischio.`;
+    if (call.inPerson && !inPerson)
+      return 'Questo presidente è vecchio stampo: ti aspetta in sede. Si va col jet (✈ Vola).';
+  }
+  const etiquette: 'freddo' | 'annunciato' =
+    immediate && !(call && call.day <= currentDay(s)) ? 'freddo' : 'annunciato';
   const round = s.runner.nextRound();
   const total = s.runner.totalRounds();
   if (inPerson) {
@@ -84,6 +97,7 @@ export function startNegotiation(
       inPerson,
       deadline: window ? isDeadlineDay(round, total) : false,
       formFactor: formFor(s, player, seller),
+      etiquette,
     },
     createRng((s.seed ^ hashStr(playerId)) + round * 7919),
   );
@@ -101,12 +115,42 @@ export function startNegotiation(
     return res.reason;
   }
   allTables(s).push(res.state);
-  // L'appuntamento è stato onorato: via dall'agenda.
-  s.calls = (s.calls ?? []).filter((c) => c !== call);
+  // L'appuntamento (se c'era) è stato onorato: via dall'agenda.
+  if (call) s.calls = (s.calls ?? []).filter((c) => c !== call);
   // Sederti al tavolo per lui = studiarlo (MODULE_SCOUTING §7).
   if (!s.observations) s.observations = {};
   s.observations[playerId] = (s.observations[playerId] ?? 0) + 1;
   return null;
+}
+
+/**
+ * Lo STILE del presidente di un club (v4): la voce derivata, per le dritte del
+ * DS sul galateo — chi vuole l'appuntamento e con chi si può andare dritti.
+ */
+export function presidentStyle(s: GameSession, clubId: string) {
+  const pres = [...(s.world.presidents?.values() ?? [])].find(
+    (p) => (p.clubId as string) === clubId,
+  );
+  const voice = presVoiceOf(pres, clubId);
+  const INFO = {
+    vulcanico: {
+      label: 'Vulcanico',
+      hint: 'si infiamma: a freddo il tavolo è una polveriera, meglio annunciarsi',
+    },
+    vecchioStampo: {
+      label: 'Vecchio stampo',
+      hint: 'a freddo può non rispondere proprio: fatti annunciare, o presentati in sede',
+    },
+    squalo: {
+      label: 'Squalo',
+      hint: 'conta solo il prezzo: chiama pure a freddo, risparmi giorni',
+    },
+    diplomatico: {
+      label: 'Diplomatico',
+      hint: 'apprezza le buone maniere: un appuntamento aiuta, senza drammi',
+    },
+  } as const;
+  return { voice, ...INFO[voice] };
 }
 
 /** Vista della trattativa per la UI (il floor del venditore resta segreto). */
@@ -120,8 +164,9 @@ export function negotiationView(s: GameSession, playerId?: string) {
   const total = s.runner.totalRounds();
   return {
     playerId: st.playerId as string,
-    /** Indice del primo messaggio del procuratore: da lì parte la SECONDA chat. */
-    agentFrom: st.log.findIndex((e) => e.who === 'agente'),
+    /** Indice da cui parte la SECONDA chat (procuratore): v4 lo fissa il motore —
+     * le battute-spinta dell'agente a inizio tavolo non la anticipano. */
+    agentFrom: st.agentLogFrom ?? st.log.findIndex((e) => e.who === 'agente'),
     player: st.playerName,
     seller: st.sellerName,
     stage: st.stage,
@@ -131,6 +176,30 @@ export function negotiationView(s: GameSession, playerId?: string) {
     ask: st.ask,
     round: st.round,
     roundsLeft: Math.max(0, (st.patience ?? NEGOTIATION.MAX_ROUNDS) - st.round),
+    /** v4: la pazienza TOTALE (per la barretta) e l'ultima parola già data. */
+    patienceTotal: st.patience ?? NEGOTIATION.MAX_ROUNDS,
+    ultimatum: st.ultimatum === true,
+    /** v4: galateo e spinta del giocatore (badge in UI). */
+    etiquette: st.etiquette ?? 'annunciato',
+    push: st.push ?? null,
+    /** v4: le contromosse aperte del presidente (bivio accetta/rifiuta). */
+    wants:
+      st.wantsPlayerId !== undefined
+        ? {
+            id: st.wantsPlayerId as string,
+            name: st.wantsPlayerName ?? '',
+            value: st.wantsValue ?? 0,
+          }
+        : null,
+    bundle:
+      st.bundlePlayerId !== undefined
+        ? {
+            id: st.bundlePlayerId as string,
+            name: st.bundlePlayerName ?? '',
+            fee: st.bundleFee ?? 0,
+            accepted: st.bundleAccepted === true,
+          }
+        : null,
     /** v2: la stima del TUO DS della zona d'accordo. */
     dsLo: st.dsLo ?? null,
     dsHi: st.dsHi ?? null,
@@ -234,6 +303,20 @@ export function tableSwap(s: GameSession, playerId: string, myPlayerId: string |
   );
 }
 
+/** v4: la risposta alla contromossa del presidente (ti chiede un TUO giocatore). */
+export function tableCounterAsk(s: GameSession, playerId: string, accept: boolean): void {
+  const st = allTables(s).find((t) => (t.playerId as string) === playerId);
+  if (!st) return;
+  const mine = st.wantsPlayerId ? s.world.players.get(st.wantsPlayerId) : undefined;
+  respondCounterAsk(s.world, st, s.club, accept, s.year, mine ? formFor(s, mine, s.club) : 1);
+}
+
+/** v4: la risposta all'esubero che il presidente ti offre nel pacchetto. */
+export function tableBundle(s: GameSession, playerId: string, accept: boolean): void {
+  const st = allTables(s).find((t) => (t.playerId as string) === playerId);
+  if (st) respondBundle(s.world, st, accept);
+}
+
 export function tableBuyback(s: GameSession, playerId: string): void {
   const st = allTables(s).find((t) => (t.playerId as string) === playerId);
   if (st) offerBuyback(st);
@@ -320,6 +403,9 @@ export function closeNegotiation(s: GameSession, playerId: string): string {
   refreshTreasury(s);
   fulfilPromises(s, deal.playerId as string, round);
   s.shortlist = (s.shortlist ?? []).filter((id) => id !== (deal.playerId as string));
+  const bundleNote = deal.bundlePlayerName
+    ? ` Nel pacchetto arriva anche ${deal.bundlePlayerName} (${((deal.bundleFee ?? 0) / 1e6).toFixed(1)}M).`
+    : '';
   s.news = [
     ...(s.news ?? []),
     {
@@ -328,10 +414,10 @@ export function closeNegotiation(s: GameSession, playerId: string): string {
       seller: deal.sellerName,
       player: deal.playerName,
       fee: deal.fee,
-      headline: `UFFICIALE: ${deal.playerName} è un nuovo giocatore del ${s.club.name} — ${(deal.fee / 1e6).toFixed(1)}M al ${deal.sellerName}.`,
+      headline: `UFFICIALE: ${deal.playerName} è un nuovo giocatore del ${s.club.name} — ${(deal.fee / 1e6).toFixed(1)}M al ${deal.sellerName}.${bundleNote}`,
     },
   ].slice(-30);
-  return `UFFICIALE: ${deal.playerName} è tuo per ${(deal.fee / 1e6).toFixed(1)}M.`;
+  return `UFFICIALE: ${deal.playerName} è tuo per ${(deal.fee / 1e6).toFixed(1)}M.${bundleNote}`;
 }
 
 /** Ci si alza dal tavolo senza firmare (il tavolo sparisce dall'hub). */

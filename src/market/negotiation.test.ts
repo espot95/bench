@@ -20,6 +20,8 @@ import {
   playerMarketStatus,
   proposeSwap,
   resolveThink,
+  respondBundle,
+  respondCounterAsk,
   setInstallments,
 } from './negotiation.js';
 
@@ -403,5 +405,153 @@ describe("struttura dell'affare v3 (scambi, recompra, prestito-ritorno, rate)", 
     const askBefore = st.wageAsk!;
     offerWage(world, st, Math.round(st.wageFloor! * 0.5), createRng(43));
     if (st.stage === 'wage') expect(st.wageAsk).toBe(askBefore);
+  });
+});
+
+describe('v4 — galateo, spinta e contromosse (MODULE_MARKET)', () => {
+  const openWith = (
+    world: World,
+    buyer: Club,
+    seller: Club,
+    target: Player,
+    etiquette: 'freddo' | 'annunciato',
+    seed = 7,
+  ) =>
+    openNegotiation(
+      world,
+      buyer,
+      seller,
+      target,
+      YEAR,
+      { inPerson: false, deadline: false, etiquette },
+      createRng(seed),
+    );
+
+  function sellable(world: World, seller: Club): Player {
+    return squadOf(world, seller)
+      .sort((a, b) => playerOverall(a) - playerOverall(b))
+      .find((p) => playerMarketStatus(world, seller, p, YEAR) !== 'incedibile') as Player;
+  }
+
+  it('annunciato = numeri IDENTICI a prima (il default non cambia il motore)', () => {
+    const a = setup(33);
+    const b = setup(33);
+    const ta = sellable(a.world, a.seller);
+    const tb = sellable(b.world, b.seller);
+    const ra = openNegotiation(
+      a.world,
+      a.buyer,
+      a.seller,
+      ta,
+      YEAR,
+      { inPerson: false, deadline: false },
+      createRng(7),
+    );
+    const rb = openWith(b.world, b.buyer, b.seller, tb, 'annunciato');
+    if (ra.ok && rb.ok) {
+      expect(rb.state.ask).toBe(ra.state.ask);
+      expect(rb.state.floor).toBe(ra.state.floor);
+      expect(rb.state.mood).toBe(ra.state.mood);
+    } else {
+      expect(ra.ok).toBe(rb.ok);
+    }
+  });
+
+  it('a freddo il floor non si ammorbidisce mai rispetto agli annunciati', () => {
+    for (const seed of [21, 33, 55, 77, 91]) {
+      const a = setup(seed);
+      const b = setup(seed);
+      const ta = sellable(a.world, a.seller);
+      const tb = sellable(b.world, b.seller);
+      const warm = openWith(a.world, a.buyer, a.seller, ta, 'annunciato');
+      const cold = openWith(b.world, b.buyer, b.seller, tb, 'freddo');
+      if (!warm.ok || !cold.ok) continue; // il vecchio stampo a freddo non risponde: ok
+      expect(cold.state.floor).toBeGreaterThanOrEqual(warm.state.floor);
+      expect(cold.state.mood).toBeLessThanOrEqual(warm.state.mood);
+    }
+  });
+
+  it('il vecchio stampo a freddo lascia qualcuno al centralino', () => {
+    let refusals = 0;
+    for (const seed of [3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69]) {
+      const s = setup(seed);
+      for (const seller of [...s.world.clubs.values()].slice(0, 12)) {
+        if (seller.id === s.buyer.id) continue;
+        const target = sellable(s.world, seller);
+        if (!target) continue;
+        const res = openWith(s.world, s.buyer, seller, target, 'freddo', seed);
+        if (!res.ok && res.reason.length > 0 && !res.reason.includes('in vendita')) refusals++;
+        break;
+      }
+    }
+    expect(refusals).toBeGreaterThan(0); // da qualche parte un vecchio stampo non risponde
+  });
+
+  it('la spinta del giocatore muove il floor e parla nel log', () => {
+    let seen = 0;
+    for (const seed of [21, 33, 55, 77]) {
+      const s = setup(seed);
+      const target = sellable(s.world, s.seller);
+      const res = openWith(s.world, s.buyer, s.seller, target, 'annunciato', seed);
+      if (res.ok && res.state.push !== undefined) {
+        seen++;
+        expect(res.state.log.some((e) => e.who === 'agente')).toBe(true);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('contromossa accettata: la sua richiesta diventa contropartita e il deal la porta', () => {
+    const s = setup(21);
+    const target = sellable(s.world, s.seller);
+    s.buyer.finances.cash = 500_000_000;
+    s.buyer.finances.transferBudget = 300_000_000;
+    const res = openWith(s.world, s.buyer, s.seller, target, 'annunciato');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const st = res.state;
+    // Innesco manuale della contromossa (il trigger naturale dipende dagli hash):
+    const mine = squadOf(s.world, s.buyer).find((p) => p.age <= 29) as Player;
+    st.wantsPlayerId = mine.id;
+    st.wantsPlayerName = mine.name;
+    st.wantsValue = 2_000_000;
+    const floorBefore = st.floor;
+    respondCounterAsk(s.world, st, s.buyer, true, YEAR);
+    expect(st.swapPlayerId).toBe(mine.id);
+    expect(st.swapValue).toBe(2_000_000);
+    expect(st.floor).toBeLessThanOrEqual(floorBefore);
+    expect(st.wantsPlayerId).toBeUndefined();
+  });
+
+  it('il pacchetto col suo esubero: accettato sconta il tavolo e arriva col colpo principale', () => {
+    const s = setup(21);
+    const target = sellable(s.world, s.seller);
+    s.buyer.finances.cash = 500_000_000;
+    s.buyer.finances.transferBudget = 300_000_000;
+    const res = openWith(s.world, s.buyer, s.seller, target, 'annunciato');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const st = res.state;
+    const extra = squadOf(s.world, s.seller).find((p) => p.id !== target.id) as Player;
+    st.bundlePlayerId = extra.id;
+    st.bundlePlayerName = extra.name;
+    st.bundleFee = 1_500_000;
+    const askBefore = st.ask;
+    respondBundle(s.world, st, true);
+    expect(st.bundleAccepted).toBe(true);
+    expect(st.ask).toBeLessThanOrEqual(askBefore);
+    // Chiusura col pacchetto: entrambi arrivano, il venditore perde entrambi.
+    st.stage = 'done';
+    st.agreedFee = st.ask;
+    st.agreedWage = 20_000;
+    st.commission = 0;
+    const deal = dealFromState(st);
+    expect(deal?.bundlePlayerId).toBe(extra.id);
+    if (!deal) return;
+    const out = executeDeal(s.world, s.buyer, deal, YEAR);
+    expect(out.ok).toBe(true);
+    expect(s.buyer.playerIds).toContain(target.id);
+    expect(s.buyer.playerIds).toContain(extra.id);
+    expect(s.seller.playerIds).not.toContain(extra.id);
   });
 });

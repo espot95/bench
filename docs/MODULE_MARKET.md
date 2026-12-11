@@ -136,6 +136,47 @@ stesso linguaggio della scheda). Vale anche per `marketClubSquad` (la rosa
 altrui si vede con gli occhi degli osservatori). Arrivando dall'Ufficio
 Commerciale il mandato parte già lanciato sulla nazione.
 
+### 8.1-bis GALATEO, SPINTA e CONTROMOSSE (v4, richiesta utente)
+
+**L'appuntamento non è più un obbligo ma un PLUS.** Tre modi di aprire il tavolo:
+- **Chiama ora** (`etiquette: 'freddo'`): si apre subito, ma per-voce il floor si
+  irrigidisce (`GALATEO_FLOOR`: vulcanico +3pt, vecchio stampo +5, diplomatico +2,
+  squalo 0) e il mood cala (`GALATEO_MOOD`), con un giro di pazienza in meno
+  (tranne lo squalo). Il VECCHIO STAMPO a freddo può proprio non rispondere
+  (`FREDDO_NO_P` 0.6, hash deterministico — mai di persona, mai a deadline).
+- **Appuntamento** ('annunciato', default): numeri INVARIATI rispetto a prima —
+  il bonus è già nel baseline, zero regressioni.
+- **Vola in sede**: resta `IN_PERSON_DISCOUNT`, e a freddo il gesto apre
+  comunque ogni porta (nessun rifiuto di persona).
+Il DS imbecca lo stile del presidente nei tooltip (`presidentStyle`, dalla voce
+derivata). Battute per-voce in `PRES.aFreddo`, rifiuto in `PRES_PLAIN.freddoNo`.
+
+**La SPINTA del giocatore** (si sa all'apertura, via procuratore): se
+`playerAcceptsMove` è vero + ambition ≥0.55 + reputazione compatibile → floor
+×`PUSH_EASE` 0.97 e mood +0.05 (`AGENT.spingeSi`); se NON verrebbe → floor
+×`PUSH_BLOCK` 1.04 (`AGENT.spingeNo`) — e lo scopri subito, non dopo l'accordo
+sul cartellino. La seconda chat (ingaggio) parte da `agentLogFrom` fissato dal
+motore, così le battute-spinta non la anticipano.
+
+**Le CONTROMOSSE del presidente** (usa i TUOI strumenti; additive — i numeri
+non si muovono finché non rispondi): dal 2° giro, in zona, a gap ≥12%, con
+probabilità `COUNTER_P` 0.6 (hash), può:
+- **chiederti un giocatore preciso** nel pacchetto (dal SUO bisogno di reparto,
+  ≤29 anni, sotto il livello del target): te lo riconosce
+  `COUNTER_ASK_VALUE` 0.9×base — più generoso dello swap offerto da te (0.85).
+  Accetti (`respondCounterAsk`) → diventa contropartita e il floor cede (×0.98);
+  rifiuti → mood −0.06, una volta sola.
+- **offrirti un suo esubero** (status vetrina) a `BUNDLE_VALUE` 0.8×base:
+  accetti (`respondBundle`) → floor ×0.96, ask ×0.98, e il secondo arrivo
+  viaggia nel deal (`bundlePlayerId/Fee` su `AgreedDeal`, guardie su rosa e
+  fido in `executeDeal`); rifiuti → offerta ritirata, una volta sola.
+  In UI l'esubero si vede con la STIMA scouting: può essere un bidone.
+
+**UI**: pazienza VISIBILE (pallini LED accanto al mood), banner ULTIMA PAROLA
+quando l'ultimatum è sul tavolo, bivi accetta/rifiuta per le contromosse,
+badge "a freddo" / "il giocatore spinge" / "giocatore freddo" in testata.
+6 test nuovi in negotiation.test.ts (incluso: annunciato = numeri identici).
+
 ### 8.2 Status di mercato (`playerMarketStatus`)
 Derivato (mai memorizzato) da rosa e finanze del venditore:
 - **incedibile**: top-2 del club per overall E reparto non in surplus E cassa sana →

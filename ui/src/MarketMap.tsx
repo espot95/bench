@@ -40,10 +40,13 @@ import {
   playerCareer,
   playerHeatView,
   playerSeasonLine,
+  presidentStyle,
   shortlistRows,
   startNegotiation,
   swapCandidates,
+  tableBundle,
   tableBuyback,
+  tableCounterAsk,
   tableInstallments,
   tableLoanBack,
   tableSwap,
@@ -257,8 +260,8 @@ export function MarketMap({
     setClubSel(clubId);
   };
 
-  const openTable = (playerId: string, inPerson: boolean) => {
-    const err = startNegotiation(session, playerId, inPerson);
+  const openTable = (playerId: string, inPerson: boolean, immediate = false) => {
+    const err = startNegotiation(session, playerId, inPerson, immediate);
     if (err) setToast(err);
     else setTableSel(playerId);
     refresh();
@@ -268,19 +271,39 @@ export function MarketMap({
   const results =
     tab === 'ricerca' ? (hunt?.rows ?? []) : tab === 'taccuino' ? shortlistRows(session) : [];
 
-  /** I bottoni del tavolo, consapevoli del CALENDARIO: prima la call, poi il tavolo. */
-  const TableButtons = ({ playerId }: { playerId: string }) => {
+  /** I bottoni del tavolo (v4, GALATEO): a freddo subito, o annunciato come plus. */
+  const TableButtons = ({ playerId, clubId }: { playerId: string; clubId?: string }) => {
     const call = callInfo(session, playerId);
+    const style = clubId ? presidentStyle(session, clubId) : null;
     if (!call)
       return (
-        <button
-          type="button"
-          title="fissa una call col presidente del club (l'appuntamento finisce in agenda)"
-          onClick={() => openTable(playerId, false)}
-          className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] hover:bg-zinc-800"
-        >
-          <Ic name="call" /> Call
-        </button>
+        <>
+          <button
+            type="button"
+            title={`chiama ADESSO, senza appuntamento${style ? ` — presidente ${style.label.toLowerCase()}: ${style.hint}` : ''}`}
+            onClick={() => openTable(playerId, false, true)}
+            className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] hover:bg-zinc-800"
+          >
+            <Ic name="bolt" /> Chiama ora
+          </button>
+          <button
+            type="button"
+            title={`fissa un appuntamento (finisce in agenda): il presidente arriva BEN DISPOSTO${style ? ` — ${style.label}: ${style.hint}` : ''}`}
+            onClick={() => openTable(playerId, false)}
+            className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] hover:bg-zinc-800"
+          >
+            <Ic name="call" /> Appuntamento
+          </button>
+          <button
+            type="button"
+            title={`presentati in sede SENZA preavviso (${fmtK(world.tripCost)}): il gesto che apre ogni porta`}
+            disabled={world.tripDone}
+            onClick={() => openTable(playerId, true, true)}
+            className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Ic name="flight_takeoff" /> Vola
+          </button>
+        </>
       );
     if (!call.due)
       return (
@@ -335,7 +358,7 @@ export function MarketMap({
       >
         <Ic name="star" fill={r.listed} />
       </button>
-      <TableButtons playerId={r.id} />
+      <TableButtons playerId={r.id} clubId={r.clubId} />
     </div>
   );
 
@@ -666,7 +689,7 @@ export function MarketMap({
                       <span className="text-xs font-bold">{fmtM(t.ask)}</span>
                     </div>
                     <div className="flex gap-1.5">
-                      <TableButtons playerId={t.id} />
+                      <TableButtons playerId={t.id} clubId={t.clubId} />
                     </div>
                   </div>
                 </div>
@@ -979,14 +1002,56 @@ function NegotiationTable({
             <h3 className="font-bold">
               {nv.player} <span className="font-normal text-zinc-500">· {nv.seller}</span>
             </h3>
-            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
               <StatusBadge status={nv.status} />
               {nv.inPerson && (
                 <span className="text-sky-400">
                   <Ic name="flight" /> in sede (sconto al tavolo)
                 </span>
               )}
-              {nv.stage === 'fee' && <span>{nv.roundsLeft} rilanci rimasti</span>}
+              {nv.etiquette === 'freddo' && (
+                <span
+                  className="text-amber-400"
+                  title="senza appuntamento: tavolo più rigido (tranne con gli squali)"
+                >
+                  <Ic name="bolt" /> a freddo
+                </span>
+              )}
+              {nv.push === 'si' && (
+                <span
+                  className="text-emerald-400"
+                  title="il giocatore spinge per venire — e il suo club lo sa"
+                >
+                  <Ic name="trending_up" /> il giocatore spinge
+                </span>
+              )}
+              {nv.push === 'no' && (
+                <span
+                  className="text-red-400"
+                  title="il giocatore non è convinto: il club si farà pagare la serenità"
+                >
+                  <Ic name="trending_down" /> giocatore freddo
+                </span>
+              )}
+              {nv.stage === 'fee' && (
+                <span
+                  className="flex items-center gap-1"
+                  title={`la pazienza del presidente: ${nv.roundsLeft} rilanci rimasti su ${nv.patienceTotal}`}
+                >
+                  pazienza
+                  {Array.from({ length: nv.patienceTotal }, (_, i) => (
+                    <i
+                      // biome-ignore lint/suspicious/noArrayIndexKey: i pallini sono posizionali
+                      key={i}
+                      className="inline-block h-1.5 w-1.5 rounded-full transition-opacity"
+                      style={{
+                        background: i < nv.roundsLeft ? accent : '#3f3f46',
+                        boxShadow: i < nv.roundsLeft ? `0 0 5px ${accent}` : undefined,
+                      }}
+                    />
+                  ))}
+                </span>
+              )}
               {nv.stage === 'wage' && <span>ingaggio: {nv.wageRoundsLeft} rilanci</span>}
             </div>
             <div className="mt-2 flex flex-wrap items-start gap-3">
@@ -1177,6 +1242,74 @@ function NegotiationTable({
             <div className="mb-2 rounded-lg border border-red-900/60 bg-red-950/30 px-2.5 py-1.5 text-xs text-red-300">
               <Ic name="swords" /> Il <b>{nv.rival.name}</b> ha offerto <b>{fmtM(nv.rival.bid)}</b>:
               batti il rilancio o {nv.player} va lì.
+            </div>
+          )}
+          {nv.ultimatum && nv.stage === 'fee' && (
+            <div className="mb-2 rounded-lg border border-amber-800/60 bg-amber-950/30 px-2.5 py-1.5 text-xs font-semibold text-amber-300">
+              <Ic name="gavel" /> ULTIMA PAROLA: <b>{fmtM(nv.ask)}</b> — il prossimo rilancio o
+              chiude o fa saltare il tavolo.
+            </div>
+          )}
+          {/* v4: le CONTROMOSSE del presidente — i bivi accetta/rifiuta. */}
+          {nv.wants && nv.stage === 'fee' && (
+            <div className="mb-2 rounded-lg border border-sky-900/60 bg-sky-950/30 px-2.5 py-1.5 text-xs text-sky-200">
+              <Ic name="swap_horiz" /> Il presidente vuole <b>{nv.wants.name}</b> nel pacchetto: ve
+              lo riconosce <b>{fmtM(nv.wants.value)}</b> dentro l'affare.
+              <div className="mt-1.5 flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => {
+                    tableCounterAsk(session, playerId, true);
+                    refresh();
+                  }}
+                  className="rounded border border-emerald-700 px-2 py-0.5 font-semibold text-emerald-300 hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  Entra nel pacchetto
+                </button>
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => {
+                    tableCounterAsk(session, playerId, false);
+                    refresh();
+                  }}
+                  className="rounded border border-zinc-700 px-2 py-0.5 hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  Non si tocca
+                </button>
+              </div>
+            </div>
+          )}
+          {nv.bundle && !nv.bundle.accepted && nv.stage === 'fee' && (
+            <div className="mb-2 rounded-lg border border-violet-900/60 bg-violet-950/30 px-2.5 py-1.5 text-xs text-violet-200">
+              <Ic name="redeem" /> Ti offre anche <b>{nv.bundle.name}</b> per{' '}
+              <b>{fmtM(nv.bundle.fee)}</b> — e sul pezzo grosso scenderà. Occhio: lo conosci quanto
+              l'hai osservato.
+              <div className="mt-1.5 flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => {
+                    tableBundle(session, playerId, true);
+                    refresh();
+                  }}
+                  className="rounded border border-emerald-700 px-2 py-0.5 font-semibold text-emerald-300 hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  Lo prendo
+                </button>
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => {
+                    tableBundle(session, playerId, false);
+                    refresh();
+                  }}
+                  className="rounded border border-zinc-700 px-2 py-0.5 hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  No, grazie
+                </button>
+              </div>
             </div>
           )}
           {nv.stage === 'pending' && nv.pending && (
