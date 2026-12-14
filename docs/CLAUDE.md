@@ -2398,6 +2398,27 @@ prestiti nel manage CLI.
 Moduli: src/market/negotiation.ts, src/market/dialogue.ts,
 src/market/negotiation.test.ts, ui/src/game/negotiation.ts,
 ui/src/MarketMap.tsx, docs/MODULE_MARKET.md.
+PROTOTIPO "bench-lavagna" (zip utente: page.html + model.js + pitch3d.js +
+brain3d.js) ANALIZZATO; piano a 3 fasi APPROVATO con le scelte consigliate:
+plancia 3D ACCANTO alla lavagna 2D (interruttore "Plancia", la 2D resta
+l'editor a due fasi); intesa SOLO informativa (niente effetto sul motore, niente
+ricalibrazione); cervello in cima alla scheda in modale E in Rosa.
+FASE 1 — LA MENTE DI GIOCO (MODULE_UI §11-quater, docs-first): ui/src/game/
+brain.ts (brainView, derivazione pura: 5 aree × 21 tratti, GK con tecnica
+propria; tipicità = FORMA degli attributi vs la media del giocatore, come
+playerArchetype → mai il livello; carattere = personalità vera; nebbia da
+conoscenzaOf.pct + rumore det. ∝ (1−pct) per i non tuoi; didascalie dai conteggi
+veri della stagione; impulsi dal morale, <0.45 nervoso) e ui/src/Brain3D.tsx
+(porting di brain3d.js: nuvola a seed fisso calcolata una volta, renderer UNO
+per istanza riusato tra giocatori, rebuild del solo gruppo via firma JSON,
+dispose+forceContextLoss all'unmount, loop fermo a vista nascosta,
+reduced-motion, etichette d'area sempre visibili, filtro per area con conteggi,
+HUD numero/nome/"quanto lo conosci"). PRIMA sezione di PlayerCardBody (480
+modale / 400 Rosa), resto della scheda invariato; findByName esportato da
+scheda.ts. Non ancora verificato a occhio nel browser. PROSSIMO: Fase 2
+(prontezza 4 voci + minuti recenti + ultime 5 pagelle per giocatore,
+candidati, diagnosi, barra partita), poi Fase 3 (plancia di luce 3D, intesa
+informativa, minacce da matchupView, vice/preparatrice/analista).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci
