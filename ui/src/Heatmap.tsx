@@ -1,7 +1,7 @@
 /**
  * Card-heatmap (MODULE_SCOUTING §7): il campo visto dall'osservatore — sgranata a poche
  * osservazioni, nitida sui tuoi. RESTYLE (richiesta utente, dal prototipo
- * "bench-lavagna"): campo VERTICALE a strisce di taglio, attacco in alto, calore
+ * "bench-lavagna"): campo ORIZZONTALE a strisce di taglio, attacco a destra, calore
  * da arancio a giallo su canvas, righe bianche. I dati restano quelli veri
  * (griglia dell'archetipo per i tuoi, griglia osservata per gli altri).
  */
@@ -9,8 +9,9 @@
 import { useEffect, useRef } from 'react';
 import type { HeatView } from './game';
 
-const W = 340;
-const H = 440;
+// Campo ORIZZONTALE (richiesta utente), attacco verso destra.
+const W = 440;
+const H = 340;
 
 /** Intensità [0,1] → colore del prototipo: giallo caldo che vira all'arancio-rosso. */
 function paint(t: number): [number, number, number, number] {
@@ -25,13 +26,13 @@ function draw(canvas: HTMLCanvasElement, grid: number[][]) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  // Il prato a strisce.
+  // Il prato a strisce di taglio (verticali, lungo il campo).
   ctx.fillStyle = '#1a6430';
   ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 12; i++) {
     if (i % 2) {
       ctx.fillStyle = '#1e7035';
-      ctx.fillRect(0, (i * H) / 12, W, H / 12);
+      ctx.fillRect((i * W) / 12, 0, W / 12, H);
     }
   }
   // Il calore: campo d'intensità sommando gaussiane, poi colorato.
@@ -39,8 +40,8 @@ function draw(canvas: HTMLCanvasElement, grid: number[][]) {
   const cols = grid[0]?.length ?? 0;
   if (rows && cols) {
     const field = new Float32Array(W * H);
-    const sx = W / rows; // larghezza del campo = righe della griglia
-    const sy = H / cols; // lunghezza (attacco in alto) = colonne della griglia
+    const sx = W / cols; // lunghezza (attacco a destra) = colonne della griglia
+    const sy = H / rows; // larghezza del campo = righe della griglia
     const rad = Math.max(sx, sy) * 1.15;
     const r2 = 2 * rad * rad;
     let max = 0;
@@ -48,8 +49,8 @@ function draw(canvas: HTMLCanvasElement, grid: number[][]) {
       for (let c = 0; c < cols; c++) {
         const v = grid[r]?.[c] ?? 0;
         if (v <= 0.02) continue;
-        const cx = (r + 0.5) * sx;
-        const cy = H - (c + 0.5) * sy;
+        const cx = (c + 0.5) * sx;
+        const cy = (r + 0.5) * sy;
         const x0 = Math.max(0, Math.floor(cx - rad * 2.2));
         const x1 = Math.min(W - 1, Math.ceil(cx + rad * 2.2));
         const y0 = Math.max(0, Math.floor(cy - rad * 2.2));
@@ -86,14 +87,14 @@ function draw(canvas: HTMLCanvasElement, grid: number[][]) {
   ctx.lineWidth = 2;
   ctx.strokeRect(8, 8, W - 16, H - 16);
   ctx.beginPath();
-  ctx.moveTo(8, H / 2);
-  ctx.lineTo(W - 8, H / 2);
+  ctx.moveTo(W / 2, 8);
+  ctx.lineTo(W / 2, H - 8);
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(W / 2, H / 2, 40, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.strokeRect(W * 0.25, 8, W * 0.5, 60);
-  ctx.strokeRect(W * 0.25, H - 68, W * 0.5, 60);
+  ctx.strokeRect(8, H * 0.25, 60, H * 0.5);
+  ctx.strokeRect(W - 68, H * 0.25, 60, H * 0.5);
 }
 
 export function HeatCard({ view, compact = false }: { view: HeatView; compact?: boolean }) {
@@ -107,16 +108,16 @@ export function HeatCard({ view, compact = false }: { view: HeatView; compact?: 
   // Conoscenza scarsa: la mappa è sfocata, come la nebbia del prototipo.
   const foggy = view.obs !== null && view.obs < 3;
   return (
-    <div className={compact ? 'w-36' : 'w-full max-w-[15rem]'}>
+    <div className={compact ? 'w-44' : 'w-full max-w-xs'}>
       <div className="relative">
         <canvas
           ref={ref}
           aria-label="Mappa di calore: dove si muove in campo"
           className="block w-full rounded-xl"
-          style={{ aspectRatio: '68 / 88', filter: foggy ? 'blur(4px)' : undefined }}
+          style={{ aspectRatio: '88 / 68', filter: foggy ? 'blur(4px)' : undefined }}
         />
-        <span className="pointer-events-none absolute right-2 top-1.5 text-[9px] font-semibold text-white/70">
-          attacco ↑
+        <span className="pointer-events-none absolute bottom-1 right-2 text-[9px] font-semibold text-white/70">
+          attacco →
         </span>
       </div>
       <div className="mt-1.5 text-[11px] leading-tight text-zinc-400">

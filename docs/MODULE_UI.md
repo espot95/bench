@@ -352,6 +352,44 @@ Prima sezione della scheda (modale e Rosa embedded), il resto invariato. Porting
   gaussiane sulla griglia vera, normalizzata e colorata), righe bianche; sfocata
   sotto le 3 osservazioni.
 
+### 11-quinquies. Lavagna pre-partita — Fase 2: PRONTEZZA, FORMA, CANDIDATI, DIAGNOSI
+
+Dal prototipo "bench-lavagna" (piano a 3 fasi approvato). Principio: la bravura non
+si mostra; lo STATO del momento sì, in parole, mai sommato in un voto.
+
+**Dato nuovo nel motore (unico)**: archivio `recentForm` del runner — per giocatore
+le ultime 6 gare di CAMPIONATO `{ r: giornata, m: minuti, v: pagella }`, scritto da
+`accumulateMatchStats` (parametro opzionale; la mappa usa-e-getta delle pagelle live
+non lo passa). Zero estrazioni RNG: i risultati restano byte-identici. Stato a parte
+(NON dentro `PlayerSeasonStats`, che `mergeSeasonStats` somma campo per campo).
+Salvato nell'istantanea del runner (`RunnerSnapshot.recentForm`, opzionale: i
+salvataggi vecchi ripartono vuoti). Lettura: `runner.recentForm(playerId)`.
+
+**Prontezza a 4 voci, livelli 0-4** (`ui/src/game/readiness.ts`, derivata pura):
+- **Fisico** = 4 − carico − affaticamento: carico = minuti nelle ultime 2 giornate di
+  club / 180 (>0.9 → −1; ≥32 anni con carico pieno → −1 in più), affaticato da coppa
+  → −2. Infortunato → 0.
+- **Ritmo** = minuti nelle ultime 3 giornate del club / 270 (70%) + quota stagionale
+  sui minuti possibili (30%).
+- **Testa** = morale.
+- **Tattica** = giudizio verde/ambra/rosso della lavagna sulla posizione (verde 4,
+  ambra 2, rosso 1). Parole: `LEVELS` del prototipo (Esausto…Al top, Arrugginito…
+  Lanciato, Giù di morale…Carico, Mai fatto…Il suo ruolo).
+- **Rischio** (badge): infortunio in corso, o propensione agli infortuni alta con
+  carico pieno → "Da gestire".
+
+**Forma "ultime 5"**: le ultime 5 giornate del club; per ognuna la pagella del
+giocatore → ★ (≥7.5 decisivo), + (≥6.5), = , − (<5.5), vuoto = non ha giocato.
+
+**UI lavagna**: barra della partita in testa (avversario, casa/trasferta, giornata,
+stile del loro allenatore, il pericolo n°1 da `matchupView`); stato della squadra in
+parole (pronta/da gestire, punti deboli); pannello CANDIDATI per la pedina scelta
+(dal più abituato al ruolo al meno: 4 stati a pips colorati + parola, forma, badge
+rischio, "Schiera qui" = `boardSwap`, "Confronta" a due); riquadro «Come sta la
+formazione» con i punti deboli (fuori ruolo, testa altrove, stanchi, arrugginiti,
+duello a rischio sul pericolo n°1, troppi a rischio insieme). Il colore non è mai
+l'unico segnale: ogni stato ha la sua parola.
+
 ## 12. Cromatura dei menu (richiesta utente: "è tutto piatto" — IMPLEMENTATA)
 
 Tre materiali in gerarchia visiva, definiti UNA volta in `index.css` e ereditati

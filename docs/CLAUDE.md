@@ -2421,10 +2421,28 @@ Brain3D); SCHEDA OMOGENEA nel vetro blu notte (.pc-glass/.pc-h in index.css,
 Pannello e testata convertiti, doppioni numero/nome/conoscenza tolti, modale
 in gradiente notte); HEATMAP riscritta nello stile del prototipo (canvas
 verticale a strisce, gaussiane sulla griglia vera, sfocata <3 osservazioni) —
-vale per scheda, tavolo di trattativa e ovunque si usi HeatCard. PROSSIMO: Fase 2
-(prontezza 4 voci + minuti recenti + ultime 5 pagelle per giocatore,
-candidati, diagnosi, barra partita), poi Fase 3 (plancia di luce 3D, intesa
-informativa, minacce da matchupView, vice/preparatrice/analista).
+vale per scheda, tavolo di trattativa e ovunque si usi HeatCard. Poi heatmap
+ruotata in ORIZZONTALE (attacco a destra) su richiesta utente.
+FASE 2 LAVAGNA (MODULE_UI §11-quinquies, docs-first). MOTORE: archivio
+`recentForm` nel runner (season.ts) — ultime 6 gare di LEGA per giocatore
+{r,m,v}, scritto da accumulateMatchStats con parametro opzionale (le pagelle
+live usa-e-getta NON lo passano), fuori da PlayerSeasonStats (che
+mergeSeasonStats somma campo per campo), in RunnerSnapshot.recentForm
+(opzionale, salvataggi vecchi → vuoto), letture runner.recentForm(pid) e
+runner.isFatigued(pid); zero RNG → risultati byte-identici; 2 test nuovi in
+player-stats.test.ts (coerenza voti/minuti, resume = run diretto). UI:
+ui/src/game/readiness.ts (readinessOf: fisico da carico ultime 2 + età +
+fatica coppa, ritmo da minuti ultime 3 70% + quota stagione 30%, testa =
+morale, tattica = fitAt verde4/ambra2/rosso1, rischio da fatica/propensione;
+forma ultime 5 ★/+/=/−/vuoto; candidatesFor; formationDiagnosis;
+matchBarView) e ui/src/LavagnaPanels.tsx (MatchBar, ReadyStates a pips+parola,
+FormStrip5 con tooltip «contro chi», CandidatesPanel con Schiera qui=boardSwap
+e confronto VS a due, DiagnosisPanel, readyArcs). FormationPitch: barra in
+testa, anello a 4 spicchi attorno a ogni pedina, candidati al posto della
+panchina con pedina selezionata (bottone «← panchina»), diagnosi sotto il
+campo. Cup: la forma recente conta solo la lega (dichiarato). PROSSIMO: Fase 3
+(plancia di luce 3D accanto alla 2D, intesa informativa, minacce da
+matchupView, vice/preparatrice/analista).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

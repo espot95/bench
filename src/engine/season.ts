@@ -56,7 +56,12 @@ import {
 import type { TeamManDown } from './match.js';
 import { type Appearance, updateMoraleForClub } from './morale.js';
 import { type TeamPlan, applyTeamPlan, planDuelFactor, planStyleMods } from './plan.js';
-import { type PlayerSeasonStats, accumulateMatchStats, mergeSeasonStats } from './player-stats.js';
+import {
+  type PlayerSeasonStats,
+  type RecentEntry,
+  accumulateMatchStats,
+  mergeSeasonStats,
+} from './player-stats.js';
 import { clubPressure } from './pressure.js';
 import { ineligiblePlayers } from './roster.js';
 import { generateSchedule } from './scheduler.js';
@@ -204,6 +209,8 @@ interface MatchState {
   injuredUntil: Map<PlayerId, number>;
   /** Ponte coppe v2 (MODULE_CUPS §3): playerId → ultima giornata con le gambe pesanti. */
   fatiguedUntil: Map<PlayerId, number>;
+  /** Forma recente (MODULE_UI §11-quinquies): ultime gare di lega per giocatore. */
+  recentForm: Map<PlayerId, RecentEntry[]>;
   /** Estate (MODULE_EVENTS §1-2): stack di modificatori club-livello (ritiro + tour). */
   preparation: Map<ClubId, { until: number; boost: number; injuryMult: number }[]>;
   /** Usura campo da concerto (MODULE_EVENTS §3): clubId di casa → giornata coperta. */
@@ -542,6 +549,7 @@ function playMatch(
       home: result.shotsHome ?? Math.max(result.homeGoals, Math.round(result.lambdaHome * 9)),
       away: result.shotsAway ?? Math.max(result.awayGoals, Math.round(result.lambdaAway * 9)),
     },
+    state.recentForm,
   );
 
   const homeScore =
@@ -722,6 +730,10 @@ export interface SeasonRunner {
   setGrass(clubId: ClubId, length: GrassLength): void;
   /** G1: statistiche stagionali (lettura pura) — tutta la lega, pagelle incluse. */
   playerStats(): ReadonlyMap<PlayerId, PlayerSeasonStats>;
+  /** Forma recente di un giocatore (ultime gare di lega, dalla più vecchia). */
+  recentForm(playerId: PlayerId): readonly RecentEntry[];
+  /** Affaticato dalla coppa per la prossima giornata (lettura pura). */
+  isFatigued(playerId: PlayerId): boolean;
   /** Piano partita del club (null lo rimuove); lettura con planOf. */
   setPlan(clubId: ClubId, plan: TeamPlan | null): void;
   planOf(clubId: ClubId): TeamPlan | undefined;
@@ -757,6 +769,8 @@ export interface RunnerSnapshot {
   watering?: [ClubId, Watering][];
   /** G1: statistiche stagionali per giocatore (assenti nei save vecchi → da zero). */
   playerStats?: [PlayerId, PlayerSeasonStats][];
+  /** Forma recente (assente nei save vecchi → si riparte vuoti). */
+  recentForm?: [PlayerId, RecentEntry[]][];
   /** Piano partita (assente nei save vecchi = nessun piano). */
   teamPlan?: [ClubId, TeamPlan][];
   rosterIneligible: [ClubId, PlayerId[]][];
@@ -853,6 +867,7 @@ export function createRunner(
         suspendedNext: new Map(resume.suspendedNext.map(([id, ids]) => [id, new Set(ids)])),
         injuredUntil: new Map(resume.injuredUntil),
         fatiguedUntil: new Map(resume.fatiguedUntil ?? []),
+        recentForm: new Map(resume.recentForm ?? []),
         preparation: new Map(resume.preparation ?? []),
         pitchWearUntil: new Map(resume.pitchWear ?? []),
         grass: new Map(resume.grass ?? []),
@@ -869,6 +884,7 @@ export function createRunner(
         suspendedNext: new Map<ClubId, Set<PlayerId>>(),
         injuredUntil: new Map<PlayerId, number>(),
         fatiguedUntil: new Map<PlayerId, number>(),
+        recentForm: new Map<PlayerId, RecentEntry[]>(),
         preparation: new Map<ClubId, { until: number; boost: number; injuryMult: number }[]>(),
         pitchWearUntil: new Map<ClubId, number>(),
         grass: new Map<ClubId, GrassLength>(),
@@ -1092,6 +1108,9 @@ export function createRunner(
       state.pitchWearUntil.set(clubId, Math.max(state.pitchWearUntil.get(clubId) ?? 0, untilRound));
     },
     playerStats: () => state.playerStats,
+    recentForm: (playerId) => state.recentForm.get(playerId) ?? [],
+    isFatigued: (playerId) =>
+      (state.fatiguedUntil.get(playerId) ?? 0) >= (rounds[cursor] ?? state.round + 1),
     setPlan: (clubId, plan) => {
       if (plan) state.teamPlan.set(clubId, plan);
       else state.teamPlan.delete(clubId);
@@ -1117,6 +1136,7 @@ export function createRunner(
       grass: [...state.grass],
       watering: [...state.watering],
       playerStats: [...state.playerStats].map(([id, s]) => [id, { ...s }]),
+      recentForm: [...state.recentForm].map(([id, l]) => [id, l.map((e) => ({ ...e }))]),
       teamPlan: [...state.teamPlan].map(([id, p]) => [id, JSON.parse(JSON.stringify(p))]),
       rosterIneligible: [...state.rosterIneligible].map(([id, set]) => [id, [...set]]),
       pressures: [...state.pressures],
@@ -1727,6 +1747,7 @@ export function createRunner(
             awayFielded.players,
             { home: xgH, away: xgA },
             { home: Math.max(scoreH, shH), away: Math.max(scoreA, shA) },
+            state.recentForm,
           );
           const homeScore = scoreH > scoreA ? 1 : scoreH === scoreA ? 0.5 : 0;
           const updated = updateElo(home.elo, away.elo, homeScore, scoreH - scoreA);

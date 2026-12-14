@@ -87,3 +87,46 @@ describe('statistiche per giocatore + pagelle (G1)', () => {
     expect(scorerSum / scorerN).toBeGreaterThan(allSum / allN + 0.2);
   });
 });
+
+describe('forma recente (MODULE_UI §11-quinquies)', () => {
+  it('tiene le ultime 6 gare con voto e minuti, coerenti con le statistiche', () => {
+    const { runner } = playRounds(41, 9);
+    let checked = 0;
+    for (const [pid, s] of runner.playerStats()) {
+      const recent = runner.recentForm(pid);
+      expect(recent.length).toBeGreaterThan(0);
+      expect(recent.length).toBeLessThanOrEqual(6);
+      expect(recent.length).toBeLessThanOrEqual(s.apps);
+      for (const e of recent) {
+        expect(e.v).toBeGreaterThanOrEqual(4);
+        expect(e.v).toBeLessThanOrEqual(10);
+        expect(e.m).toBeGreaterThan(0);
+        expect(e.m).toBeLessThanOrEqual(90);
+      }
+      // Dalla più vecchia alla più recente.
+      for (let i = 1; i < recent.length; i++)
+        expect(recent[i]!.r).toBeGreaterThan(recent[i - 1]!.r);
+      // Chi ha giocato tutte e sole queste gare: la somma dei voti torna.
+      if (s.apps <= 6) {
+        const sum = recent.reduce((a, e) => a + e.v, 0);
+        expect(sum).toBeCloseTo(s.ratingSum, 5);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('lo snapshot porta la forma recente: resume a metà = run diretto', () => {
+    const straight = playRounds(42, 10);
+    const half = playRounds(42, 4);
+    const resumed = createRunner(half.world, half.season, createRng(0), {
+      resume: half.runner.snapshot(),
+    });
+    for (let i = 0; i < 6; i++) resumed.playRound();
+    for (const pid of straight.runner.playerStats().keys()) {
+      expect(JSON.stringify(resumed.recentForm(pid))).toBe(
+        JSON.stringify(straight.runner.recentForm(pid)),
+      );
+    }
+  });
+});

@@ -128,6 +128,20 @@ export interface PlayerSeasonStats {
   ratingSum: number;
 }
 
+/**
+ * Una gara nella FORMA RECENTE (MODULE_UI §11-quinquies): giornata, minuti e
+ * pagella. Vive in un archivio a parte del runner, non dentro le statistiche
+ * stagionali (che `mergeSeasonStats` somma campo per campo).
+ */
+export interface RecentEntry {
+  r: number;
+  m: number;
+  v: number;
+}
+
+/** Quante gare recenti si tengono per giocatore. */
+export const RECENT_KEEP = 6;
+
 export function emptyStats(): PlayerSeasonStats {
   return {
     apps: 0,
@@ -247,6 +261,7 @@ function accumulateSide(
   teamXg: number,
   oppShots: number,
   oppXg: number,
+  recent?: Map<PlayerId, RecentEntry[]>,
 ): void {
   const parts = participantsOf(xi, match.events, clubId, world);
   const get = (p: Player): PlayerSeasonStats => {
@@ -430,6 +445,11 @@ function accumulateSide(
     if (pt.minutes < 30) voto = 6 + (voto - 6) * 0.5;
     voto = Math.max(4, Math.min(10, Math.round(voto * 2) / 2));
     s.ratingSum += voto;
+    if (recent) {
+      const list = recent.get(p.id) ?? [];
+      list.push({ r: match.round, m: pt.minutes, v: voto });
+      recent.set(p.id, list.slice(-RECENT_KEEP));
+    }
   }
 }
 
@@ -501,6 +521,8 @@ export function accumulateMatchStats(
   awayXi: Player[],
   xg: { home: number; away: number },
   shots: { home: number; away: number },
+  /** Forma recente (MODULE_UI §11-quinquies): solo per le gare VERE, mai le pagelle live. */
+  recent?: Map<PlayerId, RecentEntry[]>,
 ): void {
   const hg = match.homeGoals ?? 0;
   const ag = match.awayGoals ?? 0;
@@ -516,6 +538,7 @@ export function accumulateMatchStats(
     xg.home,
     shots.away,
     xg.away,
+    recent,
   );
   accumulateSide(
     store,
@@ -529,5 +552,6 @@ export function accumulateMatchStats(
     xg.away,
     shots.home,
     xg.home,
+    recent,
   );
 }
