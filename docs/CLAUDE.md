@@ -2415,7 +2415,13 @@ dispose+forceContextLoss all'unmount, loop fermo a vista nascosta,
 reduced-motion, etichette d'area sempre visibili, filtro per area con conteggi,
 HUD numero/nome/"quanto lo conosci"). PRIMA sezione di PlayerCardBody (480
 modale / 400 Rosa), resto della scheda invariato; findByName esportato da
-scheda.ts. Non ancora verificato a occhio nel browser. PROSSIMO: Fase 2
+scheda.ts. Primo sguardo dell'utente (screenshot): cervello che usciva a
+destra → spostato a sinistra del centro e alzato (viewOffset/zoom in
+Brain3D); SCHEDA OMOGENEA nel vetro blu notte (.pc-glass/.pc-h in index.css,
+Pannello e testata convertiti, doppioni numero/nome/conoscenza tolti, modale
+in gradiente notte); HEATMAP riscritta nello stile del prototipo (canvas
+verticale a strisce, gaussiane sulla griglia vera, sfocata <3 osservazioni) —
+vale per scheda, tavolo di trattativa e ovunque si usi HeatCard. PROSSIMO: Fase 2
 (prontezza 4 voci + minuti recenti + ultime 5 pagelle per giocatore,
 candidati, diagnosi, barra partita), poi Fase 3 (plancia di luce 3D, intesa
 informativa, minacce da matchupView, vice/preparatrice/analista).

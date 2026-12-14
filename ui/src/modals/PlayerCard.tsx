@@ -44,8 +44,8 @@ function Pannello({
   className?: string;
 }) {
   return (
-    <div className={`sub-card p-3 ${className}`}>
-      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">{title}</div>
+    <div className={`pc-glass p-4 ${className}`}>
+      <div className="pc-h mb-3">{title}</div>
       {children}
     </div>
   );
@@ -77,88 +77,77 @@ export function PlayerCardBody({
       {brain && (
         <Brain3D data={brain} accent={accent} shirt={v.shirt} height={embedded ? 400 : 480} />
       )}
-      {/* ---- Testata: numero, nome, chips | livello stimato ---- */}
-      <div className="mb-4 flex flex-wrap gap-4">
-        <div
-          className="flex w-20 shrink-0 flex-col items-center justify-center rounded-lg py-3"
-          style={{ background: `${accent}22`, border: `1px solid ${accent}55` }}
-        >
-          <span className="text-4xl font-black" style={{ color: accent }}>
-            {v.shirt ?? '—'}
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-            {v.posLabel}
-          </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-widest text-zinc-500">
-            {v.clubName}
-            {v.leagueName ? ` · ${v.leagueName}` : ''} · {v.age} anni · piede {v.foot} ·{' '}
-            {v.nationality}
-          </p>
-          <h3 className="truncate text-2xl font-black uppercase">{v.name}</h3>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {v.carattere.tags.map((t, i) => (
-              <span
-                key={t}
-                className="rounded-full border px-2.5 py-0.5 text-xs"
-                style={
-                  i === 0
-                    ? { borderColor: `${accent}88`, color: accent }
-                    : { borderColor: '#3f3f46', color: '#d4d4d8' }
-                }
-              >
-                {t}
-              </span>
-            ))}
-          </div>
-          <p className="mt-1.5 text-sm text-zinc-400">
-            {v.morale ? `${v.morale} · ` : ''}
-            {v.injury ? `🚑 ${v.injury}` : ''}
-          </p>
-          {/* Fase 2 (MODULE_MARKET §8.1-ter): il prestito in testata. */}
-          {v.loan && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-sky-800 bg-sky-950/50 px-2 py-0.5 text-sky-300">
-                {v.loan.borrowedByMe
-                  ? `in prestito dal ${v.loan.ownerName}`
-                  : v.loan.lentByMe
-                    ? 'tuo, in prestito da loro'
-                    : `in prestito dal ${v.loan.ownerName}`}{' '}
-                · rientro {v.loan.untilYear}
-              </span>
-              {v.loan.borrowedByMe && v.loan.optionFee != null && (
-                <button
-                  type="button"
-                  disabled={!marketView(session).window}
-                  title={
-                    marketView(session).window
-                      ? 'esercita il diritto di riscatto: il cartellino diventa tuo'
-                      : 'si riscatta a finestra di mercato aperta'
+      {/* ---- Testata: identità e livello stimato. Numero, nome e conoscenza
+              vivono nel riquadro del cervello (niente doppioni). ---- */}
+      <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="pc-glass flex min-w-0 items-center gap-4 p-4">
+          <div className="min-w-0 flex-1">
+            <div className="pc-h mb-2">Chi è</div>
+            <p className="text-sm text-zinc-300">
+              {v.posLabel} · {v.clubName}
+              {v.leagueName ? ` · ${v.leagueName}` : ''} · piede {v.foot} · {v.nationality}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {v.carattere.tags.map((t, i) => (
+                <span
+                  key={t}
+                  className="rounded-full border px-2.5 py-0.5 text-xs"
+                  style={
+                    i === 0
+                      ? { borderColor: `${accent}88`, color: accent }
+                      : { borderColor: '#3f3f46', color: '#d4d4d8' }
                   }
-                  onClick={() => setLoanMsg(redeemLoanAction(session, v.loan?.playerId ?? ''))}
-                  className="rounded border px-2 py-0.5 font-semibold transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-                  style={{ borderColor: accent, color: accent }}
                 >
-                  Riscatta · {M(v.loan.optionFee)}
-                </button>
-              )}
-              {loanMsg && <span className="text-zinc-400">{loanMsg}</span>}
+                  {t}
+                </span>
+              ))}
+            </div>
+            <p className="mt-1.5 text-sm text-zinc-400">
+              {v.morale ? `${v.morale} · ` : ''}
+              {v.injury ? `🚑 ${v.injury}` : ''}
+            </p>
+            {/* Fase 2 (MODULE_MARKET §8.1-ter): il prestito in testata. */}
+            {v.loan && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full border border-sky-800 bg-sky-950/50 px-2 py-0.5 text-sky-300">
+                  {v.loan.borrowedByMe
+                    ? `in prestito dal ${v.loan.ownerName}`
+                    : v.loan.lentByMe
+                      ? 'tuo, in prestito da loro'
+                      : `in prestito dal ${v.loan.ownerName}`}{' '}
+                  · rientro {v.loan.untilYear}
+                </span>
+                {v.loan.borrowedByMe && v.loan.optionFee != null && (
+                  <button
+                    type="button"
+                    disabled={!marketView(session).window}
+                    title={
+                      marketView(session).window
+                        ? 'esercita il diritto di riscatto: il cartellino diventa tuo'
+                        : 'si riscatta a finestra di mercato aperta'
+                    }
+                    onClick={() => setLoanMsg(redeemLoanAction(session, v.loan?.playerId ?? ''))}
+                    className="rounded border px-2 py-0.5 font-semibold transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{ borderColor: accent, color: accent }}
+                  >
+                    Riscatta · {M(v.loan.optionFee)}
+                  </button>
+                )}
+                {loanMsg && <span className="text-zinc-400">{loanMsg}</span>}
+              </div>
+            )}
+          </div>
+          {v.stats && v.minutesPossible > 0 && (
+            <div
+              className="hidden shrink-0 sm:block"
+              title={`${v.stats.minutes}' su ${v.minutesPossible}' possibili — per un giovane, giocare realizza il potenziale`}
+            >
+              <MinutesRing minutes={v.stats.minutes} possible={v.minutesPossible} />
             </div>
           )}
         </div>
-        {v.stats && v.minutesPossible > 0 && (
-          <div
-            className="hidden shrink-0 self-center sm:block"
-            title={`${v.stats.minutes}' su ${v.minutesPossible}' possibili — per un giovane, giocare realizza il potenziale`}
-          >
-            <MinutesRing minutes={v.stats.minutes} possible={v.minutesPossible} />
-          </div>
-        )}
-        <div className="w-full rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 sm:w-64">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-            Livello stimato
-          </div>
+        <div className="pc-glass p-4">
+          <div className="pc-h mb-1">Livello stimato</div>
           <div className="text-lg font-bold" style={{ color: accent }}>
             {v.gradino.label}
           </div>
@@ -190,15 +179,6 @@ export function PlayerCardBody({
           )}
           {v.etaNote && <div className="mt-1 text-xs text-zinc-400">{v.etaNote}</div>}
           {v.finestra && <div className="mt-1 text-xs text-amber-400">⚠ {v.finestra.text}</div>}
-          <div className="mt-2 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded bg-zinc-800">
-              <div
-                className="h-full rounded"
-                style={{ width: `${v.conoscenza.pct * 100}%`, background: accent }}
-              />
-            </div>
-            <span className="text-[11px] text-zinc-400">conoscenza: {v.conoscenza.label}</span>
-          </div>
           <details className="mt-2">
             <summary className="cursor-pointer text-[11px] text-zinc-500 hover:text-zinc-300">
               ⓘ La scala dei livelli
@@ -236,19 +216,17 @@ export function PlayerCardBody({
           const perc =
             v.percentiles && 'ready' in v.percentiles && v.percentiles.ready ? v.percentiles : null;
           return (
-            <div className="mb-4 flex flex-wrap items-start justify-center gap-x-10 gap-y-3">
+            <div className="pc-glass mb-4 flex flex-wrap items-start justify-center gap-x-10 gap-y-3 p-4">
               {perc && (
                 <div className="flex flex-col items-center">
-                  <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+                  <div className="pc-h justify-center">
                     percentili vs pari ruolo ({perc.peers} in lega)
                   </div>
                   <Radar metrics={perc.metrics} color={accent} size={220} glow />
                 </div>
               )}
               <div className="flex flex-col items-center">
-                <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
-                  la stagione in numeri (medie)
-                </div>
+                <div className="pc-h justify-center">la stagione in numeri (medie)</div>
                 {v.statsRadar ? (
                   <Radar metrics={v.statsRadar} color={accent} size={220} glow />
                 ) : (
@@ -298,17 +276,17 @@ export function PlayerCardBody({
         {/* ---- Atleta: misure, dati di gara, confronti — mai voti ---- */}
         <Pannello title="Atleta">
           <div className="space-y-1.5 text-sm">
-            <div className="flex justify-between border-b border-zinc-800 pb-1.5">
+            <div className="flex justify-between border-b border-white/10 pb-1.5">
               <span className="text-zinc-400">Altezza</span>
               <span className="font-bold">
                 {(v.atleta.altezza / 100).toFixed(2).replace('.', ',')} m
               </span>
             </div>
-            <div className="flex justify-between border-b border-zinc-800 pb-1.5">
+            <div className="flex justify-between border-b border-white/10 pb-1.5">
               <span className="text-zinc-400">Velocità di punta</span>
               <span className="font-bold">{v.atleta.velocita}</span>
             </div>
-            <div className="flex justify-between border-b border-zinc-800 pb-1.5">
+            <div className="flex justify-between border-b border-white/10 pb-1.5">
               <span className="text-zinc-400">Stacco</span>
               <span className="font-bold">
                 {v.atleta.stacco}
@@ -345,13 +323,13 @@ export function PlayerCardBody({
           )}
           <p className="mt-1 font-bold text-zinc-100">{v.carattere.summary}</p>
           {v.carattere.pro && (
-            <div className="mt-2 rounded border border-zinc-800 bg-zinc-900/70 p-2 text-sm">
+            <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-sm">
               <span className="font-bold text-emerald-400">Pro</span>
               <span className="text-zinc-300"> · {v.carattere.pro}</span>
             </div>
           )}
           {v.carattere.contro && (
-            <div className="mt-1.5 rounded border border-zinc-800 bg-zinc-900/70 p-2 text-sm">
+            <div className="mt-1.5 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-sm">
               <span className="font-bold text-amber-400">Contro</span>
               <span className="text-zinc-300"> · {v.carattere.contro}</span>
             </div>
@@ -362,7 +340,7 @@ export function PlayerCardBody({
         <Pannello title="Cosa dice lo staff">
           <div className="space-y-2">
             {v.staff.map((q) => (
-              <div key={q.text} className="rounded border border-zinc-800 bg-zinc-900/70 p-2.5">
+              <div key={q.text} className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
                 <p className="text-sm text-zinc-200">{q.text}</p>
                 <div className="mt-1 flex items-center justify-between text-[11px]">
                   <span className="text-zinc-500">{q.source}</span>
@@ -376,13 +354,13 @@ export function PlayerCardBody({
         {/* ---- Mercato ---- */}
         <Pannello title="Mercato">
           <div className="space-y-1.5 text-sm">
-            <div className="flex justify-between border-b border-zinc-800 pb-1.5">
+            <div className="flex justify-between border-b border-white/10 pb-1.5">
               <span className="text-zinc-400">Valore stimato</span>
               <span className="font-bold">
                 {M(v.mercato.valueLo)} – {M(v.mercato.valueHi)}
               </span>
             </div>
-            <div className="flex justify-between border-b border-zinc-800 pb-1.5">
+            <div className="flex justify-between border-b border-white/10 pb-1.5">
               <span className="text-zinc-400">Ingaggio</span>
               <span className="font-bold">
                 {v.mercato.wage
@@ -407,7 +385,7 @@ export function PlayerCardBody({
               </span>
             </div>
           </div>
-          <div className="mt-2 rounded border border-zinc-800 bg-zinc-900/70 p-2 text-sm text-zinc-300">
+          <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-sm text-zinc-300">
             {v.mercato.procuratore}
           </div>
         </Pannello>
@@ -549,7 +527,7 @@ export function PlayerCardBody({
           {!embedded && v.percentiles && 'ready' in v.percentiles && v.percentiles.ready ? (
             <div className="mt-2 flex justify-center">
               <div>
-                <div className="text-center text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+                <div className="pc-h justify-center">
                   percentili vs pari ruolo ({v.percentiles.peers} in lega)
                 </div>
                 <Radar metrics={v.percentiles.metrics} color={accent} />
@@ -589,7 +567,8 @@ export function PlayerCard({
       role="presentation"
     >
       <div
-        className="modal-pop max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-900 p-5"
+        className="modal-pop max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-[22px] border border-white/10 p-5"
+        style={{ background: 'linear-gradient(180deg,#0b1730,#060d1c)' }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
         role="presentation"

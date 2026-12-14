@@ -340,6 +340,17 @@ Prima sezione della scheda (modale e Rosa embedded), il resto invariato. Porting
   gruppo; dispose + `forceContextLoss` all'unmount; `prefers-reduced-motion` ferma
   impulsi, respiro e autorotazione; etichette delle aree sempre visibili (il colore
   non è mai l'unico segnale); filtro per area coi conteggi noti/totali.
+- **Ritocchi dopo il primo sguardo (feedback utente)**: cervello un filo a SINISTRA del
+  centro e sollevato sopra i filtri (viewOffset +6% x / +6% y, zoom 0.88) — prima
+  usciva dal bordo destro. **Scheda omogenea**: tutti i riquadri nel vetro blu notte
+  del cervello (`.pc-glass`, titoletti `.pc-h` col pallino d'accento), riquadri
+  interni `bg-white/4 border-white/10`, finestra modale in gradiente notte; la
+  testata perde i DOPPIONI (numero e nome stanno nell'HUD del cervello, la barra
+  della conoscenza nel riquadro «Quanto lo conosci») e diventa «Chi è» + «Livello
+  stimato». **Heatmap nello stile del prototipo**: campo verticale a strisce
+  (attacco in alto), calore da giallo ad arancio-rosso su canvas (somma di
+  gaussiane sulla griglia vera, normalizzata e colorata), righe bianche; sfocata
+  sotto le 3 osservazioni.
 
 ## 12. Cromatura dei menu (richiesta utente: "è tutto piatto" — IMPLEMENTATA)
 

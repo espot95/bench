@@ -452,10 +452,11 @@ export function Brain3D({
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // In copertina il cervello si sposta a destra per lasciare spazio al nome.
-      if (w > 760) camera.setViewOffset(w, h, -w * 0.13, -h * 0.03, w, h);
-      else camera.setViewOffset(w, h, 0, -h * 0.08, w, h);
-      camera.zoom = w < 600 ? 0.78 : 1;
+      // Cervello un filo a SINISTRA del centro (feedback utente: usciva a destra)
+      // e sollevato sopra la fila dei filtri; zoom che lo tiene intero nel riquadro.
+      if (w > 760) camera.setViewOffset(w, h, w * 0.06, h * 0.06, w, h);
+      else camera.setViewOffset(w, h, 0, h * 0.06, w, h);
+      camera.zoom = w < 600 ? 0.72 : 0.88;
       camera.updateProjectionMatrix();
     };
     const ro = new ResizeObserver(resize);

@@ -878,6 +878,33 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   border-radius: 14px;
 }
+/* La SCHEDA GIOCATORE in un solo vetro (richiesta utente: omogeneità col
+   cervello 3D) — blu notte del prototipo, bordo d'aria, riflesso in alto. */
+.pc-glass {
+  background: linear-gradient(180deg, rgba(22, 39, 72, 0.42), rgba(8, 14, 30, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 50px -36px rgba(0, 0, 0, 0.85);
+  border-radius: 18px;
+  backdrop-filter: blur(6px);
+}
+.pc-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #a9b7cc;
+}
+.pc-h::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--accent, #22a651);
+  box-shadow: 0 0 10px var(--accent, #22a651);
+}
 .stat-card {
   background: linear-gradient(180deg, rgba(39, 39, 42, 0.72), rgba(24, 24, 27, 0.55));
   border: 1px solid rgba(63, 63, 70, 0.6);
