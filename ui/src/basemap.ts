@@ -8,6 +8,7 @@
  */
 
 import * as L from 'leaflet';
+import { landFeatures } from './worldShapes';
 
 const OVERRIDE = import.meta.env.VITE_BASEMAP_URL as string | undefined;
 
@@ -19,8 +20,29 @@ export const BASEMAP = {
   darken: !OVERRIDE,
 } as const;
 
-/** Aggancia la basemap a una mappa Leaflet (attribuzione inclusa). */
+/**
+ * Aggancia la basemap a una mappa Leaflet (attribuzione inclusa). SOTTO le tessere
+ * c'è una base vettoriale inclusa nel gioco (docs/MODULE_DESKTOP.md §4): senza
+ * internet la mappa mostra terre e mari invece del vuoto.
+ */
 export function addBasemap(map: L.Map): void {
+  map.getContainer().style.background = '#0a1322';
+  if (!map.getPane('offlineBase')) {
+    const pane = map.createPane('offlineBase');
+    pane.style.zIndex = '150'; // sotto il tilePane (200)
+    pane.style.pointerEvents = 'none';
+  }
+  void landFeatures().then((fc) => {
+    try {
+      L.geoJSON(fc, {
+        pane: 'offlineBase',
+        interactive: false,
+        style: { color: '#2b3a52', weight: 0.7, fillColor: '#141c2b', fillOpacity: 1 },
+      }).addTo(map);
+    } catch {
+      // la mappa è già stata chiusa prima del caricamento: niente da fare
+    }
+  });
   L.tileLayer(BASEMAP.url, { attribution: BASEMAP.attribution, maxZoom: 19 }).addTo(map);
 }
 

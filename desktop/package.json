@@ -1,0 +1,15 @@
+{
+  "name": "bench-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Guscio desktop di bench (Electron) — prova pratica, docs/MODULE_DESKTOP.md",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:ui": "npm --prefix ../ui run build",
+    "app": "npm run build:ui && electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

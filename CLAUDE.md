@@ -45,5 +45,13 @@ npx tsx src/cli/index.ts manage --seed 42               # career interattiva da 
 npx tsx src/cli/index.ts simulate-career --seasons 5    # career automatica multi-stagione
 ```
 
+Guscio desktop (Electron, docs/MODULE_DESKTOP.md) — dalla cartella `desktop/`:
+
+```powershell
+npm install                       # una volta: scarica Electron
+npm run app                       # build della UI + apre l'app desktop
+$env:BENCH_SMOKE='1'; npx electron .   # collaudo automatico: esito "BENCH_SMOKE {...}", exit 0/1
+```
+
 Nota CLI: l'input interattivo usa un lettore a coda su `node:readline` (non
 `readline/promises`, che perde righe con stdin da pipe).

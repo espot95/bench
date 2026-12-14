@@ -2477,9 +2477,25 @@ check ., tsc motore, tsc ui, vitest --no-file-parallelism, vite build;
 concurrency che annulla la corsa precedente sullo stesso ramo, timeout 25'.
 Verificati in locale: biome sull'intero repo (escluso .github/modernize,
 hook di un'estensione esterna non tracciati) e npm ci su copie dei due
-lockfile (in sincrono). PROSSIMO: guscio Electron di prova + salvataggi su
-file + mappa offline; backlog dichiarato (coppe nel manage CLI, prestiti
-AI↔AI, ecc.).
+lockfile (in sincrono).
+GUSCIO DESKTOP — PROVA PRATICA (ok utente; docs/MODULE_DESKTOP.md,
+docs-first). desktop/ (pacchetto isolato, electron ^33): main.cjs serve
+ui/dist dal protocollo privilegiato app://bench/ (niente file://: i percorsi
+/assets di Vite), dev con BENCH_DEV_URL, contextIsolation+sandbox, niente
+navigazione esterna (link nel browser di sistema), protocollo chiuso dentro
+ui/dist; salvataggi su FILE in <userData>/saves (<id>.bench + <id>.meta.json,
+scrittura atomica tmp→.bak→rinomina, lettura col .bak se manca il
+principale, id solo [A-Za-z0-9_-]); preload.cjs espone window.benchDesktop.
+UI: ui/src/saves/file.ts (FileSaveStore, stesso contratto SaveStore) e
+localStore che sceglie da solo file/IndexedDB. MAPPA: base vettoriale
+world-atlas 50m (code-split, 754 KB) in un pane SOTTO le tessere in
+addBasemap → senza internet terre e mari invece del vuoto; mappe di città a
+zoom stradale = DECISIONE APERTA (pacchetto offline OSM / fornitore / mappe
+stilizzate). COLLAUDO BENCH_SMOKE=1 sull'app vera: OK (ponte, 89 elementi,
+giro salvataggi, traversal rifiutato). Comandi nel CLAUDE.md di radice.
+PROSSIMO: decisione sulle mappe di città; Web Worker; i18n; poi pacchetto
+installabile e Steamworks. Backlog dichiarato (coppe nel manage CLI,
+prestiti AI↔AI, ecc.).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

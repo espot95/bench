@@ -37,6 +37,22 @@ const ISO_N: Record<string, string> = {
   COL: '170',
 };
 
+let landCache: Promise<GeoJSON.FeatureCollection> | null = null;
+
+/**
+ * Tutte le nazioni a risoluzione 50m (docs/MODULE_DESKTOP.md §4): la base offline
+ * sotto le tessere. Caricata a parte (code-split), una volta sola.
+ */
+export function landFeatures(): Promise<GeoJSON.FeatureCollection> {
+  if (!landCache) {
+    landCache = import('world-atlas/countries-50m.json').then((m) => {
+      const topo = (m.default ?? m) as unknown as Topology<{ countries: GeometryCollection }>;
+      return feature(topo, topo.objects.countries) as unknown as GeoJSON.FeatureCollection;
+    });
+  }
+  return landCache;
+}
+
 let cache: Map<string, GeoJSON.Feature> | null = null;
 
 /** Il poligono della nazione (null se il codice non è mappato). */

@@ -4,6 +4,7 @@
  */
 
 import { type SaveFile, saveFromText, saveToText } from '../../../src/persistence/codec';
+import { FileSaveStore, desktopApi } from './file';
 import type { SaveStore, SaveSummary } from './store';
 
 const DB_NAME = 'bench-saves';
@@ -89,4 +90,9 @@ export class LocalSaveStore implements SaveStore {
   }
 }
 
-export const localStore = new LocalSaveStore();
+/**
+ * Il magazzino "locale": sul guscio desktop i FILE su disco (Steam Cloud,
+ * docs/MODULE_DESKTOP.md), nel browser IndexedDB. Il resto della UI non distingue.
+ */
+const desktop = desktopApi();
+export const localStore: SaveStore = desktop ? new FileSaveStore(desktop) : new LocalSaveStore();
