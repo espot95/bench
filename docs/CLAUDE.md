@@ -2460,8 +2460,26 @@ hash niente Math.random, renderer per istanza distrutto alla chiusura).
 FormationPitch: interruttore «Plancia 3D» (la 2D resta l'editor; click su
 colonna = selezione → candidati), anteprima olografica passando su candidati
 e cambi del vice, StaffCards in fondo. Non ancora verificato a occhio.
-PROSSIMO: ritocchi sulla lavagna dopo lo screenshot dell'utente; backlog
-dichiarato (coppe nel manage CLI, prestiti AI↔AI, ecc.).
+Ritocco leggibilità plancia (feedback utente): bug DPR — setSize(w,h,false)
+lasciava il canvas alla risoluzione interna (×densità) → campo fuori riquadro
+ed etichette staccate; corretto in Pitch3D e Brain3D (setSize con stile).
+Camere che inquadrano tutto il campo, riquadro 500×560, etichette piccole,
+intese: solide + 3 più fragili (o solo quelle del selezionato), legenda sotto.
+VALUTAZIONE INFRASTRUTTURA PER STEAM (richiesta utente, nessuna modifica):
+solidi motore puro/test/docs/astrazione SaveStore; bloccanti = guscio desktop
+(consigliato ELECTRON per WebGL uniforme e Steam Deck), salvataggi su FILE per
+Steam Cloud (può rendere superfluo Supabase per i salvataggi), mappa offline
+(oggi tile.openstreetmap.org), revisione nomi/marchi; poi CI, Web Worker,
+i18n, migrazioni dei salvataggi + scrittura atomica, chiave AI nel keychain.
+CI (primo passo, ok utente): .github/workflows/ci.yml — su push/PR/manuale,
+ubuntu + Node 22 con cache npm sui due lockfile, npm ci motore e ui, biome
+check ., tsc motore, tsc ui, vitest --no-file-parallelism, vite build;
+concurrency che annulla la corsa precedente sullo stesso ramo, timeout 25'.
+Verificati in locale: biome sull'intero repo (escluso .github/modernize,
+hook di un'estensione esterna non tracciati) e npm ci su copie dei due
+lockfile (in sincrono). PROSSIMO: guscio Electron di prova + salvataggi su
+file + mappa offline; backlog dichiarato (coppe nel manage CLI, prestiti
+AI↔AI, ecc.).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

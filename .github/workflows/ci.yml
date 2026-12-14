@@ -1,0 +1,56 @@
+# Verifiche automatiche di bench: gli stessi controlli dei "gate" locali
+# (docs/CLAUDE.md), a ogni push e a ogni pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Un push nuovo sullo stesso ramo annulla la verifica precedente ancora in corso.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Lint, tipi, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+
+      - name: Dipendenze (motore)
+        run: npm ci
+
+      - name: Dipendenze (interfaccia)
+        run: npm ci
+        working-directory: ui
+
+      - name: Stile e lint (biome)
+        run: npx biome check .
+
+      - name: Tipi del motore
+        run: npx tsc --noEmit
+
+      - name: Tipi dell'interfaccia
+        run: npx tsc --noEmit -p ui
+
+      # In sequenza: in parallelo la suite ha un problema noto (backlog in docs/CLAUDE.md).
+      - name: Test (vitest)
+        run: npx vitest run --no-file-parallelism
+
+      - name: Build dell'interfaccia
+        run: npx vite build
+        working-directory: ui
