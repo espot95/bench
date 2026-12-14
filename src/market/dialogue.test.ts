@@ -90,7 +90,7 @@ describe('il copione dei tavoli (MODULE_MARKET §8-quater)', () => {
   });
 
   it('no template asks for a placeholder outside the documented set', () => {
-    const known = new Set(['p', 'm', 'v', 'club', 'rival', 'gg', 'n', 'ask', 'sw', 'anni']);
+    const known = new Set(['p', 'm', 'v', 'club', 'rival', 'gg', 'n', 'ask', 'sw', 'anni', 'opt']);
     const scan = (pool: readonly string[]) => {
       for (const tpl of pool) {
         for (const m of tpl.matchAll(/\{(\w+)\}/g)) {

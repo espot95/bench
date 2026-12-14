@@ -28,6 +28,7 @@ import { applyBudgetPolicy, runWorldEconomy } from '../finances/season-economy.j
 import type { ClubSeasonAccounts } from '../finances/season-economy.js';
 import { settleUserSeason, syncUserBudgets } from '../finances/treasury.js';
 import { SQUAD_COMPOSITION, generatePlayer, makeContract } from '../generation/generate-world.js';
+import { processLoanReturns } from '../market/loans.js';
 import { decayRelations } from '../market/relations.js';
 import type { Rng } from '../rng/rng.js';
 import { COACH_DEV, coachDevBoost } from './coach-styles.js';
@@ -106,6 +107,8 @@ export interface OffseasonReport {
   youthCount: number;
   /** Season accounts per club (GAME_DESIGN §6.2), settled by the finances module. */
   accounts: ClubSeasonAccounts[];
+  /** Rientri e riscatti dei prestiti (MODULE_MARKET §8.1-ter) — headline d'estate. */
+  loanEvents?: string[];
 }
 
 /**
@@ -138,6 +141,9 @@ export function advanceOffseason(
   ageAndDevelop(world, rng, buildCoachInfluence(world, standingsByLeague), opts.minutesByPlayer);
   erodePotentials(world, opts.minutesByPlayer); // §11.12, passo 2-bis
   const retired = retire(world, rng);
+  // I prestiti scaduti rientrano PRIMA dei rinnovi: il proprietario decide sul
+  // suo contratto con il giocatore di nuovo in casa (MODULE_MARKET §8.1-ter).
+  const loanEvents = processLoanReturns(world, newYear, opts.userClubId);
   const released = renewOrRelease(world, rng, newYear, opts.userClubId);
   const youthCount = youthIntake(world, rng, newYear);
   const swaps = promoteRelegate(world, standingsByLeague);
@@ -152,7 +158,7 @@ export function advanceOffseason(
     const userClub = world.clubs.get(opts.userClubId);
     if (userClub) syncUserBudgets(world, userClub, newYear); // specchi sul bill NUOVO
   }
-  return { swaps, retired, released, youthCount, accounts };
+  return { swaps, retired, released, youthCount, accounts, loanEvents };
 }
 
 /**

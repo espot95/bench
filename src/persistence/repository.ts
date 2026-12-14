@@ -200,6 +200,7 @@ export function saveWorld(db: Db, world: World): void {
           clubSeasons: player.clubSeasons ?? null,
           titlesWithClub: player.titlesWithClub ?? null,
           bigSeasons: player.bigSeasons ?? null,
+          loan: player.loan ?? null,
         })
         .run();
     }
@@ -353,6 +354,7 @@ export function loadWorld(db: Db): World {
       clubSeasons: r.clubSeasons ?? undefined,
       titlesWithClub: r.titlesWithClub ?? undefined,
       bigSeasons: r.bigSeasons ?? undefined,
+      loan: (r.loan as Player['loan']) ?? undefined,
       contractId: null,
     });
     if (r.clubId) {

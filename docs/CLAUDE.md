@@ -2371,9 +2371,30 @@ LED, banner ULTIMA PAROLA, bivi accetta/rifiuta, badge a freddo/spinta.
 Copione: PRES.aFreddo/chiedeContropartita/contropartitaOk/bundleOffre,
 PRES_PLAIN.freddoNo/contropartitaRifiutata/bundleNo/bundleOk,
 AGENT.spingeSi/spingeNo. 6 test nuovi (negotiation.test.ts 19/19).
-FASE 2 IN RODMAP: prestiti come leva bidirezionale (secco/diritto di
-riscatto, "fammi crescere il tuo giovane") — docs-first, riapre il capitolo
-prestiti del backlog su scelta utente.
+FASE 2 — PRESTITI (ok utente; MODULE_MARKET §8.1-ter, docs-first). CORE:
+`Player.loan?: PlayerLoan {ownerClubId, untilYear, optionFee?}` — il giocatore
+STA nella rosa di chi lo schiera (formazione/minuti/ingaggio seguono da sé),
+cartellino del proprietario. PERSISTENZA: colonna JSON `loan` su players +
+mini-migrazione ALTER guardata in openSave (salvataggi vecchi validi;
+round-trip verde). MOTORE (src/market/loans.ts): LOANS {FEE_PCT 0.08,
+OPTION_MULT 1.05, MAX_AGE 23}; executeLoan (rose+record+canone a ledger),
+redeemLoan (riscatto fido-aware, contract.clubId passa), processLoanReturns
+nell'offseason (hook in progression PRIMA dei rinnovi; AI riscatta via hash se
+overall≥64 e budget; il club UTENTE mai in automatico) → headline in
+OffseasonReport.loanEvents → OffseasonSummary.loanNews → card "il giro dei
+prestiti" in OffseasonScreen. LEVE AL TAVOLO: askForLoan (U23 non incedibili
+con reparto ≥ ROLE_TARGET: canone+riscatto fissati, tavolo CHIUSO senza stage
+ingaggio — la firma passa da executeLoan in closeNegotiation, finestra
+obbligatoria, altrimenti il tavolo resta vivo); terza contromossa
+chiedePrestitoGiovane ("fammi crescere il tuo U21"): respondLoanAsk → floor
+×0.93, loanOutPlayerId sul deal, executeLoan buyer→seller (canone 0) in
+executeDeal. UI: sezione "Prestito" sul tavolo (secco/diritto), bivio del
+patto, badge prestito + bottone "Riscatta · xM" nella scheda giocatore
+(finestra aperta), scheda espone v.loan. Copione: PRES.prestitoSi/prestitoNo/
+chiedePrestitoGiovane + PLAIN.prestitoGiovaneOk/No. 6 test nuovi
+(loans.test.ts); fix regola spare: depth ≥ target (a organico pieno si
+presta). NON in questa fase (dichiarato): prestiti AI↔AI di mercato aperto,
+prestiti nel manage CLI.
 Moduli: src/market/negotiation.ts, src/market/dialogue.ts,
 src/market/negotiation.test.ts, ui/src/game/negotiation.ts,
 ui/src/MarketMap.tsx, docs/MODULE_MARKET.md.

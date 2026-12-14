@@ -44,10 +44,12 @@ import {
   shortlistRows,
   startNegotiation,
   swapCandidates,
+  tableAskLoan,
   tableBundle,
   tableBuyback,
   tableCounterAsk,
   tableInstallments,
+  tableLoanAsk,
   tableLoanBack,
   tableSwap,
   toggleShortlist,
@@ -1281,6 +1283,36 @@ function NegotiationTable({
               </div>
             </div>
           )}
+          {nv.loanAsk && nv.stage === 'fee' && (
+            <div className="mb-2 rounded-lg border border-teal-900/60 bg-teal-950/30 px-2.5 py-1.5 text-xs text-teal-200">
+              <Ic name="school" /> Il patto: <b>{nv.loanAsk.name}</b> va a giocare da loro UN ANNO
+              (prestito secco, rientra cresciuto) — e la richiesta scende.
+              <div className="mt-1.5 flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => {
+                    tableLoanAsk(session, playerId, true);
+                    refresh();
+                  }}
+                  className="rounded border border-emerald-700 px-2 py-0.5 font-semibold text-emerald-300 hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  Patto fatto
+                </button>
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => {
+                    tableLoanAsk(session, playerId, false);
+                    refresh();
+                  }}
+                  className="rounded border border-zinc-700 px-2 py-0.5 hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  Resta con me
+                </button>
+              </div>
+            </div>
+          )}
           {nv.bundle && !nv.bundle.accepted && nv.stage === 'fee' && (
             <div className="mb-2 rounded-lg border border-violet-900/60 bg-violet-950/30 px-2.5 py-1.5 text-xs text-violet-200">
               <Ic name="redeem" /> Ti offre anche <b>{nv.bundle.name}</b> per{' '}
@@ -1399,6 +1431,37 @@ function NegotiationTable({
                   Offri
                 </button>
               </div>
+              {/* Fase 2: il PRESTITO del target (solo giovani; chiude il tavolo). */}
+              {nv.loanAskable && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-2 text-xs">
+                  <span className="font-bold uppercase tracking-wide text-zinc-500">
+                    Prestito
+                    <Help text="Per i giovani (U23) puoi chiedere il PRESTITO invece dell'acquisto: canone basso, l'ingaggio lo paghi tu, rientra la prossima estate. Col DIRITTO DI RISCATTO fissi oggi il prezzo per tenerlo: lo eserciti dalla sua scheda a finestra aperta. Il presidente presta solo chi ha il reparto coperto — e se rifiuta, non si richiede." />
+                  </span>
+                  <button
+                    type="button"
+                    disabled={waiting}
+                    onClick={() => {
+                      tableAskLoan(session, playerId, false);
+                      refresh();
+                    }}
+                    className="rounded border border-zinc-700 px-1.5 py-0.5 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Chiedi prestito secco
+                  </button>
+                  <button
+                    type="button"
+                    disabled={waiting}
+                    onClick={() => {
+                      tableAskLoan(session, playerId, true);
+                      refresh();
+                    }}
+                    className="rounded border border-zinc-700 px-1.5 py-0.5 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Con diritto di riscatto
+                  </button>
+                </div>
+              )}
               {/* v3: la STRUTTURA dell'affare — scambi, recompra, prestito-ritorno, rate */}
               <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-2 text-xs">
                 <span className="font-bold uppercase tracking-wide text-zinc-500">

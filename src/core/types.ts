@@ -54,6 +54,18 @@ export interface TransferStatus {
   pricePressure: number;
 }
 
+/**
+ * Prestito in corso (MODULE_MARKET §8.1-ter): il giocatore STA nella rosa di
+ * chi lo schiera (playerIds — formazione, minuti e ingaggio lo seguono da sé),
+ * il cartellino resta di `ownerClubId`. Rientra nell'estate di `untilYear`.
+ */
+export interface PlayerLoan {
+  ownerClubId: ClubId;
+  untilYear: number;
+  /** Diritto di riscatto a favore del club che lo ha in prestito. */
+  optionFee?: number;
+}
+
 export interface Player {
   id: PlayerId;
   name: string;
@@ -99,6 +111,8 @@ export interface Player {
   bigSeasons?: number;
   /** Post-transfer settling-in (MODULE_MARKET §4); present only while adapting. */
   transferStatus?: TransferStatus;
+  /** Prestito in corso (MODULE_MARKET §8.1-ter); assente = giocatore di proprietà. */
+  loan?: PlayerLoan;
   contractId: ContractId | null;
 }
 

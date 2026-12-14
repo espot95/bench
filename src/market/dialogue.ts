@@ -6,7 +6,8 @@
  * Voci DERIVATE (mai memorizzate): il presidente dalla personalità vera
  * (coerente col "vecchio stampo" delle call), il procuratore dall'hash
  * dell'agenzia. Segnaposto: {p}=giocatore, {m}=cifra principale, {v}=valutazione,
- * {club}=controparte, {rival}, {gg}=giorni, {n}=numero generico.
+ * {club}=controparte, {rival}, {gg}=giorni, {n}=numero generico,
+ * {opt}=coda opzionale già formattata (es. " + riscatto a 3.2M", o vuota).
  *
  * Determinismo: i siti con RNG usano `speak` (rng.pick = 1 draw, come prima);
  * i siti che erano stringhe fisse usano `speakHash` (zero draw RNG).
@@ -470,6 +471,62 @@ export const PRES = {
       `"Se vi può interessare, {sw} è in uscita: {m} nel pacchetto e il discorso su {p} si alleggerisce."`,
     ],
   },
+  // PRESTITI (Fase 2): la risposta alla richiesta di prestito di un giovane.
+  prestitoSi: {
+    vulcanico: [
+      `"In prestito? E va bene, ma trattatemelo come un figlio: canone {m}{opt}. Se me lo rovinate vengo a riprendermelo di notte."`,
+      `"Il ragazzo deve giocare, su questo avete ragione. {m} di canone{opt}, e guai a farlo marcire in panchina."`,
+    ],
+    vecchioStampo: [
+      `"Un anno a farsi le ossa da voi può valere più di dieci allenamenti qui. {m} di canone{opt} — e mi raccomando, fatelo crescere."`,
+      `"Ai miei tempi si chiamava gavetta. Va bene: {m}{opt}, e lo rivoglio uomo."`,
+    ],
+    squalo: [
+      `"Il prestito è un investimento: {m} di canone{opt}, e se gioca il suo valore sale — per ME. Affare fatto."`,
+      `"Mi piace: voi lo fate giocare, io incasso {m}{opt} e il cartellino ingrassa. Firmiamo."`,
+    ],
+    diplomatico: [
+      `"Mi sembra la soluzione giusta per tutti: {m} di canone{opt}. Al ragazzo serve il campo."`,
+      `"Proposta sensata. {m}{opt}, e sentiamoci a fine stagione."`,
+    ],
+  },
+  prestitoNo: {
+    vulcanico: [
+      `"In PRESTITO? {p} mi serve QUI, altroché. O lo comprate o niente."`,
+      `"Non presto niente a nessuno, figuriamoci {p}. Cifre vere o arrivederci."`,
+    ],
+    vecchioStampo: [
+      `"{p} fa parte del progetto: qui gioca, qui cresce. Il prestito non se ne parla."`,
+      `"Lo capisco, ma no: {p} resta dov'è. Se volete parliamo di una cessione vera."`,
+    ],
+    squalo: [
+      `"Il prestito di {p} non mi rende: o cassa vera o il ragazzo resta a produrre valore qui."`,
+      `"Prestito? Il mio commercialista riderebbe. {p} si vende, non si presta."`,
+    ],
+    diplomatico: [
+      `"Temo di no: {p} rientra nei piani del mister per quest'anno. Una cessione, semmai."`,
+      `"Non è il profilo che prestiamo volentieri, mi spiace. Parliamo d'altro."`,
+    ],
+  },
+  // La TERZA contromossa: "fammi crescere il tuo giovane un anno".
+  chiedePrestitoGiovane: {
+    vulcanico: [
+      `"Facciamo così: su {p} posso scendere, MA voglio il vostro ragazzo, {sw}, qui da me un anno. Da noi gioca, da voi fa muffa."`,
+      `"Vi serve {p}? A me serve gioventù: {sw} in prestito secco fino a giugno, e il prezzo si addolcisce."`,
+    ],
+    vecchioStampo: [
+      `"Vi propongo un patto all'antica: {sw} viene a farsi le ossa da noi per una stagione — ve lo restituisco cresciuto — e su {p} vi vengo incontro."`,
+      `"Il vostro {sw} ha stoffa e da voi non gioca. Lasciatemelo un anno, e su {p} troviamo la quadra."`,
+    ],
+    squalo: [
+      `"Operazione a tre punte: voi prendete {p}, io prendo {sw} in prestito per la stagione, e la richiesta scende. Tutti guadagnano, soprattutto io."`,
+      `"Il vostro {sw} da me gioca trenta partite e raddoppia di valore — valore VOSTRO. In cambio, su {p} faccio un prezzo."`,
+    ],
+    diplomatico: [
+      `"Un'idea che aiuterebbe entrambi: {sw} in prestito da noi per un anno — minuti veri, ve lo curiamo — e su {p} trovo margine."`,
+      `"Se {sw} venisse a giocare da noi una stagione, su {p} potrei ragionare con più generosità."`,
+    ],
+  },
 } satisfies Record<string, VoicePool>;
 
 // Scene SENZA voce (contesto meccanico): pesca via hash, zero draw RNG.
@@ -555,6 +612,15 @@ export const PRES_PLAIN = {
   bundleOk: [
     `"Affare nell'affare: {sw} è vostro per {m}. E su {p}, come promesso, scendo: {ask}."`,
     `"{sw} viaggia con {p}: {m} per lui, e la richiesta scende a {ask}. Due firme, una cena."`,
+  ],
+  // Prestiti (Fase 2): le risposte al patto sul giovane.
+  prestitoGiovaneOk: [
+    `"{sw} da noi un anno: ve lo curo io, parola. E su {p} la richiesta scende a {ask}."`,
+    `"Affare all'antica: {sw} gioca qui fino a giugno e {p} vi costa {ask}. Stretta di mano."`,
+  ],
+  prestitoGiovaneNo: [
+    `"Ve lo tenete in panchina? Contenti voi. Ma su {p} torno rigido."`,
+    `"Peccato: avrebbe giocato ogni domenica. Il prezzo resta quello pieno."`,
   ],
 } as const;
 

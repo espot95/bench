@@ -5,11 +5,14 @@
 
 import { playerOverall } from '../../../src/core/ratings';
 import { bestAssignment } from '../../../src/engine/lineup';
+import { spendingRoom } from '../../../src/finances/treasury';
 import { isDeadlineDay, marketWindowOpen } from '../../../src/market/ai';
 import { presVoiceOf } from '../../../src/market/dialogue';
+import { executeLoan, redeemLoan } from '../../../src/market/loans';
 import {
   NEGOTIATION,
   type NegotiationState,
+  askForLoan,
   bookTrip,
   dealFromState,
   executeDeal,
@@ -23,6 +26,7 @@ import {
   resolveThink,
   respondBundle,
   respondCounterAsk,
+  respondLoanAsk,
   setInstallments,
 } from '../../../src/market/negotiation';
 import { contractYearsLeft } from '../../../src/market/transfers';
@@ -200,6 +204,21 @@ export function negotiationView(s: GameSession, playerId?: string) {
             accepted: st.bundleAccepted === true,
           }
         : null,
+    /** Fase 2: il tavolo chiuso come PRESTITO del target. */
+    loan: st.loan ? { fee: st.loan.fee, optionFee: st.loan.optionFee ?? null } : null,
+    /** Il prestito è ancora chiedibile (giovane, non già rifiutato)? */
+    loanAskable:
+      st.stage === 'fee' &&
+      st.loan === undefined &&
+      st.loanRefused !== true &&
+      (s.world.players.get(st.playerId)?.age ?? 99) <= 23,
+    /** Fase 2: il presidente chiede un TUO giovane in prestito (bivio). */
+    loanAsk:
+      st.wantsLoanPlayerId !== undefined
+        ? { id: st.wantsLoanPlayerId as string, name: st.wantsLoanPlayerName ?? '' }
+        : null,
+    /** Il giovane già pattuito in uscita (promemoria sul tavolo). */
+    loanOut: st.loanOutPlayerName ?? null,
     /** v2: la stima del TUO DS della zona d'accordo. */
     dsLo: st.dsLo ?? null,
     dsHi: st.dsHi ?? null,
@@ -303,6 +322,33 @@ export function tableSwap(s: GameSession, playerId: string, myPlayerId: string |
   );
 }
 
+/** Fase 2: chiedi il PRESTITO del target (secco o con diritto di riscatto). */
+export function tableAskLoan(s: GameSession, playerId: string, withOption: boolean): void {
+  const st = allTables(s).find((t) => (t.playerId as string) === playerId);
+  if (st) askForLoan(s.world, st, withOption, s.year);
+}
+
+/** Fase 2: la risposta al patto "fammi crescere il tuo giovane". */
+export function tableLoanAsk(s: GameSession, playerId: string, accept: boolean): void {
+  const st = allTables(s).find((t) => (t.playerId as string) === playerId);
+  if (st) respondLoanAsk(s.world, st, s.club, accept);
+}
+
+/** Fase 2: riscatta un giocatore che hai in prestito con diritto (dalla Rosa). */
+export function redeemLoanAction(s: GameSession, playerId: string): string {
+  const p = s.world.players.get(playerId as PlayerId);
+  if (!p) return 'Giocatore introvabile.';
+  const res = redeemLoan(s.world, s.club, p, s.year);
+  if (!res.ok) return `Niente riscatto: ${res.reason}.`;
+  refreshTreasury(s);
+  gazzetta(
+    s,
+    s.runner.isFinished() ? 0 : s.runner.nextRound(),
+    `RISCATTATO: ${p.name} è del ${s.club.name} a titolo definitivo (${(res.fee / 1e6).toFixed(1)}M).`,
+  );
+  return `${p.name} è tuo a titolo definitivo: ${(res.fee / 1e6).toFixed(1)}M al vecchio club.`;
+}
+
 /** v4: la risposta alla contromossa del presidente (ti chiede un TUO giocatore). */
 export function tableCounterAsk(s: GameSession, playerId: string, accept: boolean): void {
   const st = allTables(s).find((t) => (t.playerId as string) === playerId);
@@ -366,6 +412,40 @@ export function closeNegotiation(s: GameSession, playerId: string): string {
   if (!st) return '';
   s.negotiations = allTables(s).filter((t) => t !== st);
   if (st.stage !== 'done') return 'Il tavolo si chiude senza accordo.';
+  // Fase 2: il tavolo chiuso come PRESTITO firma qui (niente executeDeal).
+  if (st.loan) {
+    const roundL = s.runner.isFinished() ? 0 : s.runner.nextRound();
+    const totalL = s.runner.totalRounds();
+    const windowL = !s.runner.isFinished() && marketWindowOpen(roundL, totalL) !== null;
+    const player = s.world.players.get(st.playerId);
+    const seller = s.world.clubs.get(st.sellerClubId);
+    if (!windowL) {
+      s.negotiations = [...allTables(s), st]; // il tavolo resta vivo: si firma in finestra
+      return 'I prestiti si firmano a finestra aperta: il tavolo resta vivo nell’hub.';
+    }
+    if (!player || !seller || !seller.playerIds.includes(player.id))
+      return 'L’affare sfuma: il giocatore non è più lì.';
+    if (s.club.playerIds.length >= NEGOTIATION.SQUAD_CAP)
+      return `L’affare sfuma: rosa piena (${NEGOTIATION.SQUAD_CAP}).`;
+    if (spendingRoom(s.world, s.club, s.year) < st.loan.fee)
+      return 'L’affare sfuma: il canone sfora il fido.';
+    executeLoan(
+      s.world,
+      seller,
+      s.club,
+      player,
+      { fee: st.loan.fee, optionFee: st.loan.optionFee, untilYear: s.year + 1 },
+      s.year,
+    );
+    s.runner.setLineup(s.club.id, bestAssignment(s.club, s.world));
+    refreshTreasury(s);
+    gazzetta(
+      s,
+      roundL,
+      `PRESTITO: ${st.playerName} arriva al ${s.club.name} dal ${st.sellerName} (canone ${(st.loan.fee / 1e6).toFixed(1)}M${st.loan.optionFee ? `, diritto a ${(st.loan.optionFee / 1e6).toFixed(1)}M` : ''}).`,
+    );
+    return `${st.playerName} è tuo IN PRESTITO per la stagione${st.loan.optionFee ? ` con diritto di riscatto a ${(st.loan.optionFee / 1e6).toFixed(1)}M` : ''} — canone ${(st.loan.fee / 1e6).toFixed(1)}M.`;
+  }
   const deal = dealFromState(st);
   if (!deal) return 'Il tavolo si chiude senza accordo.';
   // v3: prestito-ritorno — l'affare è chiuso ma il ragazzo resta lì un anno.
@@ -403,9 +483,11 @@ export function closeNegotiation(s: GameSession, playerId: string): string {
   refreshTreasury(s);
   fulfilPromises(s, deal.playerId as string, round);
   s.shortlist = (s.shortlist ?? []).filter((id) => id !== (deal.playerId as string));
-  const bundleNote = deal.bundlePlayerName
-    ? ` Nel pacchetto arriva anche ${deal.bundlePlayerName} (${((deal.bundleFee ?? 0) / 1e6).toFixed(1)}M).`
-    : '';
+  const bundleNote = `${
+    deal.bundlePlayerName
+      ? ` Nel pacchetto arriva anche ${deal.bundlePlayerName} (${((deal.bundleFee ?? 0) / 1e6).toFixed(1)}M).`
+      : ''
+  }${deal.loanOutPlayerName ? ` ${deal.loanOutPlayerName} va da loro in prestito per un anno.` : ''}`;
   s.news = [
     ...(s.news ?? []),
     {

@@ -747,6 +747,19 @@ export function schedaView(s: GameSession, name: string) {
     leagueName: owner ? leagueOfClub(s.world, owner.id).name : null,
     shirt: shirtOf(s, p, owner),
     mine,
+    /** Fase 2 (MODULE_MARKET §8.1-ter): prestito in corso, per badge e riscatto. */
+    loan: p.loan
+      ? {
+          playerId: p.id as string,
+          ownerName: s.world.clubs.get(p.loan.ownerClubId)?.name ?? '—',
+          untilYear: p.loan.untilYear,
+          optionFee: p.loan.optionFee ?? null,
+          /** Lo hai TU in prestito (puoi riscattare se c'è il diritto). */
+          borrowedByMe: mine,
+          /** È un TUO giocatore prestato fuori (owner = tu). */
+          lentByMe: (p.loan.ownerClubId as string) === (s.club.id as string),
+        }
+      : null,
     conoscenza: c,
     gradino,
     forbice,

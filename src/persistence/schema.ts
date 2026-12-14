@@ -120,6 +120,8 @@ export const players = sqliteTable('players', {
   clubSeasons: integer('club_seasons'),
   titlesWithClub: integer('titles_with_club'),
   bigSeasons: integer('big_seasons'),
+  /** Prestito in corso come JSON (MODULE_MARKET §8.1-ter); null = di proprietà. */
+  loan: text('loan', { mode: 'json' }),
 });
 
 export const contracts = sqliteTable('contracts', {
@@ -233,7 +235,7 @@ export const CREATE_TABLES_SQL = `
     attributes TEXT NOT NULL, personality TEXT, injury_proneness REAL, morale REAL,
     trained_club_id TEXT, agency_id TEXT,
     ramp_total INTEGER, ramp_remaining INTEGER, price_pressure INTEGER,
-    club_seasons INTEGER, titles_with_club INTEGER, big_seasons INTEGER
+    club_seasons INTEGER, titles_with_club INTEGER, big_seasons INTEGER, loan TEXT
   );
   CREATE TABLE IF NOT EXISTS contracts (
     id TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id),

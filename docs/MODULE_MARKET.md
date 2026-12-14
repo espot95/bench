@@ -177,6 +177,50 @@ quando l'ultimatum è sul tavolo, bivi accetta/rifiuta per le contromosse,
 badge "a freddo" / "il giocatore spinge" / "giocatore freddo" in testata.
 6 test nuovi in negotiation.test.ts (incluso: annunciato = numeri identici).
 
+### 8.1-ter PRESTITI come leva (Fase 2, richiesta utente)
+
+**Stato (core, docs-first)**: `Player.loan?: PlayerLoan { ownerClubId, untilYear,
+optionFee? }` — il giocatore STA nella rosa di chi lo ha in prestito (playerIds:
+così formazione, minuti e monte ingaggi lo seguono da sé — l'ingaggio lo paga
+chi lo schiera), il cartellino resta di `ownerClubId`. Persistenza: colonna
+JSON nullable `loan` su players, con mini-migrazione `ALTER TABLE` guardata in
+`openSave` (i salvataggi vecchi restano validi).
+
+**Motore (`src/market/loans.ts`)**: costanti `LOANS` — canone `FEE_PCT` 0.08 ×
+valutazione; riscatto pattuito `OPTION_MULT` 1.05 × valutazione; si prestano
+solo under `MAX_AGE` 23 non incedibili e con reparto coperto.
+- `executeLoan(world, owner, borrower, player, { fee, optionFee?, untilYear })`:
+  sposta playerIds, scrive `player.loan`, canone a ledger (transfer_in/out,
+  nota "prestito").
+- `redeemLoan(world, borrower, player, year)`: esercita il diritto — paga
+  `optionFee` (fido-aware), ledger pieni, `contract.clubId` passa al club,
+  `loan` si cancella.
+- `processLoanReturns(world, newYear, userClubId?)`: nell'offseason i prestiti
+  scaduti RIENTRANO (playerIds al proprietario, loan via); l'AI col diritto
+  riscatta via hash deterministico se il ragazzo vale e il budget copre; il
+  club UTENTE non viene mai riscattato in automatico — decide lui col bottone.
+  Headline in `OffseasonReport.loanEvents` (campo opzionale).
+
+**Le due leve al tavolo (negotiation v4b)**:
+- **Chiedi il prestito** (`askForLoan(world, state, buyer, withOption, year)`):
+  solo under 23 non incedibili; il presidente accetta se il reparto è coperto
+  (altrimenti `PRES.prestitoNo`), fissa canone e (se chiesto) riscatto ai
+  moltiplicatori e CHIUDE il tavolo (stage done, `state.loan` sui termini) —
+  niente trattativa ingaggio: il contratto resta il suo, lo paghi tu. La
+  chiusura passa da `executeLoan`, non da `executeDeal`.
+- **"Fammi crescere il tuo giovane"** (`chiedePrestitoGiovane`, terza
+  contromossa): a gap largo il presidente può chiedere un TUO under 21 in
+  prestito secco di un anno come condizione: accetti (`respondLoanAsk`) → floor
+  ×0.93 e il giovane parte col deal (`loanOutPlayerId` su `AgreedDeal`,
+  eseguito in `executeDeal` dopo il colpo principale, canone 0); rifiuti →
+  mood −0.04, una volta sola.
+
+**UI**: bottone "Chiedi in prestito" (secco / con diritto) sul tavolo per gli
+under 23; bivio per il giovane chiesto; in Rosa il prestato IN ha il badge
+"in prestito" e, se c'è il diritto, il bottone "Riscatta (xM)" a finestra
+aperta; i rientri compaiono tra le notizie d'estate. NON in questa fase:
+prestiti AI↔AI di mercato aperto, prestiti nel manage CLI (diario).
+
 ### 8.2 Status di mercato (`playerMarketStatus`)
 Derivato (mai memorizzato) da rosa e finanze del venditore:
 - **incedibile**: top-2 del club per overall E reparto non in surplus E cassa sana →

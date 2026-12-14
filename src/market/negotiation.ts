@@ -22,6 +22,7 @@ import {
   speak,
   speakHash,
 } from './dialogue.js';
+import { LOANS, executeLoan, loanTerms } from './loans.js';
 import { RELATIONS, relationBetween } from './relations.js';
 import { askingPrice, contractYearsLeft, executeTransfer, playerAcceptsMove } from './transfers.js';
 import { agencyCommissionFor, baseMarketValue, expectedWage, offeredYears } from './value.js';
@@ -211,6 +212,18 @@ export interface NegotiationState {
   bundleRefused?: boolean;
   /** Indice del log da cui parte la chat del procuratore (stage ingaggio). */
   agentLogFrom?: number;
+  // ---- Fase 2: i PRESTITI come leva ----
+  /** Il tavolo si è chiuso come PRESTITO del target (canone + eventuale riscatto). */
+  loan?: { fee: number; optionFee?: number };
+  /** Il prestito è stato rifiutato: non si richiede. */
+  loanRefused?: boolean;
+  /** Il presidente CHIEDE un tuo giovane in prestito secco (bivio aperto). */
+  wantsLoanPlayerId?: PlayerId;
+  wantsLoanPlayerName?: string;
+  loanOutRefused?: boolean;
+  /** Il giovane concesso: parte col deal, prestito secco di un anno. */
+  loanOutPlayerId?: PlayerId;
+  loanOutPlayerName?: string;
   log: NegotiationEvent[];
 }
 
@@ -712,6 +725,7 @@ function maybeCounterMove(
 ): void {
   if (state.stage !== 'fee') return;
   if (state.wantsPlayerId !== undefined || state.bundlePlayerId !== undefined) return;
+  if (state.wantsLoanPlayerId !== undefined) return;
   if (state.wantsRefused === true || state.bundleRefused === true) return;
   if (state.swapPlayerId !== undefined) return; // una contropartita c'è già
   if (state.round < 2) return;
@@ -757,6 +771,29 @@ function maybeCounterMove(
     return;
   }
 
+  // (c) Fase 2 — "fammi crescere il tuo giovane": un TUO under 21 in prestito
+  // secco di un anno come condizione, e su {p} il prezzo si addolcisce.
+  if (state.loanOutPlayerId === undefined && state.loanOutRefused !== true) {
+    const youngsters = buyer.playerIds
+      .map((id) => world.players.get(id))
+      .filter((q): q is Player => q !== undefined)
+      .filter((q) => q.age <= 21 && q.potential >= 68)
+      .sort((a, b) => b.potential - a.potential);
+    const young = youngsters[Math.floor(hash01(`${key}|pick3`) * Math.min(3, youngsters.length))];
+    if (young && seller.playerIds.length < NEGOTIATION.SQUAD_CAP && hash01(`${key}|mode3`) < 0.45) {
+      state.wantsLoanPlayerId = young.id;
+      state.wantsLoanPlayerName = young.name;
+      state.log.push({
+        who: 'venditore',
+        text: speakHash(`${key}|loanask`, PRES.chiedePrestitoGiovane[voice], {
+          sw: young.name,
+          p: state.playerName,
+        }),
+      });
+      return;
+    }
+  }
+
   // (b) Ti OFFRE un suo esubero nel pacchetto (sconto da svuota-spogliatoio).
   const surplus = seller.playerIds
     .map((id) => world.players.get(id))
@@ -785,6 +822,103 @@ function maybeCounterMove(
       }),
     });
   }
+}
+
+/**
+ * CHIEDI IL PRESTITO del target (Fase 2): solo giovani non incedibili con
+ * reparto coperto. Se il presidente accetta fissa canone (e riscatto se
+ * chiesto) e il tavolo si CHIUDE: niente trattativa ingaggio — il contratto
+ * resta il suo, lo paghi tu. La firma passa da executeLoan, non da executeDeal.
+ */
+export function askForLoan(
+  world: World,
+  state: NegotiationState,
+  withOption: boolean,
+  year: number,
+): NegotiationState {
+  if (state.stage !== 'fee' || state.loan !== undefined || state.loanRefused === true) return state;
+  const seller = world.clubs.get(state.sellerClubId);
+  const player = world.players.get(state.playerId);
+  if (!seller || !player) return state;
+  const voice = presVoiceOf(presidentOf(world, seller.id), seller.id as string);
+  state.log.push({
+    who: 'tu',
+    text: `Proponi il PRESTITO di ${state.playerName}${withOption ? ' con diritto di riscatto' : ' secco'}.`,
+  });
+  // Reparto coperto = può farne a meno un anno: a organico pieno (target) il
+  // giovane si presta, sotto target serve lui e il prestito si nega.
+  const depth = seller.playerIds
+    .map((id) => world.players.get(id))
+    .filter((q): q is Player => q !== undefined && q.position === player.position).length;
+  const spare = depth >= (ROLE_TARGET[player.position] ?? 3);
+  if (player.age > LOANS.MAX_AGE || state.status === 'incedibile' || !spare) {
+    state.loanRefused = true;
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${state.playerId}|loanno|${year}`, PRES.prestitoNo[voice], {
+        p: state.playerName,
+      }),
+    });
+    return state;
+  }
+  const terms = loanTerms(world, player, year);
+  state.loan = withOption ? { fee: terms.fee, optionFee: terms.optionFee } : { fee: terms.fee };
+  state.stage = 'done';
+  state.agreedFee = terms.fee;
+  const contract = player.contractId ? world.contracts.get(player.contractId) : undefined;
+  state.agreedWage = contract?.wage ?? expectedWage(playerOverall(player), player.age);
+  state.commission = 0;
+  state.log.push({
+    who: 'venditore',
+    text: speakHash(`${state.playerId}|loansi|${year}`, PRES.prestitoSi[voice], {
+      m: M(terms.fee),
+      opt: withOption ? ` + riscatto a ${M(terms.optionFee)}` : '',
+      p: state.playerName,
+    }),
+  });
+  return state;
+}
+
+/** La tua risposta al patto "fammi crescere il tuo giovane" (Fase 2). */
+export function respondLoanAsk(
+  world: World,
+  state: NegotiationState,
+  buyer: Club,
+  accept: boolean,
+): NegotiationState {
+  if (state.stage !== 'fee' || state.wantsLoanPlayerId === undefined) return state;
+  const name = state.wantsLoanPlayerName ?? '';
+  if (!accept || !buyer.playerIds.includes(state.wantsLoanPlayerId)) {
+    state.log.push({ who: 'tu', text: `${name} resta a casa: niente prestito.` });
+    state.log.push({
+      who: 'venditore',
+      text: speakHash(`${state.playerId}|loNo`, PRES_PLAIN.prestitoGiovaneNo, {
+        sw: name,
+        p: state.playerName,
+      }),
+    });
+    state.mood = Math.max(0, state.mood - 0.04);
+    state.loanOutRefused = true;
+    state.wantsLoanPlayerId = undefined;
+    state.wantsLoanPlayerName = undefined;
+    return state;
+  }
+  state.loanOutPlayerId = state.wantsLoanPlayerId;
+  state.loanOutPlayerName = name;
+  state.floor = R100(state.floor * 0.93);
+  state.ask = Math.max(state.floor, R100(state.ask * 0.97));
+  state.log.push({ who: 'tu', text: `Patto fatto: ${name} va a giocare da loro un anno.` });
+  state.log.push({
+    who: 'venditore',
+    text: speakHash(`${state.playerId}|loOk`, PRES_PLAIN.prestitoGiovaneOk, {
+      sw: name,
+      p: state.playerName,
+      ask: M(state.ask),
+    }),
+  });
+  state.wantsLoanPlayerId = undefined;
+  state.wantsLoanPlayerName = undefined;
+  return state;
 }
 
 /** La tua risposta alla RICHIESTA di contropartita (v4): accetti o la respingi. */
@@ -1270,6 +1404,9 @@ export interface AgreedDeal {
   bundlePlayerId?: PlayerId;
   bundlePlayerName?: string;
   bundleFee?: number;
+  /** Fase 2: il TUO giovane pattuito in prestito secco al venditore (un anno). */
+  loanOutPlayerId?: PlayerId;
+  loanOutPlayerName?: string;
   /** Prestito-ritorno: il guscio esegue l'affare solo da quest'anno in poi. */
   arrivalYear?: number;
 }
@@ -1295,6 +1432,8 @@ export function dealFromState(state: NegotiationState): AgreedDeal | null {
     bundlePlayerId: state.bundleAccepted === true ? state.bundlePlayerId : undefined,
     bundlePlayerName: state.bundleAccepted === true ? state.bundlePlayerName : undefined,
     bundleFee: state.bundleAccepted === true ? state.bundleFee : undefined,
+    loanOutPlayerId: state.loanOutPlayerId,
+    loanOutPlayerName: state.loanOutPlayerName,
   };
 }
 
@@ -1385,6 +1524,17 @@ export function executeDeal(
       0,
       year,
     );
+  }
+  // 2-ter) Fase 2: il giovane pattuito parte in PRESTITO SECCO di un anno.
+  if (deal.loanOutPlayerId !== undefined) {
+    const young = world.players.get(deal.loanOutPlayerId);
+    if (
+      young &&
+      buyer.playerIds.includes(deal.loanOutPlayerId) &&
+      seller.playerIds.length < NEGOTIATION.SQUAD_CAP
+    ) {
+      executeLoan(world, buyer, seller, young, { fee: 0, untilYear: year + 1 }, year);
+    }
   }
   // 3) Recompra: la clausola vive sul contratto nuovo (il venditore può riprenderselo).
   if (deal.buybackFee !== undefined) {

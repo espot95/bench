@@ -18,6 +18,13 @@ export function openSave(path: string): SaveHandle {
   sqlite.pragma('journal_mode = WAL');
   sqlite.pragma('foreign_keys = ON');
   sqlite.exec(schema.CREATE_TABLES_SQL);
+  // Mini-migrazioni additive (MODULE_MARKET §8.1-ter): i salvataggi vecchi non
+  // hanno le colonne nuove — l'ALTER è idempotente via catch (duplicate column).
+  try {
+    sqlite.exec('ALTER TABLE players ADD COLUMN loan TEXT');
+  } catch {
+    // colonna già presente: salvataggio nuovo o già migrato
+  }
   const db = drizzle(sqlite, { schema });
   return { db, sqlite, close: () => sqlite.close() };
 }

@@ -163,6 +163,18 @@ export function OffseasonScreen({
             </div>
           )}
 
+          {/* prestiti: rientri e riscatti (MODULE_MARKET §8.1-ter) */}
+          {s.loanNews.length > 0 && (
+            <div className={`${card} d2 md:col-span-2`}>
+              <div className={h}>il giro dei prestiti</div>
+              <ul className="mt-2 space-y-1 text-sm">
+                {s.loanNews.map((n) => (
+                  <li key={n}>🔁 {n}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* verdetti del mondo */}
           <div className={`${card} d3 md:col-span-2`}>
             <div className={h}>i verdetti</div>

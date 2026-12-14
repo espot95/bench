@@ -10,13 +10,13 @@
  * in alto al centro, cubotti e tabelle sotto). La modale resta un guscio.
  */
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { HeatCard } from '../Heatmap';
 import { Ic } from '../Ic';
 import { Radar } from '../Radar';
 import { MinutesRing, Spark } from '../Spark';
 import { useEscape } from '../bits';
-import { type GameSession, schedaView } from '../game';
+import { type GameSession, marketView, redeemLoanAction, schedaView } from '../game';
 
 const GIUDIZIO_COLOR: Record<string, { text: string; bar: string }> = {
   Eccellente: { text: '#34d399', bar: '#34d399' },
@@ -63,6 +63,8 @@ export function PlayerCardBody({
   /** true = layout da pannello (Rosa): radar percentili in alto al centro. */
   embedded?: boolean;
 }) {
+  // Fase 2 (prestiti): il riscatto rinfresca la scheda in loco.
+  const [loanMsg, setLoanMsg] = useState<string | null>(null);
   const v = schedaView(session, name);
   if (!v) return null;
   const M = (x: number) => `${(x / 1e6).toFixed(1)}M`;
@@ -108,6 +110,36 @@ export function PlayerCardBody({
             {v.morale ? `${v.morale} · ` : ''}
             {v.injury ? `🚑 ${v.injury}` : ''}
           </p>
+          {/* Fase 2 (MODULE_MARKET §8.1-ter): il prestito in testata. */}
+          {v.loan && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-full border border-sky-800 bg-sky-950/50 px-2 py-0.5 text-sky-300">
+                {v.loan.borrowedByMe
+                  ? `in prestito dal ${v.loan.ownerName}`
+                  : v.loan.lentByMe
+                    ? 'tuo, in prestito da loro'
+                    : `in prestito dal ${v.loan.ownerName}`}{' '}
+                · rientro {v.loan.untilYear}
+              </span>
+              {v.loan.borrowedByMe && v.loan.optionFee != null && (
+                <button
+                  type="button"
+                  disabled={!marketView(session).window}
+                  title={
+                    marketView(session).window
+                      ? 'esercita il diritto di riscatto: il cartellino diventa tuo'
+                      : 'si riscatta a finestra di mercato aperta'
+                  }
+                  onClick={() => setLoanMsg(redeemLoanAction(session, v.loan?.playerId ?? ''))}
+                  className="rounded border px-2 py-0.5 font-semibold transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  style={{ borderColor: accent, color: accent }}
+                >
+                  Riscatta · {M(v.loan.optionFee)}
+                </button>
+              )}
+              {loanMsg && <span className="text-zinc-400">{loanMsg}</span>}
+            </div>
+          )}
         </div>
         {v.stats && v.minutesPossible > 0 && (
           <div

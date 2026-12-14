@@ -176,6 +176,8 @@ export interface OffseasonSummary {
   bonusPaid: number;
   /** Notizie sponsor del conguaglio (MODULE_SPONSORS §5): rotture, scadenze, piazza. */
   sponsorNews: string[];
+  /** Rientri e riscatti dei prestiti che toccano il club (MODULE_MARKET §8.1-ter). */
+  loanNews: string[];
 }
 
 /**
@@ -244,6 +246,7 @@ export function offseasonSummary(
     youthCount: closed.report.youthCount,
     bonusPaid: closed.bonusPaid.get(club.id) ?? 0,
     sponsorNews: closed.sponsorResult.headlines,
+    loanNews: (closed.report.loanEvents ?? []).filter((h) => h.includes(club.name)),
   };
 }
 
