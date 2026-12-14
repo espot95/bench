@@ -264,7 +264,7 @@ export function FormationPitch({
             (() => {
               const pv = planciaView(session, phase);
               return (
-                <div className="w-[580px] max-w-[calc(100vw-3rem)]">
+                <div className="w-[500px] max-w-[calc(100vw-3rem)]">
                   <Pitch3D
                     slots={pv.slots}
                     links={pv.links}
@@ -272,7 +272,7 @@ export function FormationPitch({
                     sel={selected?.kind === 'xi' ? selected.id : null}
                     ghost={ghost}
                     onPick={(pid) => setSelected({ kind: 'xi', id: pid })}
-                    height={640}
+                    height={560}
                   />
                 </div>
               );

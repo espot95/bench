@@ -450,13 +450,15 @@ export function Brain3D({
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
-      renderer.setSize(w, h, false);
+      // Anche lo STILE del canvas (default di setSize): senza, il canvas si
+      // mostrava alla risoluzione interna (× densità dello schermo) e strabordava.
+      renderer.setSize(w, h);
       camera.aspect = w / h;
       // Cervello un filo a SINISTRA del centro (feedback utente: usciva a destra)
       // e sollevato sopra la fila dei filtri; zoom che lo tiene intero nel riquadro.
       if (w > 760) camera.setViewOffset(w, h, w * 0.06, h * 0.06, w, h);
       else camera.setViewOffset(w, h, 0, h * 0.06, w, h);
-      camera.zoom = w < 600 ? 0.72 : 0.88;
+      camera.zoom = w < 600 ? 0.8 : 1;
       camera.updateProjectionMatrix();
     };
     const ro = new ResizeObserver(resize);

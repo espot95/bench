@@ -20,10 +20,11 @@ const FW = 6.8;
 const FL = 10.5;
 const KEYS = ['fisico', 'ritmo', 'testa', 'tattica'] as const;
 type CamName = 'porta' | 'alto' | 'panchina';
+// Viste che inquadrano il campo INTERO (feedback utente: troppo grande).
 const CAMS: Record<CamName, { pos: [number, number, number]; target: [number, number, number] }> = {
-  porta: { pos: [0, 9.2, 11.6], target: [0, 0, -0.6] },
-  alto: { pos: [0, 15.5, 0.8], target: [0, 0, -0.2] },
-  panchina: { pos: [11.5, 5.4, 2.4], target: [0, 0, -0.3] },
+  porta: { pos: [0, 12.5, 12.8], target: [0, 0, -0.3] },
+  alto: { pos: [0, 18, 0.9], target: [0, 0, 0] },
+  panchina: { pos: [13.5, 7.5, 2.4], target: [0, 0, -0.2] },
 };
 
 const toWorld = (x: number, y: number) =>
@@ -216,6 +217,8 @@ interface Ctx {
     a: string;
     b: string;
     c: number;
+    /** Fra le 3 coppie più fragili: visibile anche senza selezione. */
+    worst: boolean;
   }[];
   threats: {
     g: THREE.Group;
@@ -536,7 +539,10 @@ export function Pitch3D({ slots, links, threats, sel, ghost, onPick, height = 60
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
-      renderer.setSize(w, h, false);
+      // Anche lo STILE del canvas (default di setSize): senza, il canvas si
+      // mostrava alla risoluzione interna (× densità dello schermo), il campo
+      // usciva dal riquadro e le etichette non stavano sulle colonne.
+      renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.fov = w / h < 0.8 ? 52 : 40;
       camera.updateProjectionMatrix();
@@ -617,6 +623,10 @@ export function Pitch3D({ slots, links, threats, sel, ghost, onPick, height = 60
       }
       for (const L of c.links) {
         const touch = c.sel && (L.a === c.sel || L.b === c.sel);
+        // Leggibilità (feedback utente): con una selezione solo le SUE intese;
+        // senza, le intese solide e le 3 coppie più fragili.
+        L.g.visible = c.sel ? !!touch : !L.weak || L.worst;
+        if (!L.g.visible) continue;
         for (const o of L.g.children)
           if ((o as THREE.Mesh).isMesh)
             ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity =
@@ -823,8 +833,14 @@ export function Pitch3D({ slots, links, threats, sel, ghost, onPick, height = 60
         a: L.a,
         b: L.b,
         c: L.c,
+        worst: false,
       });
     }
+    for (const L of [...c.links]
+      .filter((l) => l.weak)
+      .sort((x, y) => x.c - y.c)
+      .slice(0, 3))
+      L.worst = true;
     // Minacce.
     for (const T of c.threats) {
       c.dyn.remove(T.g);
@@ -939,124 +955,128 @@ export function Pitch3D({ slots, links, threats, sel, ghost, onPick, height = 60
   const surname = (n: string) => n.split(' ').slice(-1)[0] ?? n;
 
   return (
-    <div
-      ref={stage}
-      className="relative w-full overflow-hidden rounded-[22px] border border-sky-400/20"
-      style={{
-        height,
-        cursor: 'grab',
-        background:
-          'radial-gradient(60% 50% at 40% 55%, rgba(42,91,215,.25), transparent 70%), #030812',
-        boxShadow: '0 0 80px -30px rgba(90,166,245,.35)',
-      }}
-    >
-      <div ref={labels} className="pointer-events-none absolute inset-0">
-        {slots.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            data-slot={s.id}
-            onClick={() => onPick(s.id)}
-            className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-2.5 text-[13px] font-bold ring-white/70 backdrop-blur transition-opacity ${
-              sel === s.id
-                ? 'border-white bg-sky-50 text-slate-950'
-                : 'border-sky-200/30 bg-slate-950/70 text-zinc-100'
-            }`}
-            aria-pressed={sel === s.id}
-            aria-label={`${s.name}: fisico ${s.ready.fisico}, ritmo ${s.ready.ritmo}, testa ${s.ready.testa}`}
-          >
-            <span
-              className="grid h-6 w-6 place-items-center rounded-full text-[12px] font-black text-slate-950"
-              style={{ background: dotColor(s.ready), boxShadow: `0 0 12px ${dotColor(s.ready)}` }}
+    <>
+      <div
+        ref={stage}
+        className="relative w-full overflow-hidden rounded-[22px] border border-sky-400/20"
+        style={{
+          height,
+          cursor: 'grab',
+          background:
+            'radial-gradient(60% 50% at 40% 55%, rgba(42,91,215,.25), transparent 70%), #030812',
+          boxShadow: '0 0 80px -30px rgba(90,166,245,.35)',
+        }}
+      >
+        <div ref={labels} className="pointer-events-none absolute inset-0">
+          {slots.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              data-slot={s.id}
+              onClick={() => onPick(s.id)}
+              className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1 whitespace-nowrap rounded-full border py-px pl-px pr-2 text-[11px] font-bold ring-white/70 backdrop-blur transition-opacity ${
+                sel === s.id
+                  ? 'border-white bg-sky-50 text-slate-950'
+                  : 'border-sky-200/30 bg-slate-950/70 text-zinc-100'
+              }`}
+              aria-pressed={sel === s.id}
+              aria-label={`${s.name}: fisico ${s.ready.fisico}, ritmo ${s.ready.ritmo}, testa ${s.ready.testa}`}
             >
-              {s.no ?? '·'}
+              <span
+                className="grid h-[18px] w-[18px] place-items-center rounded-full text-[10px] font-black text-slate-950"
+                style={{ background: dotColor(s.ready), boxShadow: `0 0 8px ${dotColor(s.ready)}` }}
+              >
+                {s.no ?? '·'}
+              </span>
+              {surname(s.name)}
+              {s.risk === 'high' && (
+                <b
+                  className="rounded-full bg-red-500 px-1.5 text-[10px] text-white"
+                  title="rischio fisico"
+                >
+                  !
+                </b>
+              )}
+              {s.risk === 'mid' && (
+                <b
+                  className="rounded-full bg-amber-400 px-1.5 text-[10px] text-black"
+                  title="da gestire"
+                >
+                  !
+                </b>
+              )}
+              {s.fr && (
+                <b
+                  className="rounded-full bg-white px-1.5 text-[10px] text-slate-900"
+                  title="fuori ruolo"
+                >
+                  FR
+                </b>
+              )}
+              {s.duel && (
+                <b
+                  className={`rounded-full px-1.5 text-[10px] ${s.duel === 'good' ? 'bg-emerald-500 text-black' : 'bg-red-500 text-white'}`}
+                  title={s.duel === 'good' ? 'duello favorevole' : 'duello a rischio'}
+                >
+                  VS
+                </b>
+              )}
+            </button>
+          ))}
+          {threats.map((t, i) => (
+            <span
+              key={t.name}
+              data-threat={i}
+              className="absolute left-0 top-0 whitespace-nowrap rounded-md border border-red-500/45 bg-red-950/60 px-1.5 py-px text-center text-[10px] text-red-200"
+            >
+              <b className="block text-[11px] text-red-100">{surname(t.name)}</b>
+              {t.facesId === sel && <small>{t.trait}</small>}
             </span>
-            {surname(s.name)}
-            {s.risk === 'high' && (
-              <b
-                className="rounded-full bg-red-500 px-1.5 text-[10px] text-white"
-                title="rischio fisico"
-              >
-                !
-              </b>
-            )}
-            {s.risk === 'mid' && (
-              <b
-                className="rounded-full bg-amber-400 px-1.5 text-[10px] text-black"
-                title="da gestire"
-              >
-                !
-              </b>
-            )}
-            {s.fr && (
-              <b
-                className="rounded-full bg-white px-1.5 text-[10px] text-slate-900"
-                title="fuori ruolo"
-              >
-                FR
-              </b>
-            )}
-            {s.duel && (
-              <b
-                className={`rounded-full px-1.5 text-[10px] ${s.duel === 'good' ? 'bg-emerald-500 text-black' : 'bg-red-500 text-white'}`}
-                title={s.duel === 'good' ? 'duello favorevole' : 'duello a rischio'}
-              >
-                VS
-              </b>
-            )}
-          </button>
-        ))}
-        {threats.map((t, i) => (
-          <span
-            key={t.name}
-            data-threat={i}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-lg border border-red-500/55 bg-red-950/70 px-2 py-0.5 text-center text-[11px] text-red-200"
-          >
-            <b className="block text-[12.5px] text-white">{t.name}</b>
-            {t.facesId === sel && <small>{t.trait}</small>}
-          </span>
-        ))}
-        {ghost && (
-          <span
-            data-ghost=""
-            className="absolute left-0 top-0 whitespace-nowrap rounded-full bg-sky-200 px-2.5 py-0.5 text-[12px] font-bold text-slate-950 shadow-[0_0_24px_rgba(190,227,255,.8)]"
-          >
-            Anteprima: {ghost.label}
-          </span>
-        )}
+          ))}
+          {ghost && (
+            <span
+              data-ghost=""
+              className="absolute left-0 top-0 whitespace-nowrap rounded-full bg-sky-200 px-2.5 py-0.5 text-[12px] font-bold text-slate-950 shadow-[0_0_24px_rgba(190,227,255,.8)]"
+            >
+              Anteprima: {ghost.label}
+            </span>
+          )}
+        </div>
+        <div className="absolute left-4 top-4 z-[4] flex flex-wrap gap-1.5">
+          {(
+            [
+              ['porta', 'Dietro la porta'],
+              ['alto', "Dall'alto"],
+              ['panchina', 'Dalla panchina'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setCam(k)}
+              className="rounded-full border border-white/15 bg-slate-950/60 px-3 py-1 text-xs font-semibold text-zinc-300 hover:bg-sky-100 hover:text-slate-950"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="absolute left-4 top-4 z-[4] flex flex-wrap gap-1.5">
-        {(
-          [
-            ['porta', 'Dietro la porta'],
-            ['alto', "Dall'alto"],
-            ['panchina', 'Dalla panchina'],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setCam(k)}
-            className="rounded-full border border-white/15 bg-slate-950/60 px-3 py-1 text-xs font-semibold text-zinc-300 hover:bg-sky-100 hover:text-slate-950"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="pointer-events-none absolute inset-x-4 bottom-3 z-[4] flex flex-wrap gap-x-4 gap-y-1 bg-gradient-to-t from-[#030812] to-transparent pt-6 text-[11px] text-zinc-400">
+      {/* La legenda SOTTO il campo (feedback utente: sopra copriva le pedine). */}
+      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-zinc-500">
         <span>
-          <b className="text-zinc-200">Più alta, più pronto.</b> Anelli dal basso: fisico, ritmo,
+          <b className="text-zinc-300">Più alta, più pronto</b> · anelli dal basso: fisico, ritmo,
           testa, tattica
         </span>
         <span>
-          <b className="text-zinc-200">Impulsi continui</b>: intesa forte ·{' '}
-          <b className="text-amber-300">ambra a scatti</b>: si conoscono poco
+          <b className="text-zinc-300">Linee bianche</b>: si conoscono ·{' '}
+          <b className="text-amber-300">ambra a scatti</b>: le 3 coppie più fragili
         </span>
         <span>
-          <b className="text-red-300">Zona rossa</b>: avversario pericoloso; scia fino in porta =
-          duello a rischio
+          <b className="text-red-300">Zona rossa</b>: loro pericolo · scia in porta = duello a
+          rischio
         </span>
+        <span>Clicca un giocatore per vedere solo le sue intese e i candidati.</span>
       </div>
-    </div>
+    </>
   );
 }
