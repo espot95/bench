@@ -11,12 +11,13 @@
  */
 
 import { type ReactNode, useState } from 'react';
+import { Brain3D } from '../Brain3D';
 import { HeatCard } from '../Heatmap';
 import { Ic } from '../Ic';
 import { Radar } from '../Radar';
 import { MinutesRing, Spark } from '../Spark';
 import { useEscape } from '../bits';
-import { type GameSession, marketView, redeemLoanAction, schedaView } from '../game';
+import { type GameSession, brainView, marketView, redeemLoanAction, schedaView } from '../game';
 
 const GIUDIZIO_COLOR: Record<string, { text: string; bar: string }> = {
   Eccellente: { text: '#34d399', bar: '#34d399' },
@@ -66,11 +67,16 @@ export function PlayerCardBody({
   // Fase 2 (prestiti): il riscatto rinfresca la scheda in loco.
   const [loanMsg, setLoanMsg] = useState<string | null>(null);
   const v = schedaView(session, name);
+  const brain = brainView(session, name);
   if (!v) return null;
   const M = (x: number) => `${(x / 1e6).toFixed(1)}M`;
 
   return (
     <>
+      {/* ---- La MENTE DI GIOCO (MODULE_UI §11-quater): prima sezione ---- */}
+      {brain && (
+        <Brain3D data={brain} accent={accent} shirt={v.shirt} height={embedded ? 400 : 480} />
+      )}
       {/* ---- Testata: numero, nome, chips | livello stimato ---- */}
       <div className="mb-4 flex flex-wrap gap-4">
         <div

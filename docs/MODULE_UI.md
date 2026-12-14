@@ -311,6 +311,36 @@ Dalle slide dell'utente (scheda giocatore + scala dei livelli). In UI il numero
   solo per i tuoi). Stagione, carriera, heatmap sgranata e percentili restano come
   prima (già su scala mondo, coi loro gate di osservazioni).
 
+### 11-quater. La MENTE DI GIOCO — cervello 3D in testa alla scheda (prototipo utente "bench-lavagna")
+
+Prima sezione della scheda (modale e Rosa embedded), il resto invariato. Porting del
+`brain3d.js` del prototipo in `ui/src/Brain3D.tsx`; dati derivati PURI in
+`ui/src/game/brain.ts` (`brainView`), mai memorizzati.
+- **5 aree** (visione, tecnica, tattica, carattere, istinto) × 21 caratteristiche (per
+  i portieri l'area tecnica usa riflessi/presa/uscite/1c1/freddezza).
+- **Luminosità = TIPICITÀ, non bravura** (regola G2): per le aree tecniche/tattiche/
+  istinto è la FORMA degli attributi — media degli attributi del tratto meno la media
+  di TUTTI gli attributi del giocatore (stessa logica di `playerArchetype`), quindi due
+  giocatori con lo stesso profilo a livelli diversi si accendono uguali. Il carattere
+  viene dalla personalità vera (leadership, composure→freddezza, ambition, temperament).
+- **Nebbia = conoscenza** (`conoscenzaOf`, pct): un tratto è "noto" se
+  `visibilità = sig·0.6 + hash·0.4 > 1 − pct·1.1` (sempre noto a conoscenza piena);
+  per i non tuoi la tipicità prende rumore deterministico ∝ (1 − pct) — osservare
+  la rende vera. I tratti spenti restano grigi ("Ancora da scoprire").
+- **Sinapsi** = 20 coppie di tratti usate insieme; visibili se entrambi noti e
+  peso `sigA·sigB > 0.18`. **Impulsi** = testa del momento (morale; < 0.45 = nervoso:
+  impulsi irregolari che si arrossano).
+- **Didascalie** (hover): per i tuoi i conteggi VERI della stagione del tratto
+  (dribbling, tiri, duelli aerei vinti, passaggi chiave/progressivi, recuperi,
+  contrasti vinti, intercetti, respinte); senza stagione, una frase dalla forma; per
+  gli osservati "notato in k delle n partite viste"; il carattere con frasi
+  d'archivio per livello. Mai un numero di bravura.
+- **Tecnica**: un renderer per istanza RIUSATO tra un giocatore e l'altro (la Rosa
+  cambia scheda a ogni click: niente contesti WebGL accumulati), rebuild del solo
+  gruppo; dispose + `forceContextLoss` all'unmount; `prefers-reduced-motion` ferma
+  impulsi, respiro e autorotazione; etichette delle aree sempre visibili (il colore
+  non è mai l'unico segnale); filtro per area coi conteggi noti/totali.
+
 ## 12. Cromatura dei menu (richiesta utente: "è tutto piatto" — IMPLEMENTATA)
 
 Tre materiali in gerarchia visiva, definiti UNA volta in `index.css` e ereditati

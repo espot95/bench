@@ -570,7 +570,7 @@ export function ladderNames(s: GameSession): LadderNames {
   };
 }
 
-function findByName(s: GameSession, name: string): { p: Player; owner: Club | null } | null {
+export function findByName(s: GameSession, name: string): { p: Player; owner: Club | null } | null {
   // Prima i TUOI (i nomi possono ripetersi nel mondo: vince il tuo spogliatoio).
   for (const id of s.club.playerIds) {
     const p = s.world.players.get(id);
