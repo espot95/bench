@@ -2440,9 +2440,28 @@ FormStrip5 con tooltip «contro chi», CandidatesPanel con Schiera qui=boardSwap
 e confronto VS a due, DiagnosisPanel, readyArcs). FormationPitch: barra in
 testa, anello a 4 spicchi attorno a ogni pedina, candidati al posto della
 panchina con pedina selezionata (bottone «← panchina»), diagnosi sotto il
-campo. Cup: la forma recente conta solo la lega (dichiarato). PROSSIMO: Fase 3
-(plancia di luce 3D accanto alla 2D, intesa informativa, minacce da
-matchupView, vice/preparatrice/analista).
+campo. Cup: la forma recente conta solo la lega (dichiarato).
+FASE 3 LAVAGNA (MODULE_UI §11-sexies, docs-first; SOLO UI, motore intatto).
+ui/src/game/staffboard.ts: intesaOf/intesaLinks (SOLO informativa: tenure
+clubSeasons + gare insieme dalla forma recente + stessa nazionalità, ×0.6 in
+ambientamento; 2 vicini per pedina), threatsView (3 minacce dell'XI avversario
+per duelThreat, ciascuna al tuo marcatore migliore senza ripetere, stesso
+punteggio del duello di giornata → good/mid/bad), staffReport con lo staff
+VERO di club.staff (vice: fino a 3 cambi su prontezza + livello STIMATO con
+rumore ∝ 100−qualità, applyViceProposal; preparatore: fisico/ritmo; vice
+firma anche i duelli), issuesView (+ settori con ≥2 coppie fragili),
+matchBarView spostata qui (conta TUTTI i punti deboli, chip intesa e duelli),
+planciaView. readiness.ts: formationDiagnosis ridotta a
+disponibilità/ruolo/testa, nextMatchInfo/xiReadyMean. ui/src/Pitch3D.tsx
+(porting pitch3d.js: lastra di vetro, colonne di luce con 4 anelli, sinapsi
+d'intesa con impulsi, minacce con zona rossa/tubo/scia in porta, viste
+porta/alto/panchina, etichette-bottone, anteprima olografica, pulviscolo da
+hash niente Math.random, renderer per istanza distrutto alla chiusura).
+FormationPitch: interruttore «Plancia 3D» (la 2D resta l'editor; click su
+colonna = selezione → candidati), anteprima olografica passando su candidati
+e cambi del vice, StaffCards in fondo. Non ancora verificato a occhio.
+PROSSIMO: ritocchi sulla lavagna dopo lo screenshot dell'utente; backlog
+dichiarato (coppe nel manage CLI, prestiti AI↔AI, ecc.).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

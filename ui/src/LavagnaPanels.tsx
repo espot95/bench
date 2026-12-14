@@ -15,9 +15,11 @@ import {
   READY_KEYS,
   READY_LABEL,
   type Readiness,
+  applyViceProposal,
   candidatesFor,
-  formationDiagnosis,
+  issuesView,
   matchBarView,
+  staffReport,
 } from './game';
 
 /** L'anello in quattro spicchi attorno a una pedina (fisico, ritmo, testa, tattica). */
@@ -141,6 +143,23 @@ export function MatchBar({ session, accent }: { session: GameSession; accent: st
           />
           {mb.teamState}
         </span>
+        {(
+          [
+            [mb.intesa, mb.intesaColor],
+            [mb.duels, mb.duelsColor],
+          ] as const
+        ).map(([text, col]) => (
+          <span
+            key={text}
+            className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1"
+          >
+            <i
+              className="h-2 w-2 rounded-full"
+              style={{ background: col, boxShadow: `0 0 10px ${col}` }}
+            />
+            {text}
+          </span>
+        ))}
         <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1">
           <i
             className="h-2 w-2 rounded-full"
@@ -164,12 +183,14 @@ function CandidateCard({
   comparing,
   onPut,
   onCompare,
+  onEnter,
 }: {
   c: Candidate;
   accent: string;
   comparing: boolean;
   onPut: () => void;
   onCompare: () => void;
+  onEnter?: () => void;
 }) {
   const tags: { text: string; cls: string }[] = [];
   if (c.inSlot) tags.push({ text: 'In campo', cls: 'bg-emerald-500 text-black' });
@@ -182,6 +203,8 @@ function CandidateCard({
     tags.push({ text: 'Da gestire', cls: 'bg-amber-500/15 text-amber-300' });
   return (
     <article
+      onPointerEnter={onEnter}
+      onFocus={onEnter}
       className="grid gap-2.5 rounded-2xl border bg-white/[0.04] p-3 transition-colors"
       style={{
         borderColor: c.inSlot ? accent : comparing ? '#5aa6f5' : 'rgba(255,255,255,.09)',
@@ -237,11 +260,14 @@ export function CandidatesPanel({
   xiPlayerId,
   accent,
   onSwap,
+  onHover,
 }: {
   session: GameSession;
   xiPlayerId: string;
   accent: string;
   onSwap: (candidateId: string) => void;
+  /** Fase 3: passando su un candidato, la sua colonna olografica sulla plancia. */
+  onHover?: (c: Candidate | null) => void;
 }) {
   const [cmp, setCmp] = useState<string[]>([]);
   const list = candidatesFor(session, xiPlayerId);
@@ -283,9 +309,13 @@ export function CandidatesPanel({
       {pair.length === 1 && (
         <p className="mb-2 text-xs text-sky-300">Scegli un secondo giocatore da confrontare.</p>
       )}
-      <div className="grid max-h-[520px] gap-2 overflow-y-auto pr-1">
+      <div
+        className="grid max-h-[520px] gap-2 overflow-y-auto pr-1"
+        onPointerLeave={() => onHover?.(null)}
+      >
         {list.map((c) => (
           <CandidateCard
+            onEnter={() => onHover?.(c.inSlot ? null : c)}
             key={c.id}
             c={c}
             accent={accent}
@@ -307,7 +337,7 @@ const LVL_COLOR = { good: '#53c556', warn: '#fbb315', bad: '#ef5f60' } as const;
 
 /** «Come sta la formazione»: i punti deboli, aggiornati a ogni cambio. */
 export function DiagnosisPanel({ session }: { session: GameSession }) {
-  const lines = formationDiagnosis(session);
+  const lines = issuesView(session);
   return (
     <div className="pc-glass mt-3 max-w-[360px] p-3">
       <div className="pc-h mb-2">
@@ -328,6 +358,114 @@ export function DiagnosisPanel({ session }: { session: GameSession }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function StaffHead({
+  v,
+  color,
+}: {
+  v: { name: string; role: string; reliability: string; initials: string };
+  color: string;
+}) {
+  return (
+    <div className="mb-2 flex items-center gap-2.5">
+      <span
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-black text-white"
+        style={{ background: color }}
+      >
+        {v.initials}
+      </span>
+      <div className="min-w-0">
+        <b className="block truncate">{v.name}</b>
+        <span className="text-[11px] text-zinc-500">{v.role}</span>{' '}
+        <span className="rounded-full bg-white/10 px-2 py-px text-[10px] font-bold text-zinc-300">
+          {v.reliability}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Lines({ lines }: { lines: { lvl: 'good' | 'warn' | 'bad'; text: string }[] }) {
+  return (
+    <ul className="grid gap-1.5">
+      {lines.map((l) => (
+        <li
+          key={l.text}
+          className="flex gap-2 rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-xs leading-snug text-zinc-200"
+        >
+          <i
+            className="mt-1 h-2 w-2 shrink-0 rounded-full"
+            style={{ background: LVL_COLOR[l.lvl] }}
+          />
+          <span>{l.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Lo staff VERO del club: la proposta del vice, il preparatore, i duelli chiave. */
+export function StaffCards({
+  session,
+  onChanged,
+  onPreview,
+}: {
+  session: GameSession;
+  onChanged: (msg: string | null) => void;
+  /** Passando su un cambio proposto: anteprima olografica sulla plancia. */
+  onPreview?: (change: { outId: string; inId: string } | null) => void;
+}) {
+  const rep = staffReport(session);
+  return (
+    <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="pc-glass p-3">
+        <StaffHead v={rep.vice} color="#2c6e49" />
+        <div className="pc-h mb-2">La mia proposta</div>
+        {rep.changes.length === 0 ? (
+          <p className="text-xs text-zinc-400">Sono d’accordo con la tua formazione.</p>
+        ) : (
+          <>
+            <ul className="mb-2 grid gap-1.5" onPointerLeave={() => onPreview?.(null)}>
+              {rep.changes.map((c) => (
+                <li
+                  key={c.inId}
+                  onPointerEnter={() => onPreview?.({ outId: c.outId, inId: c.inId })}
+                  className="rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-xs leading-snug text-zinc-200"
+                >
+                  <b className="text-amber-200">{c.inName}</b> al posto di {c.outName}. {c.reason}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => onChanged(applyViceProposal(session) || null)}
+              className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-black"
+            >
+              Applica la proposta
+            </button>
+            <p className="mt-2 text-[11px] text-zinc-500">
+              Il vice vede la bravura meglio di te, ma non sempre: è un consiglio, non la verità.
+            </p>
+          </>
+        )}
+      </div>
+      <div className="pc-glass p-3">
+        <StaffHead v={rep.prep} color="#7a1f2b" />
+        <div className="pc-h mb-2">Condizione fisica</div>
+        <Lines lines={rep.prepLines} />
+      </div>
+      <div className="pc-glass p-3">
+        <StaffHead v={rep.vice} color="#1b5fa8" />
+        <div className="pc-h mb-2">I duelli chiave</div>
+        {rep.duels.length ? (
+          <Lines lines={rep.duels} />
+        ) : (
+          <p className="text-xs text-zinc-400">Nessun avversario che spicca nei duelli.</p>
+        )}
+      </div>
     </div>
   );
 }

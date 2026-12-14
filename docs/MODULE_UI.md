@@ -390,6 +390,40 @@ formazione» con i punti deboli (fuori ruolo, testa altrove, stanchi, arrugginit
 duello a rischio sul pericolo n°1, troppi a rischio insieme). Il colore non è mai
 l'unico segnale: ogni stato ha la sua parola.
 
+### 11-sexies. Lavagna pre-partita — Fase 3: PLANCIA DI LUCE, INTESA, MINACCE, STAFF
+
+- **Plancia di luce 3D** (`ui/src/Pitch3D.tsx`, porting di `pitch3d.js`): interruttore
+  «Plancia 3D» sulla lavagna, ACCANTO alla 2D (la 2D resta l'editor delle due fasi;
+  la 3D è da leggere). Lastra di vetro con le righe luminose; ogni titolare è una
+  COLONNA DI LUCE alta quanto è pronto (media dei 4 livelli, solo per l'altezza: mai
+  mostrata) con 4 anelli dal basso (fisico, ritmo, testa, tattica) colorati per
+  livello; sinapsi d'INTESA con impulsi; zone ROSSE delle minacce col tubo del duello
+  e, se il duello è a rischio, la scia fino alla nostra porta; viste «Dietro la porta /
+  Dall'alto / Dalla panchina»; click su una colonna (o sulla sua etichetta) =
+  selezione → pannello candidati; passando su un candidato compare la sua colonna
+  OLOGRAFICA in anteprima. Coordinate dalla fase mostrata sulla lavagna. Un renderer
+  per istanza, creato all'apertura e distrutto alla chiusura; loop fermo a vista
+  nascosta; reduced-motion; senza WebGL la 2D resta.
+- **Intesa (SOLO informativa, nessun effetto sul motore)** — `intesaOf` in
+  `ui/src/game/staffboard.ts`: per coppie di titolari VICINI sulla lavagna (2 vicini
+  più prossimi per giocatore), 0.15 + 0.35·min(stagioni insieme nel club)/3 + 0.40·
+  quota delle ultime giornate giocate entrambi (forma recente, ≥30') + 0.10 se stessa
+  nazionalità; ×0.6 se uno dei due è ancora in ambientamento dopo il trasferimento.
+  Sotto 0.35 = coppia fragile (ambra a scatti); ≥2 coppie fragili nello stesso
+  settore → punto debole.
+- **Minacce**: le 3 più pericolose dell'XI avversario (FW/MF per `duelThreat` ≥0.3),
+  ciascuna assegnata al TUO titolare che la marca meglio (stesso punteggio del duello
+  di giornata: gap di velocità e stile di corsa ×0.7 + marcatura ×0.3), senza
+  ripetere; esito «favorevole / da seguire / a rischio» (<0.35 / <0.5 / oltre).
+- **Staff** (le persone VERE di `club.staff`): affidabilità dalla qualità (≥70
+  Affidabile, ≥45 Discontinuo, sotto «Da prendere con le pinze»). Il **vice** propone
+  fino a 3 cambi: per ogni posto confronta titolare e candidati disponibili con un suo
+  giudizio = prontezza + livello STIMATO con rumore deterministico ∝ (100 − qualità)
+  — può sbagliare; «Applica la proposta» esegue gli scambi. Il **preparatore** parla
+  di fisico e ritmo (stanchi, a rischio, fermi da tempo); il **vice** firma anche
+  l'analisi dei duelli chiave. «Come sta la formazione» tiene il resto (indisponibili,
+  fuori ruolo, testa, coppie fragili).
+
 ## 12. Cromatura dei menu (richiesta utente: "è tutto piatto" — IMPLEMENTATA)
 
 Tre materiali in gerarchia visiva, definiti UNA volta in `index.css` e ereditati

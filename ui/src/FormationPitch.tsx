@@ -7,7 +7,8 @@
 
 import { useRef, useState } from 'react';
 import { Ic } from './Ic';
-import { CandidatesPanel, DiagnosisPanel, MatchBar, readyArcs } from './LavagnaPanels';
+import { CandidatesPanel, DiagnosisPanel, MatchBar, StaffCards, readyArcs } from './LavagnaPanels';
+import { Pitch3D, type Pitch3DProps } from './Pitch3D';
 import { Radar } from './Radar';
 import {
   type BoardPhase,
@@ -16,9 +17,11 @@ import {
   applyPreset,
   boardSwap,
   boardView,
+  candidatesFor,
   deletePreset,
   matchupView,
   moveToken,
+  planciaView,
   presetList,
   resetFormation,
   savePreset,
@@ -122,6 +125,15 @@ export function FormationPitch({
   const duel = matchupView(session);
   /** Fase 2 (MODULE_UI §11-quinquies): la prontezza dell'XI per gli anelli. */
   const ready = xiReadiness(session);
+  /** Fase 3 (§11-sexies): la plancia di luce 3D accanto alla 2D, e l'anteprima olografica. */
+  const [plancia, setPlancia] = useState(false);
+  const [ghost, setGhost] = useState<Pitch3DProps['ghost']>(null);
+  const ghostFor = (slotId: string, inId: string): Pitch3DProps['ghost'] => {
+    const c = candidatesFor(session, slotId).find((x) => x.id === inId);
+    if (!c) return null;
+    const { fisico, ritmo, testa, tattica } = c.ready;
+    return { slot: slotId, ready: { fisico, ritmo, testa, tattica }, label: surname(c.name) };
+  };
 
   const toLocal = (e: { clientX: number; clientY: number }) => {
     const r = svgRef.current?.getBoundingClientRect();
@@ -229,140 +241,173 @@ export function FormationPitch({
             >
               <Ic name="conversion_path" /> movimenti
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPlancia((v) => !v);
+                setGhost(null);
+              }}
+              className={`rounded-lg border px-2.5 py-1 font-semibold ${
+                plancia ? 'bg-zinc-800' : 'border-zinc-800 hover:bg-zinc-800/60'
+              }`}
+              style={plancia ? { borderColor: accent, color: accent } : undefined}
+              title="la plancia di luce: come stanno i giocatori, l'intesa e le minacce (si legge; per spostare le pedine resta la lavagna)"
+            >
+              <Ic name="view_in_ar" fill={plancia} /> Plancia 3D
+            </button>
             <span className="ml-auto text-zinc-400">
               difesa <b className="text-zinc-200">{fv.modules.difesa}</b> · possesso{' '}
               <b className="text-zinc-200">{fv.modules.possesso}</b>
             </span>
           </div>
-          <svg
-            ref={svgRef}
-            width={360}
-            height={520}
-            viewBox="0 0 360 520"
-            role="img"
-            aria-label="lavagna tattica"
-            className="touch-none select-none rounded-xl"
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerLeave={onLeave}
-          >
-            <defs>
-              <marker
-                id="arrowhead"
-                markerWidth="7"
-                markerHeight="7"
-                refX="5"
-                refY="3.5"
-                orient="auto"
-              >
-                <polygon points="0 0, 7 3.5, 0 7" fill="#fafafa" opacity="0.85" />
-              </marker>
-            </defs>
-            <rect width={360} height={520} fill={phase === 'possesso' ? '#14532d' : '#1e3a5f'} />
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-              <rect
-                key={i}
-                y={i * 74.3}
-                width={360}
-                height={37.15}
-                fill={phase === 'possesso' ? '#166534' : '#1e40739e'}
-                opacity={0.5}
-              />
-            ))}
-            {/* bande di zona (guida leggera) */}
-            <g fill="#fafafa" opacity={0.04}>
-              <rect y={0} width={360} height={195} />
-              <rect y={330} width={360} height={115} />
-            </g>
-            <g stroke="#e7e5e4" strokeWidth={1.6} opacity={0.6} fill="none">
-              <rect x={8} y={8} width={344} height={504} />
-              <line x1={8} y1={260} x2={352} y2={260} />
-              <circle cx={180} cy={260} r={42} />
-              <rect x={90} y={8} width={180} height={62} />
-              <rect x={138} y={8} width={84} height={26} />
-              <rect x={90} y={450} width={180} height={62} />
-              <rect x={138} y={486} width={84} height={26} />
-            </g>
-            {/* frecce dei movimenti */}
-            {showArrows &&
-              fv.xi.map((p) => {
-                const c = drag?.id === p.id ? drag : p.coord[phase];
-                return arrowsFor(p.archetypeId, phase, c.x, c.y).map((d) => (
-                  <path
-                    key={`${p.id}-${d}`}
-                    d={d}
-                    fill="none"
-                    stroke="#fafafa"
-                    strokeWidth={1.7}
-                    strokeDasharray="5 4"
-                    opacity={0.55}
-                    markerEnd="url(#arrowhead)"
-                  />
-                ));
-              })}
-            {/* pedine */}
-            {fv.xi.map((p) => {
-              const c = drag?.id === p.id ? drag : p.coord[phase];
-              const sel = selected?.kind === 'xi' && selected.id === p.id;
+          {plancia ? (
+            (() => {
+              const pv = planciaView(session, phase);
               return (
-                <g
-                  key={p.id}
-                  onPointerDown={(e) => onTokenDown(p.id, e)}
-                  style={{ cursor: 'grab' }}
-                  opacity={p.unavailable ? 0.55 : 1}
-                >
-                  {/* l'anello della prontezza: fisico, ritmo, testa, tattica */}
-                  {ready[p.id] && readyArcs(ready[p.id]!, c.x, c.y, 24)}
-                  <circle
-                    cx={c.x}
-                    cy={c.y}
-                    r={19}
-                    fill="none"
-                    stroke={FIT_COLOR[p.fit[phase]] ?? '#a1a1aa'}
-                    strokeWidth={sel ? 3.5 : 2}
-                    opacity={sel ? 1 : 0.9}
+                <div className="w-[580px] max-w-[calc(100vw-3rem)]">
+                  <Pitch3D
+                    slots={pv.slots}
+                    links={pv.links}
+                    threats={pv.threats}
+                    sel={selected?.kind === 'xi' ? selected.id : null}
+                    ghost={ghost}
+                    onPick={(pid) => setSelected({ kind: 'xi', id: pid })}
+                    height={640}
                   />
-                  <circle
-                    cx={c.x}
-                    cy={c.y}
-                    r={14}
-                    fill={ROLE_COLOR[p.slot] ?? '#a1a1aa'}
-                    stroke="#09090b"
-                    strokeWidth={1.5}
-                    style={{
-                      filter: `drop-shadow(0 0 ${sel ? 9 : 5}px ${ROLE_COLOR[p.slot] ?? '#a1a1aa'})`,
-                    }}
-                  />
-                  <text
-                    x={c.x}
-                    y={c.y + 4}
-                    textAnchor="middle"
-                    fontSize={9}
-                    fontWeight={800}
-                    fill="#09090b"
-                  >
-                    {p.roles.primary}
-                  </text>
-                  {p.unavailable && (
-                    <text x={c.x - 24} y={c.y - 14} fontSize={11} fill="#f87171">
-                      🚑
-                    </text>
-                  )}
-                  <text
-                    x={c.x}
-                    y={c.y + 36}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fontWeight={700}
-                    fill="#fafafa"
-                    style={{ paintOrder: 'stroke', stroke: '#09090b', strokeWidth: 2.5 }}
-                  >
-                    {surname(p.name)}
-                  </text>
-                </g>
+                </div>
               );
-            })}
-          </svg>
+            })()
+          ) : (
+            <svg
+              ref={svgRef}
+              width={360}
+              height={520}
+              viewBox="0 0 360 520"
+              role="img"
+              aria-label="lavagna tattica"
+              className="touch-none select-none rounded-xl"
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerLeave={onLeave}
+            >
+              <defs>
+                <marker
+                  id="arrowhead"
+                  markerWidth="7"
+                  markerHeight="7"
+                  refX="5"
+                  refY="3.5"
+                  orient="auto"
+                >
+                  <polygon points="0 0, 7 3.5, 0 7" fill="#fafafa" opacity="0.85" />
+                </marker>
+              </defs>
+              <rect width={360} height={520} fill={phase === 'possesso' ? '#14532d' : '#1e3a5f'} />
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <rect
+                  key={i}
+                  y={i * 74.3}
+                  width={360}
+                  height={37.15}
+                  fill={phase === 'possesso' ? '#166534' : '#1e40739e'}
+                  opacity={0.5}
+                />
+              ))}
+              {/* bande di zona (guida leggera) */}
+              <g fill="#fafafa" opacity={0.04}>
+                <rect y={0} width={360} height={195} />
+                <rect y={330} width={360} height={115} />
+              </g>
+              <g stroke="#e7e5e4" strokeWidth={1.6} opacity={0.6} fill="none">
+                <rect x={8} y={8} width={344} height={504} />
+                <line x1={8} y1={260} x2={352} y2={260} />
+                <circle cx={180} cy={260} r={42} />
+                <rect x={90} y={8} width={180} height={62} />
+                <rect x={138} y={8} width={84} height={26} />
+                <rect x={90} y={450} width={180} height={62} />
+                <rect x={138} y={486} width={84} height={26} />
+              </g>
+              {/* frecce dei movimenti */}
+              {showArrows &&
+                fv.xi.map((p) => {
+                  const c = drag?.id === p.id ? drag : p.coord[phase];
+                  return arrowsFor(p.archetypeId, phase, c.x, c.y).map((d) => (
+                    <path
+                      key={`${p.id}-${d}`}
+                      d={d}
+                      fill="none"
+                      stroke="#fafafa"
+                      strokeWidth={1.7}
+                      strokeDasharray="5 4"
+                      opacity={0.55}
+                      markerEnd="url(#arrowhead)"
+                    />
+                  ));
+                })}
+              {/* pedine */}
+              {fv.xi.map((p) => {
+                const c = drag?.id === p.id ? drag : p.coord[phase];
+                const sel = selected?.kind === 'xi' && selected.id === p.id;
+                return (
+                  <g
+                    key={p.id}
+                    onPointerDown={(e) => onTokenDown(p.id, e)}
+                    style={{ cursor: 'grab' }}
+                    opacity={p.unavailable ? 0.55 : 1}
+                  >
+                    {/* l'anello della prontezza: fisico, ritmo, testa, tattica */}
+                    {ready[p.id] && readyArcs(ready[p.id]!, c.x, c.y, 24)}
+                    <circle
+                      cx={c.x}
+                      cy={c.y}
+                      r={19}
+                      fill="none"
+                      stroke={FIT_COLOR[p.fit[phase]] ?? '#a1a1aa'}
+                      strokeWidth={sel ? 3.5 : 2}
+                      opacity={sel ? 1 : 0.9}
+                    />
+                    <circle
+                      cx={c.x}
+                      cy={c.y}
+                      r={14}
+                      fill={ROLE_COLOR[p.slot] ?? '#a1a1aa'}
+                      stroke="#09090b"
+                      strokeWidth={1.5}
+                      style={{
+                        filter: `drop-shadow(0 0 ${sel ? 9 : 5}px ${ROLE_COLOR[p.slot] ?? '#a1a1aa'})`,
+                      }}
+                    />
+                    <text
+                      x={c.x}
+                      y={c.y + 4}
+                      textAnchor="middle"
+                      fontSize={9}
+                      fontWeight={800}
+                      fill="#09090b"
+                    >
+                      {p.roles.primary}
+                    </text>
+                    {p.unavailable && (
+                      <text x={c.x - 24} y={c.y - 14} fontSize={11} fill="#f87171">
+                        🚑
+                      </text>
+                    )}
+                    <text
+                      x={c.x}
+                      y={c.y + 36}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fontWeight={700}
+                      fill="#fafafa"
+                      style={{ paintOrder: 'stroke', stroke: '#09090b', strokeWidth: 2.5 }}
+                    >
+                      {surname(p.name)}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          )}
           {msg && (
             <button
               type="button"
@@ -526,9 +571,11 @@ export function FormationPitch({
               onSwap={(cid) => {
                 const err = boardSwap(session, selXi.id, cid);
                 setMsg(err || null);
+                setGhost(null);
                 if (!err) setSelected({ kind: 'xi', id: cid });
                 refresh();
               }}
+              onHover={(c) => setGhost(plancia && c ? ghostFor(selXi.id, c.id) : null)}
             />
           )}
           {/* La panchina respira: scroll solo se sfora davvero l'altezza del campo. */}
@@ -566,6 +613,16 @@ export function FormationPitch({
           )}
         </div>
       </div>
+      {/* Fase 3: lo staff VERO del club — proposta del vice, preparatore, duelli. */}
+      <StaffCards
+        session={session}
+        onChanged={(m) => {
+          setMsg(m);
+          setGhost(null);
+          refresh();
+        }}
+        onPreview={(ch) => setGhost(plancia && ch ? ghostFor(ch.outId, ch.inId) : null)}
+      />
     </div>
   );
 }

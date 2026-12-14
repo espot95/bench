@@ -1051,6 +1051,7 @@ export * from './game/renewals';
 export * from './game/scheda';
 export * from './game/brain';
 export * from './game/readiness';
+export * from './game/staffboard';
 export * from './game/hq';
 export * from './game/marketing';
 export * from './game/academy';

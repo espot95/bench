@@ -10,7 +10,7 @@ import type { Player } from '../../../src/core/types';
 import { COACH_STYLES } from '../../../src/engine/coach-styles';
 import { seasonStandings } from '../../../src/engine/season';
 import type { GameSession } from '../game';
-import { boardView, fitAt, matchupView } from './tactics';
+import { boardView, fitAt } from './tactics';
 
 export const READY_KEYS = ['fisico', 'ritmo', 'testa', 'tattica'] as const;
 export type ReadyKey = (typeof READY_KEYS)[number];
@@ -195,57 +195,30 @@ export interface DiagnosisLine {
 export function formationDiagnosis(s: GameSession): DiagnosisLine[] {
   const fv = boardView(s);
   const ready = xiReadiness(s);
+  // Fase 3: fisico e ritmo li dice il PREPARATORE, i duelli il VICE
+  // (staffboard.ts). Qui restano disponibilità, ruolo e testa.
   const out: DiagnosisLine[] = [];
-  let atRisk = 0;
   for (const x of fv.xi) {
     const r = ready[x.id];
     if (!r) continue;
     if (r.unavailable)
       out.push({ lvl: 'bad', text: `${x.name} non è disponibile: va sostituito.` });
-    if (r.risk === 'high')
-      out.push({
-        lvl: 'bad',
-        text: `${x.name} è al limite: se gioca 90 minuti rischia di fermarsi.`,
-      });
-    else if (r.fisico <= 2)
-      out.push({
-        lvl: 'warn',
-        text: `${x.name} è ${LEVELS.fisico[r.fisico]?.toLowerCase()}: un cambio a metà ripresa sarebbe prudente.`,
-      });
-    if (r.risk !== 'low') atRisk++;
-    if (r.ritmo <= 1)
-      out.push({
-        lvl: 'warn',
-        text: `${x.name} non gioca da tempo: gli serviranno 20-30 minuti per entrare in partita.`,
-      });
     if ((r.tattica ?? 4) <= 1)
       out.push({ lvl: 'warn', text: `${x.name} gioca fuori ruolo in quella posizione.` });
     if (r.testa <= 1)
       out.push({ lvl: 'warn', text: `${x.name} ha la testa altrove: il morale è basso.` });
   }
-  if (atRisk >= 2)
-    out.push({
-      lvl: 'warn',
-      text: `${atRisk} titolari da gestire fisicamente: tieni pronti i cambi.`,
-    });
-  const duel = matchupView(s);
-  if (duel && !duel.marker.inXI)
-    out.push({
-      lvl: 'bad',
-      text: `Contro ${duel.attacker.name} il marcatore giusto, ${duel.marker.name}, è in panchina.`,
-    });
-  else if (duel)
-    out.push({
-      lvl: 'good',
-      text: `${duel.marker.name} su ${duel.attacker.name}: un duello che possiamo reggere.`,
-    });
-  if (!out.some((l) => l.lvl !== 'good'))
-    out.unshift({ lvl: 'good', text: 'Formazione equilibrata: nessun punto debole evidente.' });
   return out;
 }
 
-/** La barra della partita: prossimo avversario, classifica, stile, stato squadra. */
-export function matchBarView(s: GameSession) {
+/** Media dei livelli dell'XI, per lo stato della squadra a parole. */
+export function xiReadyMean(s: GameSession): number {
+  const ready = Object.values(xiReadiness(s));
+  return ready.reduce((a, r) => a + readyMean(r), 0) / Math.max(1, ready.length);
+}
+
+/** I dati fissi della prossima partita (la barra completa sta in staffboard.ts). */
+export function nextMatchInfo(s: GameSession) {
   if (s.runner.isFinished()) return null;
   const round = s.runner.nextRound();
   const m = s.season.fixtures.find(
@@ -258,9 +231,6 @@ export function matchBarView(s: GameSession) {
   const coach = [...(s.world.managers?.values() ?? [])].find((c) => c.clubId === oppId);
   const table = seasonStandings(s.world, s.season);
   const posOf = (id: string) => table.findIndex((r) => (r.clubId as string) === id) + 1;
-  const ready = Object.values(xiReadiness(s));
-  const mean = ready.reduce((a, r) => a + readyMean(r), 0) / Math.max(1, ready.length);
-  const issues = formationDiagnosis(s).filter((l) => l.lvl !== 'good').length;
   return {
     round,
     home,
@@ -268,9 +238,5 @@ export function matchBarView(s: GameSession) {
     oppPos: posOf(oppId as string),
     myPos: posOf(s.club.id as string),
     oppStyle: coach ? COACH_STYLES[coach.style].label : null,
-    teamState:
-      mean >= 3.3 ? 'Squadra pronta' : mean >= 2.7 ? 'Quasi tutti pronti' : 'Squadra da gestire',
-    teamColor: mean >= 3.3 ? '#53c556' : mean >= 2.7 ? '#a6d96a' : '#fbb315',
-    issues,
   };
 }
