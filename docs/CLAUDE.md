@@ -2572,6 +2572,19 @@ menu, vetrina, tavolo sponsor, hub, Sede (Consiglio, Finanze, Sponsor,
 Staff). Gates verdi, suite 396/396. PROSSIMO: le altre schermate una alla
 volta (calendario, staff, marketing, giovanili, mercato, campo, scheda
 giocatore, diretta, modali) — restano colori fissi da tema scuro da migrare.
+CURVA POP — Fase 2 (agenda + tratto d'inchiostro ovunque; utente "si").
+MODULE_UI §14 Fase D 2° passo. CalendarScreen rifatta (BackBar con `right`,
+.cal-list/.cal-day: oggi giallo, partite bordo spesso, bloccati tratteggiati).
+index.css: regole :where a specificità zero per pannelli rounded-xl/2xl
+border, vetri backdrop-blur, bottoni con bordo, select/input (fondo bianco in
+@layer components: le utility di stato vincono); .pc-glass marcato theme-dark
+(LavagnaPanels, PlayerCard) e pieno su carta. MarketMap/CommercialMap: titolo
+hub-title, accento inkAccent nei pannelli (i marker restano col colore vero).
+VISTO A OCCHIO: agenda, marketing, giovanili, campo (formazione, scheda
+giocatore, rosa con la mente 3D), stadio, ufficio commerciale, mercato.
+Restano: colori fissi #34d399/#f87171/... in FormationPitch, MatchPlan,
+MarketMap, ContractsPane, PlayerCard, LeagueTableModal, OffseasonScreen,
+diretta (LiveMatch), salvataggi.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

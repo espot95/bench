@@ -114,7 +114,7 @@ export function MatchBar({ session, accent }: { session: GameSession; accent: st
   const mb = matchBarView(session);
   if (!mb) return null;
   return (
-    <div className="pc-glass mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div className="theme-dark pc-glass mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -273,7 +273,7 @@ export function CandidatesPanel({
   const list = candidatesFor(session, xiPlayerId);
   const pair = cmp.map((id) => list.find((c) => c.id === id)).filter((c): c is Candidate => !!c);
   return (
-    <div className="pc-glass anim-in mb-3 p-3">
+    <div className="theme-dark pc-glass anim-in mb-3 p-3">
       <div className="pc-h mb-1">Candidati per il ruolo</div>
       <p className="mb-2 text-xs text-zinc-500">
         Dal più abituato al meno abituato a quella posizione. Lo stato è di questa settimana.
@@ -339,7 +339,7 @@ const LVL_COLOR = { good: '#53c556', warn: '#fbb315', bad: '#ef5f60' } as const;
 export function DiagnosisPanel({ session }: { session: GameSession }) {
   const lines = issuesView(session);
   return (
-    <div className="pc-glass mt-3 max-w-[360px] p-3">
+    <div className="theme-dark pc-glass mt-3 max-w-[360px] p-3">
       <div className="pc-h mb-2">
         <Ic name="monitor_heart" /> Come sta la formazione
       </div>
@@ -421,7 +421,7 @@ export function StaffCards({
   const rep = staffReport(session);
   return (
     <div className="mt-4 grid gap-3 md:grid-cols-3">
-      <div className="pc-glass p-3">
+      <div className="theme-dark pc-glass p-3">
         <StaffHead v={rep.vice} color="#2c6e49" />
         <div className="pc-h mb-2">La mia proposta</div>
         {rep.changes.length === 0 ? (
@@ -452,12 +452,12 @@ export function StaffCards({
           </>
         )}
       </div>
-      <div className="pc-glass p-3">
+      <div className="theme-dark pc-glass p-3">
         <StaffHead v={rep.prep} color="#7a1f2b" />
         <div className="pc-h mb-2">Condizione fisica</div>
         <Lines lines={rep.prepLines} />
       </div>
-      <div className="pc-glass p-3">
+      <div className="theme-dark pc-glass p-3">
         <StaffHead v={rep.vice} color="#1b5fa8" />
         <div className="pc-h mb-2">I duelli chiave</div>
         {rep.duels.length ? (

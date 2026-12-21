@@ -59,13 +59,23 @@ export function Chip({ k, v, accent }: { k: string; v: string; accent?: string }
 
 /** Testata di sezione: fascia col velo d'accento, non più bottone+titolo nudi.
     I margini negativi mangiano il p-4 della card che la ospita. */
-export function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
+export function BackBar({
+  title,
+  onBack,
+  right,
+}: {
+  title: ReactNode;
+  onBack: () => void;
+  /** contenuto a destra della testata (aiuto, data, filtri…) */
+  right?: ReactNode;
+}) {
   return (
     <div className="sec-head -mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-4 px-4 pb-4 pt-3">
       <button type="button" onClick={onBack} className="group pop-back">
         <span className="transition-transform group-hover:-translate-x-0.5">←</span> Mappa
       </button>
       <h2>{title}</h2>
+      {right && <div className="ml-auto flex items-center gap-3">{right}</div>}
     </div>
   );
 }

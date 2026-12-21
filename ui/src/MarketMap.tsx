@@ -6,6 +6,7 @@
  */
 
 import * as L from 'leaflet';
+import { inkAccent } from './pop';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HeatCard } from './Heatmap';
@@ -117,6 +118,7 @@ export function MarketMap({
   /** Arrivo dall'Ufficio Commerciale: la ricerca parte già filtrata sulla nazione. */
   initialNationality?: string;
 }) {
+  const ink = inkAccent(id.accent);
   const [, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
   const [tab, setTab] = useState<'ricerca' | 'taccuino' | 'ds' | 'tavoli'>('ricerca');
@@ -375,7 +377,7 @@ export function MarketMap({
         </div>
         <span
           className="shrink-0 text-xs font-bold"
-          style={{ color: id.accent }}
+          style={{ color: ink }}
           title={
             r.uncertain
               ? `${r.band} — stima da verificare: fai osservare (schede, trattative, scontri diretti)`
@@ -436,10 +438,8 @@ export function MarketMap({
           ← Città
         </button>
         <div>
-          <h1 className="text-xl font-black drop-shadow" style={{ color: id.accent }}>
-            Viaggi di mercato
-          </h1>
-          <p className="text-[11px] text-zinc-400">
+          <h1 className="hub-title text-[28px]">Viaggi di mercato</h1>
+          <p className="pop-tag text-xs text-[#f5c518] [text-shadow:0_1px_6px_#000]">
             Italia e Inghilterra aperte · il resto d'Europa è in costruzione 🚧
           </p>
         </div>
@@ -459,7 +459,7 @@ export function MarketMap({
         </div>
         <div className="rounded-lg border border-zinc-700 bg-zinc-950/85 px-3 py-1.5 backdrop-blur">
           <div className="text-[10px] uppercase tracking-wide text-zinc-500">Budget mercato</div>
-          <div className="font-bold" style={{ color: id.accent }}>
+          <div className="font-bold" style={{ color: ink }}>
             {fmtM(world.budget)}
           </div>
         </div>
@@ -497,11 +497,7 @@ export function MarketMap({
               type="button"
               onClick={() => setTab(k)}
               className={`flex-1 px-2 py-2.5 ${tab === k ? 'font-bold' : 'text-zinc-500 hover:text-zinc-300'}`}
-              style={
-                tab === k
-                  ? { color: id.accent, boxShadow: `inset 0 -2px 0 ${id.accent}` }
-                  : undefined
-              }
+              style={tab === k ? { color: ink, boxShadow: `inset 0 -2px 0 ${ink}` } : undefined}
             >
               <Ic name={icon} fill={tab === k} /> {label}
             </button>
@@ -618,7 +614,7 @@ export function MarketMap({
                 type="button"
                 onClick={() => setHunt(huntMarket(session, filters))}
                 className="rounded-lg border px-3 py-1 text-xs font-bold transition-colors hover:bg-zinc-800"
-                style={{ borderColor: id.accent, color: id.accent }}
+                style={{ borderColor: ink, color: ink }}
               >
                 <Ic name="travel_explore" /> Cerca
               </button>
@@ -670,7 +666,7 @@ export function MarketMap({
                 >
                   <div className="flex items-baseline justify-between">
                     <span className="font-semibold">{t.name}</span>
-                    <span className="text-lg font-black" style={{ color: id.accent }}>
+                    <span className="text-lg font-black" style={{ color: ink }}>
                       {t.stars}
                     </span>
                   </div>
@@ -862,7 +858,7 @@ export function MarketMap({
                 className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
                   clubSel === c.id ? 'font-bold' : 'border-zinc-700 hover:bg-zinc-800'
                 } ${c.mine ? 'cursor-default opacity-50' : ''}`}
-                style={clubSel === c.id ? { borderColor: id.accent, color: id.accent } : undefined}
+                style={clubSel === c.id ? { borderColor: ink, color: ink } : undefined}
               >
                 {c.name}
                 {c.mine ? ' (tuo)' : ''}
@@ -901,7 +897,7 @@ export function MarketMap({
           key={tableSel}
           session={session}
           playerId={tableSel}
-          accent={id.accent}
+          accent={ink}
           onDone={(msg) => {
             if (msg) setToast(msg);
             setTableSel(null);

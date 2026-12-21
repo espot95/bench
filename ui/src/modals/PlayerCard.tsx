@@ -44,7 +44,7 @@ function Pannello({
   className?: string;
 }) {
   return (
-    <div className={`pc-glass p-4 ${className}`}>
+    <div className={`theme-dark pc-glass p-4 ${className}`}>
       <div className="pc-h mb-3">{title}</div>
       {children}
     </div>
@@ -80,7 +80,7 @@ export function PlayerCardBody({
       {/* ---- Testata: identità e livello stimato. Numero, nome e conoscenza
               vivono nel riquadro del cervello (niente doppioni). ---- */}
       <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="pc-glass flex min-w-0 items-center gap-4 p-4">
+        <div className="theme-dark pc-glass flex min-w-0 items-center gap-4 p-4">
           <div className="min-w-0 flex-1">
             <div className="pc-h mb-2">Chi è</div>
             <p className="text-sm text-zinc-300">
@@ -146,7 +146,7 @@ export function PlayerCardBody({
             </div>
           )}
         </div>
-        <div className="pc-glass p-4">
+        <div className="theme-dark pc-glass p-4">
           <div className="pc-h mb-1">Livello stimato</div>
           <div className="text-lg font-bold" style={{ color: accent }}>
             {v.gradino.label}
@@ -216,7 +216,7 @@ export function PlayerCardBody({
           const perc =
             v.percentiles && 'ready' in v.percentiles && v.percentiles.ready ? v.percentiles : null;
           return (
-            <div className="pc-glass mb-4 flex flex-wrap items-start justify-center gap-x-10 gap-y-3 p-4">
+            <div className="theme-dark pc-glass mb-4 flex flex-wrap items-start justify-center gap-x-10 gap-y-3 p-4">
               {perc && (
                 <div className="flex flex-col items-center">
                   <div className="pc-h justify-center">

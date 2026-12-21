@@ -1930,3 +1930,113 @@ button.text-zinc-950[style*="background"]:disabled:not(.theme-dark *) {
   text-shadow: 3px 3px 0 var(--pop-ink), 0 2px 14px rgba(0, 0, 0, 0.8);
   line-height: 1.05;
 }
+
+/* ---- Agenda: un foglio di calendario attaccato al muro ---- */
+.cal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cal-day {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 9px 12px;
+  background: #fff;
+  border: 2px solid var(--pop-ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+.cal-day.match {
+  border-left-width: 8px;
+}
+.cal-day.today {
+  background: var(--pop-yellow);
+  box-shadow: 5px 5px 0 var(--pop-ink);
+  transform: rotate(-0.4deg);
+}
+.cal-day.locked {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+.cal-date {
+  width: 96px;
+  flex-shrink: 0;
+  font: 18px / 1.15 Anton, sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--pop-ink);
+}
+.cal-date em {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--pop-blue);
+}
+
+/* ---- Regole globali: pannelli, bottoni e campi del vecchio tema prendono il tratto
+   d'inchiostro della locandina. Tutto dentro :where() = specificità zero, così le
+   classi .pop-* e .card-su scritte a mano vincono sempre; i palchi scuri restano fuori. */
+:where(.rounded-xl.border, .rounded-2xl.border):where(
+    :not(button, .theme-dark *, .pop *, .leaflet-container *)
+  ) {
+  border: 2.5px solid var(--pop-ink);
+  box-shadow: 4px 4px 0 var(--pop-ink);
+}
+/* i pannelli che galleggiano sulle mappe: carta piena, niente vetro */
+:where(.backdrop-blur.border, .backdrop-blur-sm.border, .backdrop-blur-md.border):where(
+    :not(.theme-dark *, .pop *, .leaflet-container *)
+  ) {
+  border: 2.5px solid var(--pop-ink);
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+:where(.rounded-lg.border, .rounded.border, .rounded-md.border):where(
+    :not(button, .backdrop-blur, .theme-dark *, .pop *, .leaflet-container *)
+  ) {
+  border-color: rgb(20 20 20 / 0.32);
+}
+:where(button.border):where(:not(.theme-dark *, .pop *, .leaflet-container *, .tab-row > *)) {
+  border: 2px solid var(--pop-ink);
+  box-shadow: 2px 2px 0 var(--pop-ink);
+  font-weight: 600;
+}
+:where(button.border):where(:not(.theme-dark *, .pop *, .leaflet-container *)):active:not(
+    :disabled
+  ) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+:where(
+    select,
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    input:not([type]),
+    textarea
+  ):where(:not(.theme-dark *, .pop *, .leaflet-container *)) {
+  border: 2px solid var(--pop-ink);
+  border-radius: 8px;
+  color: var(--pop-ink);
+}
+/* Il fondo bianco va nello strato dei componenti: se un'utility Tailwind dà un fondo
+   (stato scelto, avviso, pericolo) vince lei. */
+@layer components {
+  :where(
+      button.border,
+      select,
+      input[type="text"],
+      input[type="number"],
+      input[type="search"],
+      input:not([type]),
+      textarea
+    ):where(:not(.theme-dark *, .pop *, .leaflet-container *, .tab-row > *)) {
+    background-color: #fff;
+  }
+}
+/* Il vetro della lavagna su carta: palco scuro pieno (il vetro traslucido sul crema
+   diventava grigio), col bordo e l'ombra d'inchiostro dei palchi della locandina. */
+.pop-bg .theme-dark.pc-glass {
+  background-color: #0b1222;
+  border: 3px solid var(--pop-ink);
+  box-shadow: 5px 5px 0 var(--pop-ink);
+}

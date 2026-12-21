@@ -7,6 +7,7 @@
  */
 
 import * as L from 'leaflet';
+import { inkAccent } from './pop';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -129,6 +130,7 @@ export function CommercialMap({
   /** Scorciatoia al pannello sponsor della Sede (dal pannello nazione). */
   onSponsors?: () => void;
 }) {
+  const ink = inkAccent(id.accent);
   const mapDiv = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const spyLayer = useRef<L.LayerGroup | null>(null);
@@ -444,7 +446,7 @@ export function CommercialMap({
           ← Torna in città
         </button>
         <div className="rounded-lg border border-zinc-700 bg-zinc-950/90 px-3 py-1.5 backdrop-blur">
-          <span className="text-sm font-bold" style={{ color: id.accent }}>
+          <span className="text-sm font-bold" style={{ color: ink }}>
             <Ic name="public" /> Ufficio Commerciale
           </span>
           <Help text="La mappa del marketing mondiale. Le zone col TUO colore sono i mercati dove hai tifosi. Le zone con altri colori mostrano il club DOMINANTE di quella nazione: chi ha più giocatori di quella nazione in rosa, pesati per stelle e fama. Clicca la targa di un tuo territorio per gestirlo." />
@@ -478,7 +480,7 @@ export function CommercialMap({
           )}
           {empire.totalHistory.length >= 2 && (
             <div className="mt-1.5">
-              <Sparkline values={empire.totalHistory} color={id.accent} width={280} />
+              <Sparkline values={empire.totalHistory} color={ink} width={280} />
             </div>
           )}
         </div>

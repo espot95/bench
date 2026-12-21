@@ -561,6 +561,19 @@ livelli, così nessuna schermata resta indietro:
   coi colori del club, stemma su figurina, mappa su riquadro, dati in inchiostro),
   **tavolo degli sponsor**, **Sede** (cruscotto e tutte le schede), nome del club
   sulla mappa-hub (crema con ombra d'inchiostro).
+- **Fase D, 2° passo — il tratto d'inchiostro ovunque**: regole globali a
+  specificità zero (`:where`) che non toccano palchi scuri né `.pop`: i pannelli
+  `rounded-xl/2xl border` prendono bordo e ombra d'inchiostro, i pannelli in vetro
+  sulle mappe (`backdrop-blur border`) anche; i bottoni con bordo diventano bottoni
+  da cartellone (bordo, ombra, "schiacciati" al click); select e campi di testo con
+  bordo d'inchiostro. Il fondo bianco di bottoni e campi sta in `@layer components`,
+  così un fondo dato da un'utility (stato scelto, avviso) vince sempre.
+  `.pc-glass` (lavagna, scheda giocatore) è un PALCO SCURO (`theme-dark`), su
+  carta pieno con bordo/ombra d'inchiostro. **Agenda** rifatta: un foglio di
+  calendario (`.cal-day`: oggi in giallo, le partite col bordo spesso, i giorni
+  bloccati tratteggiati, "Salta qui" bottone da cartellone); `BackBar` accetta
+  `right` per aiuto/data in testata. Mercato e Ufficio Commerciale: titolo sulla
+  mappa in crema con ombra d'inchiostro, accento scurito (`inkAccent`) nei pannelli.
 - Prossime, una alla volta con foto: calendario, staff, marketing, giovanili,
   mercato, campo, scheda giocatore, diretta, fine stagione, finestre modali
   (restano colori fissi `#34d399`/`#f87171`/… da portare alle variabili).

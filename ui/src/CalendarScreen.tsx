@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { Help } from './Help';
 import { Ic } from './Ic';
+import { BackBar } from './bits';
 import { type AgendaItem, type GameSession, agendaView, cancelCall, goToDay } from './game';
 
 export function CalendarScreen({
@@ -31,58 +32,51 @@ export function CalendarScreen({
   const rows = [...days.entries()].sort((a, b) => a[0] - b[0]);
 
   return (
-    <section className="anim-in rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <button
-            type="button"
-            onClick={onBack}
-            className="mr-3 rounded-lg border border-zinc-700 px-3 py-1 text-sm hover:bg-zinc-800"
-          >
-            ← Torna
-          </button>
-          <span className="text-lg font-bold">
-            <Ic name="calendar_month" /> Agenda
-          </span>
-          <Help text="La tua agenda di lavoro: partite, coppe, finestre di mercato, scadenze e call fissate. Clicca «Salta qui» per teletrasportarti a un giorno futuro e bruciare i giorni vuoti — ma il tempo si ferma sempre al prossimo impegno OBBLIGATORIO: la partita va giocata e gli appuntamenti fissati vanno onorati (o annullati)." />
-        </div>
-        <div className="text-sm text-zinc-400">
-          oggi è <b className="text-zinc-200">{ag.todayLabel}</b>
-        </div>
-      </div>
+    <section className="anim-in card-su rounded-xl p-4">
+      <BackBar
+        title="Agenda"
+        onBack={onBack}
+        right={
+          <>
+            <Help text="La tua agenda di lavoro: partite, coppe, finestre di mercato, scadenze e call fissate. Clicca «Salta qui» per teletrasportarti a un giorno futuro e bruciare i giorni vuoti — ma il tempo si ferma sempre al prossimo impegno OBBLIGATORIO: la partita va giocata e gli appuntamenti fissati vanno onorati (o annullati)." />
+            <span className="pop-tag text-base">
+              oggi è <b className="text-[#1f4fd8]">{ag.todayLabel}</b>
+            </span>
+          </>
+        }
+      />
 
       {msg && (
         <button
           type="button"
           onClick={() => setMsg(null)}
-          className="toast-in mb-3 w-full rounded-lg border border-zinc-600 bg-zinc-950/90 px-4 py-2 text-left text-sm hover:border-zinc-400"
+          className="toast-in pop-note mb-4 w-full text-left text-sm"
         >
           {msg} ✕
         </button>
       )}
 
-      <div className="space-y-1.5">
+      <ol className="cal-list">
         {rows.map(([day, items]) => {
           const isToday = day === ag.today;
           const jumpable = day > ag.today && day <= ag.jumpLimit;
           const locked = day > ag.jumpLimit;
+          const hasMatch = items.some((it) => it.kind === 'match-next' || it.kind === 'match');
           return (
-            <div
+            <li
               key={day}
-              className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${
-                isToday ? 'bg-zinc-800/60' : 'border-zinc-800 bg-zinc-950/40'
-              }`}
-              style={isToday ? { borderColor: accent } : undefined}
+              className={`cal-day ${isToday ? 'today' : ''} ${locked ? 'locked' : ''} ${hasMatch ? 'match' : ''}`}
             >
-              <div className="w-24 shrink-0 pt-0.5">
-                <div className="text-sm font-bold" style={isToday ? { color: accent } : undefined}>
-                  {items[0]!.date}
-                </div>
-                {isToday && <div className="text-[10px] uppercase text-zinc-500">oggi</div>}
+              <div className="cal-date">
+                <span>{items[0]!.date}</span>
+                {isToday && <em className="pop-tag">oggi</em>}
               </div>
-              <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="min-w-0 flex-1 space-y-1">
                 {items.map((it) => (
-                  <div key={`${it.kind}-${it.text}`} className="flex items-center gap-2 text-sm">
+                  <div
+                    key={`${it.kind}-${it.text}`}
+                    className="flex items-center gap-2 text-[15px]"
+                  >
                     <Ic
                       name={it.icon}
                       fill={it.kind === 'match-next' || it.kind === 'call'}
@@ -105,7 +99,7 @@ export function CalendarScreen({
                           setMsg(cancelCall(session, it.callId!));
                           refresh();
                         }}
-                        className="rounded border border-zinc-700 px-1.5 text-[10px] text-zinc-400 hover:bg-zinc-800"
+                        className="pop-chip !min-h-0 !px-2 !py-0.5 !text-[11px]"
                       >
                         annulla
                       </button>
@@ -120,26 +114,25 @@ export function CalendarScreen({
                     setMsg(goToDay(session, day));
                     refresh();
                   }}
-                  className="shrink-0 rounded-lg border px-3 py-1 text-xs font-semibold hover:bg-zinc-800"
-                  style={{ borderColor: `${accent}88`, color: accent }}
+                  className="pop-btn !min-h-[34px] shrink-0 !px-3 !text-[14px]"
                 >
                   <Ic name="fast_forward" fill /> Salta qui
                 </button>
               )}
               {locked && (
                 <span
-                  className="shrink-0 pt-1 text-xs text-zinc-600"
+                  className="shrink-0 pt-1 text-zinc-500"
                   title="prima c'è un impegno obbligatorio: partita o appuntamento"
                 >
                   <Ic name="lock" fill />
                 </span>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
       {rows.length === 0 && (
-        <p className="text-sm text-zinc-500">Agenda vuota: la stagione è agli sgoccioli.</p>
+        <p className="pop-quote">Agenda vuota: la stagione è agli sgoccioli.</p>
       )}
     </section>
   );
