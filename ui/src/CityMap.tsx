@@ -63,8 +63,8 @@ export function CityMap({ id }: { id: ClubIdentity }) {
   }, [id]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800">
-      <div className="bg-zinc-950/80 px-3 py-1.5 text-xs uppercase tracking-wide text-zinc-500">
+    <div className="theme-dark overflow-hidden rounded-lg">
+      <div className="bg-[#141414] px-3 py-1.5 font-[Barlow_Condensed] text-xs font-extrabold uppercase tracking-[0.12em] text-[#f5c518]">
         {id.city.name} — la casa del club
       </div>
       <div ref={ref} className="h-56 w-full" />

@@ -22,15 +22,13 @@ export function SponsorKickoff({
   const [, setTick] = useState(0);
   const signed = (session.club.sponsors ?? []).length;
   return (
-    <div className="anim-in min-h-screen bg-zinc-950 px-4 py-8 text-zinc-100">
+    <div className="pop-bg anim-in min-h-screen px-4 py-10">
       <div className="mx-auto max-w-4xl space-y-4">
-        <div className="text-xs uppercase tracking-widest text-zinc-500">
+        <div className="pop-tag text-base text-zinc-300">
           Insediamento · {session.club.name} · {session.year}/{String(session.year + 1).slice(2)}
         </div>
-        <h1 className="text-2xl font-bold" style={{ color: accent }}>
-          Il tavolo degli sponsor
-        </h1>
-        <p className="text-sm text-zinc-400">
+        <h1 className="pop-h text-[40px]">Il tavolo degli sponsor</h1>
+        <p className="pop-card no-tape text-[15px]">
           Prima della panchina, l'ufficio commerciale: le aziende hanno fatto le loro offerte per i
           4 slot del club. Firma quelle che ti convincono — o rimanda: uno slot scoperto non incassa
           nulla, ma nessuno ti obbliga a stringere la prima mano che si allunga.
@@ -42,12 +40,7 @@ export function SponsorKickoff({
               ? 'Nessun contratto firmato: si parte senza sponsor.'
               : `${signed} contratt${signed === 1 ? 'o' : 'i'} firmat${signed === 1 ? 'o' : 'i'}.`}
           </span>
-          <button
-            type="button"
-            className="rounded-lg px-4 py-2 text-sm font-bold text-zinc-950"
-            style={{ background: accent }}
-            onClick={onDone}
-          >
+          <button type="button" className="pop-btn y" onClick={onDone}>
             Si va in panchina →
           </button>
         </div>

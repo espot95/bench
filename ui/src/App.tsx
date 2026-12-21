@@ -74,6 +74,7 @@ import { clubIdentity, presidentType } from './identity';
 import { CupModal } from './modals/CupModal';
 import { LeagueTableModal } from './modals/LeagueTableModal';
 import { PlayerCard, PlayerCardBody } from './modals/PlayerCard';
+import { inkAccent } from './pop';
 import { SaveDialog } from './saves/SaveDialog';
 import { SavesScreen } from './saves/SavesScreen';
 import { localStore } from './saves/local';
@@ -209,6 +210,8 @@ export default function App() {
   const dash = dashboard(session);
   const info = clubInfo(session);
   const id = clubIdentity(info.name, info.reputation, info.league, info.nation);
+  // l'accento del club scurito per leggersi su carta (tema curva pop)
+  const acc = inkAccent(id.accent);
   const card = 'anim-in card-su rounded-xl p-4';
 
   // Insediamento (MODULE_SPONSORS §1): il tavolo degli sponsor prima della panchina.
@@ -216,7 +219,7 @@ export default function App() {
     return (
       <SponsorKickoff
         session={session}
-        accent={id.accent}
+        accent={acc}
         onDone={() => {
           session.sponsorKickoff = undefined;
           refresh();
@@ -374,7 +377,7 @@ export default function App() {
               </div>
               <p className="mb-2 text-sm text-zinc-300">{prop.reason}</p>
               <div className="flex items-center gap-3">
-                <span className="font-bold" style={{ color: id.accent }}>
+                <span className="font-bold" style={{ color: acc }}>
                   → "{prop.name}"
                 </span>
                 <button
@@ -451,7 +454,7 @@ export default function App() {
                               }`}
                               style={{
                                 borderColor: det.price === e.level ? id.accent : '#3f3f46',
-                                color: det.price === e.level ? id.accent : undefined,
+                                color: det.price === e.level ? acc : undefined,
                               }}
                             >
                               <div className="capitalize">{e.level}</div>
@@ -496,10 +499,8 @@ export default function App() {
             className="h-24 w-24 drop-shadow-xl"
           />
           <div>
-            <h1 className="text-2xl font-black drop-shadow" style={{ color: id.accent }}>
-              {info.name}
-            </h1>
-            <p className="text-xs italic text-zinc-400">
+            <h1 className="hub-title text-[34px]">{info.name}</h1>
+            <p className="pop-tag text-sm text-[#f5c518] [text-shadow:0_1px_6px_#000]">
               "{id.nickname}" · {id.city.name} · {info.league}
             </p>
           </div>
@@ -532,7 +533,7 @@ export default function App() {
             className="cursor-pointer text-left transition-transform hover:scale-105"
             title="classifica completa"
           >
-            <Chip k="Posizione" v={`${pos}°`} accent={id.accent} />
+            <Chip k="Posizione" v={`${pos}°`} accent={acc} />
           </button>
           {cupView(session).length > 0 && (
             <button
@@ -560,7 +561,7 @@ export default function App() {
         {showTable && (
           <LeagueTableModal
             session={session}
-            accent={id.accent}
+            accent={acc}
             tab={tableTab}
             onTab={setTableTab}
             onClose={() => {
@@ -606,7 +607,7 @@ export default function App() {
                 <button
                   type="button"
                   className="rounded-xl border px-4 py-2 font-semibold transition-transform hover:scale-105"
-                  style={{ borderColor: `${id.accent}88`, color: id.accent }}
+                  style={{ borderColor: `${id.accent}88`, color: acc }}
                   title="risultato immediato, senza guardare"
                   onClick={() => {
                     const r = playRound(session);
@@ -641,7 +642,7 @@ export default function App() {
             <button
               type="button"
               className="rounded-xl border px-4 py-2 font-semibold transition-transform hover:scale-105"
-              style={{ borderColor: `${id.accent}88`, color: id.accent }}
+              style={{ borderColor: `${id.accent}88`, color: acc }}
               onClick={() => setScreen('mercato')}
               title="vola per l'Europa a trattare coi club"
             >
@@ -676,7 +677,7 @@ export default function App() {
         {saveOpen && (
           <SaveDialog
             session={session}
-            accent={id.accent}
+            accent={acc}
             onClose={() => setSaveOpen(false)}
             onExit={exitToMenu}
           />
@@ -692,20 +693,17 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen"
+      className="pop-bg min-h-screen"
       style={
         {
-          background: `radial-gradient(ellipse at 20% 0%, ${id.secondary}26, transparent 55%), radial-gradient(ellipse at 90% 100%, ${id.primary}1c, #09090b 65%)`,
-          '--accent': id.accent,
+          '--accent': acc,
         } as CSSProperties
       }
     >
-      <div className="mx-auto max-w-7xl p-6">
-        <header className="mb-4 flex items-baseline justify-between">
-          <h1 className="text-2xl font-bold" style={{ color: id.accent }}>
-            {session.club.name}
-          </h1>
-          <span className="text-sm text-zinc-400">
+      <div className="mx-auto max-w-7xl p-6 pt-8">
+        <header className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="pop-h text-[40px]">{session.club.name}</h1>
+          <span className="pop-tag text-base text-zinc-400">
             Stagione {session.year} · Giornata {dash.round}/{dash.total}
           </span>
         </header>
@@ -731,7 +729,7 @@ export default function App() {
         </div>
 
         {screen === 'calendario' && (
-          <CalendarScreen session={session} accent={id.accent} onBack={() => setScreen('map')} />
+          <CalendarScreen session={session} accent={acc} onBack={() => setScreen('map')} />
         )}
 
         {screen === 'stadio' && (
@@ -754,7 +752,7 @@ export default function App() {
           <section className={card}>
             <LiveMatch
               session={session}
-              accent={id.accent}
+              accent={acc}
               onAbort={() => setScreen('map')}
               onFinished={(r) => {
                 setLastResult(r.scoreline);
@@ -772,7 +770,7 @@ export default function App() {
               title="Settore giovanile — il vivaio del club"
               onBack={() => setScreen('map')}
             />
-            <AcademyPane session={session} accent={id.accent} />
+            <AcademyPane session={session} accent={acc} />
           </section>
         )}
 
@@ -783,7 +781,7 @@ export default function App() {
               title="Ufficio Marketing — biglietti, abbonamenti e campagne"
               onBack={() => setScreen('map')}
             />
-            <MarketingPane session={session} accent={id.accent} />
+            <MarketingPane session={session} accent={acc} />
           </section>
         )}
 
@@ -819,7 +817,7 @@ export default function App() {
                         <div className="text-xs uppercase tracking-widest text-zinc-500">
                           la tua presidenza
                         </div>
-                        <div className="mt-1 text-lg font-bold" style={{ color: id.accent }}>
+                        <div className="mt-1 text-lg font-bold" style={{ color: acc }}>
                           Tu — Presidente del {session.club.name}
                         </div>
                         <div className="text-zinc-400">
@@ -868,7 +866,7 @@ export default function App() {
                                 {cv.positions.length >= 2 ? (
                                   <Spark
                                     values={cv.positions}
-                                    color={id.accent}
+                                    color={acc}
                                     width={420}
                                     height={84}
                                     invert
@@ -887,7 +885,7 @@ export default function App() {
                                   value={cv.capUsed}
                                   label="monte ingaggi / cap"
                                   detail={`${K(cv.wagesYear + cv.amortization)} su tetto UEFA`}
-                                  color={id.accent}
+                                  color={acc}
                                 />
                               </div>
                             </div>
@@ -899,10 +897,10 @@ export default function App() {
                                   style={{
                                     color:
                                       cv.moraleAvg >= 0.6
-                                        ? '#34d399'
+                                        ? '#1f7a4d'
                                         : cv.moraleAvg >= 0.4
-                                          ? '#e4e4e7'
-                                          : '#f87171',
+                                          ? '#141414'
+                                          : '#c0392b',
                                   }}
                                 >
                                   {Math.round(cv.moraleAvg * 100)}%
@@ -1044,7 +1042,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     className="rounded-lg border px-3 py-1.5 font-semibold transition-colors hover:bg-zinc-800"
-                                    style={{ borderColor: id.accent, color: id.accent }}
+                                    style={{ borderColor: acc, color: acc }}
                                     onClick={() => {
                                       setStaffMsg(counterOffer(session, o.index));
                                       refresh();
@@ -1149,14 +1147,14 @@ export default function App() {
                   );
                 })()}
 
-              {sedeTab === 'contratti' && <ContractsPane session={session} accent={id.accent} />}
+              {sedeTab === 'contratti' && <ContractsPane session={session} accent={acc} />}
 
-              {sedeTab === 'sponsor' && <SponsorPane session={session} accent={id.accent} />}
+              {sedeTab === 'sponsor' && <SponsorPane session={session} accent={acc} />}
 
               {sedeTab === 'finanze' && (
                 <FinanceTab
                   session={session}
-                  accent={id.accent}
+                  accent={acc}
                   finBasis={finBasis}
                   setFinBasis={setFinBasis}
                   fcYears={fcYears}
@@ -1244,7 +1242,7 @@ export default function App() {
                       <button
                         type="button"
                         className="rounded-lg border px-4 py-2 font-semibold transition-colors hover:bg-zinc-800"
-                        style={{ borderColor: id.accent, color: id.accent }}
+                        style={{ borderColor: acc, color: acc }}
                         onClick={() => setScreen('stadio')}
                       >
                         Apri il builder dello stadio →
@@ -1260,7 +1258,7 @@ export default function App() {
           <PlayerCard
             session={session}
             name={selectedPlayer}
-            accent={id.accent}
+            accent={acc}
             onClose={() => setSelectedPlayer(null)}
           />
         )}
@@ -1288,12 +1286,12 @@ export default function App() {
             />
             {campoTab === 'formazione' && (
               <div key="formazione" className="anim-in">
-                <FormationPitch session={session} accent={id.accent} />
+                <FormationPitch session={session} accent={acc} />
               </div>
             )}
             {campoTab === 'piano' && (
               <div key="piano" className="anim-in">
-                <MatchPlan session={session} accent={id.accent} />
+                <MatchPlan session={session} accent={acc} />
               </div>
             )}
             {campoTab === 'rosa' &&
@@ -1336,9 +1334,7 @@ export default function App() {
                               ? 'border-t-2 border-t-zinc-700'
                               : ''
                           } ${sel === p.name ? 'bg-zinc-800/70' : 'hover:bg-zinc-800/40'}`}
-                          style={
-                            sel === p.name ? { boxShadow: `inset 2px 0 0 ${id.accent}` } : undefined
-                          }
+                          style={sel === p.name ? { boxShadow: `inset 2px 0 0 ${acc}` } : undefined}
                         >
                           {/* la banda di reparto, come i chip della home */}
                           <span
@@ -1357,9 +1353,7 @@ export default function App() {
                       ))}
                     </div>
                     <div key={sel} className="anim-in min-w-0">
-                      {sel && (
-                        <PlayerCardBody session={session} name={sel} accent={id.accent} embedded />
-                      )}
+                      {sel && <PlayerCardBody session={session} name={sel} accent={acc} embedded />}
                     </div>
                   </div>
                 );

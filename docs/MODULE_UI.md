@@ -532,3 +532,35 @@ della curva coi controlli (`.pop-checks`) e il magazzino col prezzo della replic
 presentazione a tutto schermo. Le variabili `--pop-*` vivono su `:root` (la
 presentazione è un portal fuori da `.pop`); `.pop-pad` dà margini e angoli al
 contenitore. Caratteri in più: Big Shoulders Stencil Display (numeri) e Barlow (testo).
+
+**Fase D — il tema su TUTTO il gioco** (richiesta utente: "ogni sezione ha lo scotch
+che la mantiene, la voglio così… rifai tutta la grafica del gioco"). Strategia a due
+livelli, così nessuna schermata resta indietro:
+1. **Base globale** (`index.css`, «TEMA CURVA POP SU TUTTO IL GIOCO»): Tailwind v4
+   legge i colori da variabili, quindi `:root` RIDEFINISCE le scale zinc (invertita:
+   950 = carta, 50 = inchiostro), emerald/amber/red/sky (scurite per stare sulla
+   carta). Ogni `card-su` diventa riquadro crema col bordo bianco, ombra d'inchiostro
+   e SCOTCH giallo; `sub-card`/`stat-card` riquadri con bordo d'inchiostro; titoli
+   Anton; `.sec-head` (BackBar) con il titolo evidenziato in giallo e il bottone
+   `.pop-back`; le schede (`.tab-row`, `Tabs`) diventano pillole (`aria-pressed` =
+   inchiostro + testo giallo); `.pop-bg` il cemento come fondo pagina.
+   I bottoni d'azione del vecchio tema (`button.text-zinc-950` con fondo-accento)
+   diventano bottoni da cartellone gialli con bordo e ombra; i titoli tinti col
+   colore del club tornano inchiostro.
+2. **I "palchi scuri" restano scuri**: mappe Leaflet, viste three.js
+   (`div:has(> canvas)`) e tutto ciò che porta `.theme-dark` riprendono la scala
+   ORIGINALE di Tailwind — la notte della città e le luci 3D non si toccano.
+- **Accento leggibile**: `inkAccent()` (`pop.tsx`) porta l'accento del club
+  (`hsl(h s% 64%)`, pensato per il fondo scuro) a luminosità 32 % per il TESTO sulla
+  carta; App passa `acc` alle schermate chiare, `id.accent` resta ai 3D.
+- Grafici (`Spark`, `charts`): i colori fissi diventano `var(--color-…)`, quindi
+  seguono il tema (chiari sulla carta, originali dentro `.theme-dark`).
+- Ritoccate a mano in questa fase: **menu principale** (scena notturna invariata,
+  BENCH a stencil con ombra blu, voci come bottoni da cartellone su un cartello
+  con lo scotch, "in arrivo" tratteggiate), **vetrina dei club** (cemento spruzzato
+  coi colori del club, stemma su figurina, mappa su riquadro, dati in inchiostro),
+  **tavolo degli sponsor**, **Sede** (cruscotto e tutte le schede), nome del club
+  sulla mappa-hub (crema con ombra d'inchiostro).
+- Prossime, una alla volta con foto: calendario, staff, marketing, giovanili,
+  mercato, campo, scheda giocatore, diretta, fine stagione, finestre modali
+  (restano colori fissi `#34d399`/`#f87171`/… da portare alle variabili).

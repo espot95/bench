@@ -2556,6 +2556,22 @@ prova temporanea, rimossa): testata, giro a metà animazione, retro con nome
 e numero, colletto, forme con maniglie, magazzino, presentazione. Gates
 verdi, suite 396/396. PROSSIMO (richiesta utente): tutta la grafica del
 gioco nello stile curva pop, ogni sezione col suo scotch.
+CURVA POP SU TUTTO IL GIOCO — Fase 1 (base + menu + Sede; piano ok "si vai").
+docs-first MODULE_UI §14 Fase D. index.css: :root ridefinisce le scale
+Tailwind zinc (invertita) / emerald / amber / red / sky; .theme-dark,
+.leaflet-container, div:has(> canvas) ripristinano la scala originale
+(palchi scuri). card-su = crema + bordo bianco + ombra + scotch; sub-card,
+stat-card, .sec-head, .tab-row pillole, .pop-bg, .pop-back, .hub-title,
+menu-*; regole globali: button.text-zinc-950 → bottone da cartellone giallo,
+h1/h2 tinti → inchiostro. pop.tsx: inkAccent (hsl → L 32 %); App usa acc
+per le schermate chiare. Spark/charts: hex fissi → var(--color-…).
+Ritoccati: MainMenu (cartello con scotch sulla scena notturna), ClubShowcase,
+CityMap (testata), SponsorKickoff, BackBar/Tabs (bits), header della Sede,
+morale rosa coi colori da carta. VISTO A OCCHIO via Electron offscreen:
+menu, vetrina, tavolo sponsor, hub, Sede (Consiglio, Finanze, Sponsor,
+Staff). Gates verdi, suite 396/396. PROSSIMO: le altre schermate una alla
+volta (calendario, staff, marketing, giovanili, mercato, campo, scheda
+giocatore, diretta, modali) — restano colori fissi da tema scuro da migrare.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

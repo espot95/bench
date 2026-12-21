@@ -54,7 +54,7 @@ export function Spark({
           x2={width - padX - 26}
           y1={y(refValue)}
           y2={y(refValue)}
-          stroke="#3f3f46"
+          stroke="var(--color-zinc-700)"
           strokeWidth={1}
           strokeDasharray="3 4"
         />
@@ -96,7 +96,11 @@ export function Spark({
 
 /** Striscia forma: pallini LED V/N/P (verde/zinco/rosso), il più recente a destra. */
 export function FormStrip({ results }: { results: ('V' | 'N' | 'P')[] }) {
-  const COL = { V: '#34d399', N: '#71717a', P: '#f87171' } as const;
+  const COL = {
+    V: 'var(--color-emerald-400)',
+    N: 'var(--color-zinc-500)',
+    P: 'var(--color-red-400)',
+  } as const;
   return (
     <span className="inline-flex items-center gap-1.5 align-middle">
       {results.map((r, i) => (
@@ -134,7 +138,7 @@ export function GaugeArc({
   size?: number;
 }) {
   const v = Math.max(0, Math.min(1, value));
-  const col = v >= 1 ? '#f87171' : v >= warnAt ? '#fbbf24' : color;
+  const col = v >= 1 ? 'var(--color-red-400)' : v >= warnAt ? 'var(--color-amber-400)' : color;
   const r = size / 2 - 10;
   const cx = size / 2;
   const cy = size / 2 + 6;
@@ -150,7 +154,13 @@ export function GaugeArc({
       role="img"
       aria-label={`${label}: ${Math.round(v * 100)}%`}
     >
-      <path d={path(0, 1)} fill="none" stroke="#27272a" strokeWidth={7} strokeLinecap="round" />
+      <path
+        d={path(0, 1)}
+        fill="none"
+        stroke="var(--color-zinc-800)"
+        strokeWidth={7}
+        strokeLinecap="round"
+      />
       <path
         d={path(0, Math.max(0.02, v))}
         fill="none"
@@ -163,11 +173,11 @@ export function GaugeArc({
       <text x={cx} y={cy - 6} textAnchor="middle" fontSize={15} fontWeight={800} fill={col}>
         {Math.round(v * 100)}%
       </text>
-      <text x={cx} y={cy + 9} textAnchor="middle" fontSize={8} fill="#71717a">
+      <text x={cx} y={cy + 9} textAnchor="middle" fontSize={8} fill="var(--color-zinc-500)">
         {label}
       </text>
       {detail && (
-        <text x={cx} y={cy + 19} textAnchor="middle" fontSize={8} fill="#52525b">
+        <text x={cx} y={cy + 19} textAnchor="middle" fontSize={8} fill="var(--color-zinc-600)">
           {detail}
         </text>
       )}
@@ -186,12 +196,24 @@ export function MinutesRing({
   size?: number;
 }) {
   const frac = possible > 0 ? Math.max(0, Math.min(1, minutes / possible)) : 0;
-  const col = frac >= 0.55 ? '#34d399' : frac >= 0.25 ? '#fbbf24' : '#f87171';
+  const col =
+    frac >= 0.55
+      ? 'var(--color-emerald-400)'
+      : frac >= 0.25
+        ? 'var(--color-amber-400)'
+        : 'var(--color-red-400)';
   const r = size / 2 - 5;
   const c = 2 * Math.PI * r;
   return (
     <svg width={size} height={size} role="img" aria-label={`minuti: ${minutes}`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#27272a" strokeWidth={5} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="var(--color-zinc-800)"
+        strokeWidth={5}
+      />
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -214,7 +236,13 @@ export function MinutesRing({
       >
         {Math.round(frac * 100)}%
       </text>
-      <text x={size / 2} y={size / 2 + 11} textAnchor="middle" fontSize={7} fill="#71717a">
+      <text
+        x={size / 2}
+        y={size / 2 + 11}
+        textAnchor="middle"
+        fontSize={7}
+        fill="var(--color-zinc-500)"
+      >
         minuti
       </text>
     </svg>

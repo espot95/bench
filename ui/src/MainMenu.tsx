@@ -8,8 +8,6 @@
 import { useState } from 'react';
 import { SettingsModal } from './SettingsModal';
 
-const GOLD = '#c9a961';
-
 export function MainMenu({
   onStart,
   onContinue,
@@ -136,59 +134,32 @@ export function MainMenu({
         }}
       />
 
-      {/* ---- le voci del menu ---- */}
-      <div className="relative z-10 ml-[7vw] max-w-md">
-        <h1
-          className="title-sheen text-6xl font-black tracking-[0.35em]"
-          style={{ filter: 'drop-shadow(0 2px 18px rgba(0,0,0,0.9))' }}
-        >
-          BENCH
-        </h1>
-        <p className="mt-2 text-sm italic tracking-wide text-zinc-400">
-          un mondo di calcio, tre modi di viverlo
-        </p>
+      {/* ---- le voci del menu: un cartellone di curva attaccato con lo scotch ---- */}
+      <div className="relative z-10 ml-[7vw] w-[min(440px,86vw)]">
+        <h1 className="menu-title">BENCH</h1>
+        <p className="pop-quote menu-claim">un mondo di calcio, tre modi di viverlo</p>
 
-        <nav className="mt-12 space-y-1.5">
-          {items.map((it) => (
+        <nav className="pop-card mt-8 space-y-3" style={{ transform: 'rotate(-0.6deg)' }}>
+          {items.map((it, i) => (
             <button
               key={it.label}
               type="button"
               disabled={!it.go}
               onClick={() => it.go?.()}
-              className={`group block w-full rounded-lg border-l-2 px-5 py-3 text-left backdrop-blur-[2px] transition-all ${
-                it.go
-                  ? 'border-transparent hover:translate-x-2 hover:border-[#c9a961] hover:bg-black/60'
-                  : 'cursor-not-allowed border-transparent opacity-40'
-              }`}
+              className={`menu-item ${i === 0 ? 'y' : ''}`}
             >
-              <span
-                className={`text-xl font-bold tracking-wide ${
-                  it.go ? 'text-zinc-100 group-hover:text-[#c9a961]' : 'text-zinc-400'
-                }`}
-                style={{ textShadow: '0 1px 12px rgba(0,0,0,0.9)' }}
-              >
-                {it.go && (
-                  <span className="mr-2" style={{ color: GOLD }}>
-                    ▸
-                  </span>
-                )}
-                {it.label}
-              </span>
-              {it.sub && <div className="mt-0.5 text-xs text-zinc-500">{it.sub}</div>}
+              <span className="menu-item-label">{it.label}</span>
+              {it.sub && <span className="menu-item-sub">{it.sub}</span>}
             </button>
           ))}
+          <button type="button" onClick={() => setSettings(true)} className="menu-settings">
+            ⚙ Impostazioni · dialoghi AI
+          </button>
         </nav>
 
-        <p className="mt-14 text-[11px] tracking-widest text-zinc-600">
-          DUE NAZIONI · QUATTRO CAMPIONATI · UN SOLO MONDO SIMULATO
+        <p className="pop-tag mt-8 text-[13px] tracking-wide text-[#f2ede1]/80">
+          due nazioni · quattro campionati · un solo mondo simulato
         </p>
-        <button
-          type="button"
-          onClick={() => setSettings(true)}
-          className="mt-4 text-xs tracking-wide text-zinc-500 transition-colors hover:text-[#c9a961]"
-        >
-          ⚙ Impostazioni · dialoghi AI
-        </button>
       </div>
       {settings && <SettingsModal onClose={() => setSettings(false)} />}
     </div>

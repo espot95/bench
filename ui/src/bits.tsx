@@ -61,15 +61,11 @@ export function Chip({ k, v, accent }: { k: string; v: string; accent?: string }
     I margini negativi mangiano il p-4 della card che la ospita. */
 export function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div className="sec-head -mx-4 -mt-4 mb-4 flex items-center gap-3 rounded-t-[18px] px-4 py-3">
-      <button
-        type="button"
-        onClick={onBack}
-        className="group flex items-center gap-1 rounded-full border border-zinc-700/80 bg-zinc-950/60 px-3 py-1 text-sm text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100"
-      >
+    <div className="sec-head -mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-4 px-4 pb-4 pt-3">
+      <button type="button" onClick={onBack} className="group pop-back">
         <span className="transition-transform group-hover:-translate-x-0.5">←</span> Mappa
       </button>
-      <h2 className="text-lg font-bold tracking-wide drop-shadow-sm">{title}</h2>
+      <h2>{title}</h2>
     </div>
   );
 }
@@ -107,6 +103,7 @@ export function Tabs<K extends string>({
           key={it.k}
           type="button"
           data-k={it.k}
+          aria-pressed={active === it.k}
           onClick={() => onPick(it.k)}
           className={`flex items-center gap-1.5 rounded-t-md px-3.5 py-2 text-sm font-semibold transition-colors ${
             active === it.k

@@ -1597,3 +1597,336 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   TEMA «CURVA POP» SU TUTTO IL GIOCO (MODULE_UI §14, richiesta utente: "rifai
+   tutta la grafica con questo stile, ogni sezione col suo scotch").
+   Tailwind v4 legge i colori da variabili: qui la tavolozza scura si GIRA in
+   carta e inchiostro (zinc chiaro↔scuro, accenti scuriti per leggersi sulla
+   carta). Dentro mappe e 3D (.theme-dark) torna la tavolozza originale: sono
+   i "palchi scuri" incorniciati, come quello delle divise.
+   ========================================================================== */
+:root {
+  --color-zinc-50: #141414;
+  --color-zinc-100: #141414;
+  --color-zinc-200: #1f1d1a;
+  --color-zinc-300: #2c2924;
+  --color-zinc-400: #3f3b33;
+  --color-zinc-500: #5e584c;
+  --color-zinc-600: #8a8273;
+  --color-zinc-700: #b9b09f;
+  --color-zinc-800: #e2dac8;
+  --color-zinc-900: #f2ede1;
+  --color-zinc-950: #e9e2d2;
+  --color-emerald-200: #0e4a1d;
+  --color-emerald-300: #135f27;
+  --color-emerald-400: #17722f;
+  --color-emerald-500: #1d8a3a;
+  --color-emerald-600: #1d8a3a;
+  --color-emerald-700: #5fae74;
+  --color-emerald-800: #9fd0ab;
+  --color-emerald-900: #c6e4cd;
+  --color-emerald-950: #dcefe0;
+  --color-amber-200: #5e4200;
+  --color-amber-300: #765300;
+  --color-amber-400: #8a6200;
+  --color-amber-500: #f5c518;
+  --color-amber-600: #b88400;
+  --color-amber-700: #d1a52a;
+  --color-amber-800: #e8cb6c;
+  --color-amber-900: #f4e1a1;
+  --color-amber-950: #faefc8;
+  --color-red-200: #7a1b11;
+  --color-red-300: #9a2316;
+  --color-red-400: #a8261a;
+  --color-red-500: #c9301f;
+  --color-red-600: #c9301f;
+  --color-red-700: #d76a5a;
+  --color-red-800: #e9a397;
+  --color-red-900: #f2c6be;
+  --color-red-950: #f8dcd6;
+  --color-sky-200: #142f80;
+  --color-sky-300: #1a3ca6;
+  --color-sky-400: #1a43b8;
+  --color-sky-500: #1f4fd8;
+  --color-sky-600: #1f4fd8;
+  --color-sky-700: #6a8fe8;
+  --color-sky-800: #a5bdf2;
+  --color-sky-900: #c8d6f7;
+  --color-sky-950: #dde6fa;
+}
+/* I palchi scuri: mappe, 3D, diretta — la tavolozza di prima. */
+.theme-dark,
+.leaflet-container,
+div:has(> canvas) {
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #52525b;
+  --color-zinc-700: #3f3f46;
+  --color-zinc-800: #27272a;
+  --color-zinc-900: #18181b;
+  --color-zinc-950: #09090b;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #022c22;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-amber-950: #451a03;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
+  --color-sky-200: #bae6fd;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #0284c7;
+  --color-sky-700: #0369a1;
+  --color-sky-800: #075985;
+  --color-sky-900: #0c4a6e;
+  --color-sky-950: #082f49;
+  color: #f4f4f5;
+}
+
+body {
+  margin: 0;
+  color: var(--pop-ink);
+  font-family: Barlow, system-ui, sans-serif;
+  background: var(--pop-concrete);
+}
+h1,
+h2,
+h3 {
+  font-family: Anton, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+.theme-dark h1,
+.theme-dark h2,
+.theme-dark h3 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+/* Il fondo di cemento delle schermate (la locandina). */
+.pop-bg {
+  background: linear-gradient(115deg, rgba(255, 238, 190, 0.38), rgba(255, 238, 190, 0) 45%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0 260px,
+      rgba(0, 0, 0, 0.1) 260px 274px,
+      rgba(245, 197, 24, 0.55) 274px 282px,
+      rgba(0, 0, 0, 0) 282px 330px
+    ),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
+    var(--pop-concrete);
+  background-attachment: fixed;
+}
+
+/* I pannelli condivisi diventano CARTA CREMA FISSATA CON LO SCOTCH. */
+.card-su {
+  position: relative;
+  background: var(--pop-cream);
+  border: 6px solid #fff;
+  border-radius: 14px;
+  box-shadow: 7px 7px 0 var(--pop-ink);
+}
+.card-su::after {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 92px;
+  height: 24px;
+  background: rgba(245, 197, 24, 0.88);
+  transform: translateX(-50%) rotate(-3deg);
+  pointer-events: none;
+  z-index: 2;
+}
+.sub-card {
+  background: #fbf8f0;
+  border: 2px solid var(--pop-ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+.stat-card {
+  background: #fff;
+  border: 2px solid var(--pop-ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+/* La testata di sezione: titolo da manifesto sull'evidenziatore giallo. */
+.sec-head {
+  background: none;
+  border-bottom: 3px dashed rgba(20, 20, 20, 0.25);
+}
+.sec-head h2 {
+  font-size: 26px;
+  line-height: 1.1;
+  padding: 0 6px;
+  background: linear-gradient(transparent 58%, var(--pop-yellow) 58% 90%, transparent 90%);
+}
+/* Le schede: pillole nere quando scelte. */
+.tab-row {
+  border-bottom: 0;
+  gap: 6px;
+}
+.tab-row > button {
+  border: 3px solid var(--pop-ink);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: var(--pop-ink);
+  font: 600 14.5px Barlow, sans-serif;
+}
+.tab-row > button[aria-pressed="true"] {
+  background: var(--pop-ink);
+  color: var(--pop-yellow);
+}
+.tab-row .tab-thumb {
+  display: none;
+}
+/* Il pulsante da manifesto, versione generica. */
+.pop-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 3px solid var(--pop-ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--pop-ink);
+  font: 16px Anton, sans-serif;
+  letter-spacing: 0.04em;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+  cursor: pointer;
+}
+.pop-back:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+
+/* ---- Menu principale: il cartellone di curva sopra la scena notturna ---- */
+.menu-title {
+  font: 400 96px / 0.9 "Big Shoulders Stencil Display", Anton, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--pop-cream);
+  text-shadow: 6px 6px 0 var(--pop-blue);
+  transform: rotate(-2deg);
+}
+.menu-claim {
+  color: var(--pop-yellow) !important;
+  margin-top: 6px !important;
+}
+.menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 16px;
+  border: 3px solid var(--pop-ink);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--pop-ink);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.menu-item.y {
+  background: var(--pop-yellow);
+}
+.menu-item:not(:disabled):hover {
+  transform: translate(-2px, -2px) rotate(-0.6deg);
+  box-shadow: 6px 6px 0 var(--pop-ink);
+}
+.menu-item:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+.menu-item:disabled {
+  cursor: not-allowed;
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.6;
+}
+.menu-item-label {
+  display: block;
+  font: 22px / 1.1 Anton, sans-serif;
+  letter-spacing: 0.03em;
+  color: var(--pop-ink);
+}
+.menu-item-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--pop-mute);
+}
+.menu-settings {
+  display: block;
+  margin: 6px auto 0;
+  font: 400 14px "Permanent Marker", cursive;
+  color: var(--pop-mute);
+}
+.menu-settings:hover {
+  color: var(--pop-blue);
+}
+
+/* ---- Regole globali del tema: i bottoni "accento" diventano bottoni da cartellone ----
+   Nel tema scuro text-zinc-950 voleva dire "testo nero su bottone acceso": nel tema
+   chiaro la scala è invertita, quindi lo riportiamo all'inchiostro e gli diamo bordo e
+   ombra dura. I titoli tinti col colore del club (spesso pallido) tornano inchiostro. */
+.text-zinc-950:not(.theme-dark *) {
+  color: var(--pop-ink);
+}
+button.text-zinc-950:not(.theme-dark *, .pop-launch *) {
+  border: 2.5px solid var(--pop-ink);
+  box-shadow: 3px 3px 0 var(--pop-ink);
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+button.text-zinc-950:not(.theme-dark *):active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+:is(h1, h2)[style*="color"]:not(.theme-dark *) {
+  color: var(--pop-ink) !important;
+}
+/* L'azione principale si spruzza di giallo: il fondo-accento del club (scurito per il
+   testo) non reggerebbe l'inchiostro sopra. */
+button.text-zinc-950[style*="background"]:not(.theme-dark *, .pop-launch *) {
+  background: var(--pop-yellow) !important;
+}
+button.text-zinc-950[style*="background"]:disabled:not(.theme-dark *) {
+  background: var(--color-zinc-800) !important;
+}
+/* Il nome del club sulla mappa notturna: crema con ombra d'inchiostro, come BENCH nel menu */
+.hub-title {
+  font-family: Anton, sans-serif;
+  color: var(--pop-cream);
+  text-shadow: 3px 3px 0 var(--pop-ink), 0 2px 14px rgba(0, 0, 0, 0.8);
+  line-height: 1.05;
+}

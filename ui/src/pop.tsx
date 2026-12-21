@@ -56,3 +56,30 @@ export function curvaLine(verdictPct: number): string {
   if (verdictPct >= 25) return 'Ma chi l’ha disegnata? Si vede che non viene allo stadio.';
   return 'Questa non la mettiamo neanche per lavare la macchina.';
 }
+
+/**
+ * Il colore del club "leggibile su carta": nelle schermate chiare del tema curva pop
+ * l'accento del club (spesso pallido, pensato per il fondo scuro) viene scurito in HSL
+ * finché il contrasto WCAG col crema (#f2ede1) non arriva a 4.5 — la tinta resta quella.
+ */
+export function inkAccent(hex: string): string {
+  // l'accento dell'identità è `hsl(h s% 64%)`: stessa tinta, luminosità da inchiostro
+  const h = /^hsl\(\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%\s*\)$/i.exec(hex.trim());
+  if (h) return `hsl(${h[1]} ${Math.max(Number(h[2]), 45)}% ${Math.min(Number(h[3]), 32)}%)`;
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = Number.parseInt(m[1]!, 16);
+  let [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = () => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const cream = 0.849; // luminanza relativa di #f2ede1
+  for (let k = 0; k < 40 && (cream + 0.05) / (lum() + 0.05) < 4.5; k++) {
+    r = Math.round(r * 0.92);
+    g = Math.round(g * 0.92);
+    b = Math.round(b * 0.92);
+  }
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}

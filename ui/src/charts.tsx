@@ -6,11 +6,11 @@
  * della serie. Tooltip nativi via <title> su ogni marchio.
  */
 
-const INK = '#a1a1aa';
-const INK_DIM = '#71717a';
-const GRID = '#27272a';
-export const POS = '#34d399';
-export const NEG = '#f87171';
+const INK = 'var(--color-zinc-400)';
+const INK_DIM = 'var(--color-zinc-500)';
+const GRID = 'var(--color-zinc-800)';
+export const POS = 'var(--color-emerald-400)';
+export const NEG = 'var(--color-red-400)';
 
 const fmtM = (v: number) => `${v < 0 ? '−' : ''}${(Math.abs(v) / 1e6).toFixed(1)}M`;
 const fmtFans = (v: number) =>
