@@ -12,20 +12,31 @@ export function ColorField({
   value,
   onChange,
   suggestions,
+  pop = false,
 }: {
   label?: string;
   value: string;
   onChange: (hex: string) => void;
   suggestions?: string[];
+  /** Stile «curva pop» (MODULE_UI §14): etichetta inchiostro, campione col bordo spesso. */
+  pop?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative flex items-center justify-between gap-2 text-xs text-zinc-400">
+    <div
+      className={`relative flex items-center justify-between gap-2 ${
+        pop ? 'text-sm font-bold text-[#141414]' : 'text-xs text-zinc-400'
+      }`}
+    >
       {label}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="h-7 w-10 rounded border border-zinc-600 transition-transform hover:scale-105"
+        className={
+          pop
+            ? 'h-8 w-11 rounded-lg border-[3px] border-[#141414] shadow-[2px_2px_0_#141414] transition-transform hover:scale-105'
+            : 'h-7 w-10 rounded border border-zinc-600 transition-transform hover:scale-105'
+        }
         style={{ background: value }}
         title={value}
         aria-label={`${label ?? 'colore'}: ${value}`}

@@ -482,3 +482,38 @@ voto per stagione nel pannello Carriera (domain 4.5-8, tratteggio = 6).
 FINANZE: pannello "Botteghino per settore" (botteghinoSettori in game/finance):
 per ogni settore prezzo €, barra incasso led e riempimento — il legame coi
 prezzi per settore dell'Ufficio Marketing (MODULE_STADIUM §3.4).
+
+## 14. Stile "CURVA POP" — la locandina del gioco (richiesta utente — FASE A)
+
+Riferimento: la locandina (il seggiolino blu della gradinata con "Bench" a graffito
+crema contornato di nero che cola, corona e sottolineatura gialle a spray, cemento
+grigio con le strisce gialle sui gradini, sole e ombre nette) e il prototipo utente
+`bench-divise` (stile adattato: il fondo è il CEMENTO della locandina, non la carta).
+
+**Kit riusabile** (`ui/src/index.css`, sezione «curva pop»), tutto sotto `.pop`:
+- `.pop` — fondo cemento: grigio caldo con grana (SVG feTurbulence), strisce gialle
+  da gradino, testo inchiostro; caratteri inclusi nel gioco (`@fontsource`, offline).
+- `.pop-card` — riquadro crema col bordo bianco spesso, ombra nera NETTA e un pezzo di
+  nastro adesivo giallo in cima (`.pop-card.no-tape` senza).
+- `.pop-seat` — il SEGGIOLINO blu: palco delle anteprime (blu con luce, bordo
+  inchiostro, angoli tondi da seduta stampata, due viti).
+- `.pop-btn` (+ `.y` giallo, `.b` blu) — pulsante da manifesto, ombra piena,
+  "schiacciato" al click; `.pop-chip` scelte piccole (`aria-pressed` = giallo);
+  `.pop-tab` le schede.
+- `.pop-h` — titolo Anton con la sottolineatura gialla A SPRAY che cola;
+  `.pop-quote` battuta scritta a mano (Caveat); `.pop-tag` scritta a pennarello
+  (Permanent Marker); `.pop-label` etichetta Barlow Condensed.
+- `.pop-fig` — "figurina" inclinata (alterna ±1°), per miniature ed elenchi.
+- `<Splat>` (`ui/src/pop.tsx`) — lo schizzo di vernice spray (macchia, colature,
+  goccioline), deterministico dal seme.
+- Movimento: tutto rispetta `prefers-reduced-motion`.
+
+**Primo uso — l'Atelier delle divise** (`KitAtelier`), invariato nelle funzioni:
+palco-seggiolino con la divisa come FIGURINA ADESIVA (maglia + pantaloncini +
+calzettoni derivati dai colori: pantaloncini = dettaglio, calzettoni = corpo con
+righe del dettaglio), editor a schede su riquadro crema (Colori e motivo con le
+miniature dei 24 motivi · Sponsor e stile · Trama e forme), proposte dello sponsor e
+archivio come figurine, verdetto della piazza come battuta della curva, e la
+PRESENTAZIONE al lancio (la maglia che cade sul seggiolino tra gli schizzi spray, la
+battuta della curva, l'incasso). Le fasi B (quattro divise e dettagli nel motore) e C
+(prezzo della replica nell'economia) sono decise ma non ancora fatte.

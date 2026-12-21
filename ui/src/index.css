@@ -966,3 +966,285 @@
     animation: none;
   }
 }
+
+/* ============================================================================
+   CURVA POP — lo stile della locandina (MODULE_UI §14). Tutto sotto .pop.
+   Cemento della gradinata, seggiolino blu, graffito crema, spray giallo.
+   ========================================================================== */
+.pop {
+  --pop-ink: #141414;
+  --pop-cream: #f1e9d6;
+  --pop-blue: #1f4fd8;
+  --pop-blue-deep: #1638a3;
+  --pop-yellow: #f2c230;
+  --pop-red: #c9301f;
+  --pop-green: #1d8a3a;
+  --pop-mute: #4a463e;
+  position: relative;
+  color: var(--pop-ink);
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+  font-weight: 600;
+  border-radius: 18px;
+  padding: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(118deg, rgba(255, 236, 190, 0.3), rgba(255, 236, 190, 0) 46%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0 300px,
+      rgba(0, 0, 0, 0.13) 300px 318px,
+      rgba(226, 184, 48, 0.78) 318px 330px,
+      rgba(0, 0, 0, 0) 330px 380px
+    ),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
+    #aaa398;
+}
+.pop ::selection {
+  background: var(--pop-yellow);
+}
+.pop :focus-visible {
+  outline: 3px solid var(--pop-blue);
+  outline-offset: 2px;
+}
+.pop-h {
+  position: relative;
+  isolation: isolate; /* la sottolineatura resta dietro al testo, non dietro al riquadro */
+  display: inline-block;
+  font-family: Anton, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  padding: 0 4px 10px;
+}
+/* La sottolineatura a SPRAY che cola, come sotto "Bench" nella locandina. */
+.pop-h::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -6px;
+  bottom: -6px;
+  height: 20px;
+  z-index: -1;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 26' preserveAspectRatio='none'><path d='M3 9 Q55 2 110 7 T197 5' stroke='%23f2c230' stroke-width='7' fill='none' stroke-linecap='round'/><rect x='41' y='8' width='2.6' height='12' rx='1.3' fill='%23f2c230'/><circle cx='42.3' cy='20' r='2' fill='%23f2c230'/><rect x='131' y='7' width='2.4' height='15' rx='1.2' fill='%23f2c230'/><circle cx='132.2' cy='22' r='1.9' fill='%23f2c230'/><rect x='176' y='6' width='2' height='8' rx='1' fill='%23f2c230'/></svg>")
+    no-repeat center / 100% 100%;
+}
+.pop-quote {
+  font-family: Caveat, cursive;
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--pop-blue);
+}
+.pop-tag {
+  font-family: "Permanent Marker", cursive;
+  font-weight: 400;
+}
+.pop-label {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pop-mute);
+}
+.pop-card {
+  position: relative;
+  background: var(--pop-cream);
+  border: 5px solid #fff;
+  border-radius: 14px;
+  box-shadow: 7px 7px 0 var(--pop-ink);
+  padding: 16px;
+}
+/* il pezzo di nastro adesivo giallo in cima */
+.pop-card:not(.no-tape)::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 88px;
+  height: 22px;
+  background: rgba(242, 194, 48, 0.88);
+  transform: translateX(-50%) rotate(-3deg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+/* Il SEGGIOLINO blu: il palco delle anteprime. */
+.pop-seat {
+  position: relative;
+  border: 6px solid var(--pop-ink);
+  border-radius: 34px 34px 48px 48px;
+  color: var(--pop-cream);
+  padding: 16px;
+  background: radial-gradient(
+      60% 46% at 44% 34%,
+      rgba(120, 160, 255, 0.45),
+      rgba(120, 160, 255, 0) 70%
+    ),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
+    linear-gradient(180deg, #2a5ce6, var(--pop-blue) 45%, var(--pop-blue-deep));
+  box-shadow: inset 0 -16px 0 rgba(0, 0, 0, 0.16), inset 0 10px 0 rgba(255, 255, 255, 0.07), 9px 9px
+    0 var(--pop-ink);
+}
+.pop-seat::before,
+.pop-seat::after {
+  content: "";
+  position: absolute;
+  bottom: 18px;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, #9aa0aa, #3a3f48 70%);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+.pop-seat::before {
+  left: 22px;
+}
+.pop-seat::after {
+  right: 22px;
+}
+.pop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 3px solid var(--pop-ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--pop-ink);
+  font-family: Anton, sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+.pop-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+.pop-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.pop-btn.y {
+  background: var(--pop-yellow);
+}
+.pop-btn.b {
+  background: var(--pop-blue);
+  color: #fff;
+}
+.pop-seat .pop-btn {
+  border-color: #fff;
+  box-shadow: 3px 3px 0 #000;
+}
+.pop-chip {
+  border: 2.5px solid var(--pop-ink);
+  background: #fff;
+  border-radius: 8px;
+  padding: 3px 10px;
+  min-height: 32px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pop-chip[aria-pressed="true"] {
+  background: var(--pop-yellow);
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+.pop-tab {
+  border: 3px solid var(--pop-ink);
+  background: #fff;
+  border-radius: 9999px;
+  padding: 4px 14px;
+  min-height: 36px;
+  font-weight: 800;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.pop-tab[aria-selected="true"] {
+  background: var(--pop-ink);
+  color: var(--pop-yellow);
+}
+/* Figurina inclinata: miniature, archivio, proposte. */
+.pop-fig {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  background: #fff;
+  border: 4px solid #fff;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--pop-ink);
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.pop-fig:nth-child(odd) {
+  transform: rotate(-1.2deg);
+}
+.pop-fig:nth-child(even) {
+  transform: rotate(1.2deg);
+}
+.pop-fig:hover,
+.pop-fig[aria-pressed="true"] {
+  transform: translateY(-3px) rotate(0);
+  background: var(--pop-yellow);
+  border-color: var(--pop-yellow);
+}
+/* La divisa come FIGURINA ADESIVA: bordo bianco e ombra del foglio. */
+.pop-sticker {
+  filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff)
+    drop-shadow(0 -3px 0 #fff) drop-shadow(6px 10px 0 rgba(0, 0, 0, 0.35));
+}
+/* La presentazione al lancio. */
+.pop-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  /* è un <dialog> nativo: via margini, bordi e limiti predefiniti del browser */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #141414;
+  color: var(--pop-cream);
+}
+.pop-drop {
+  animation: pop-drop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes pop-drop {
+  0% {
+    transform: translateY(-70px) rotate(-14deg) scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.pop-splat {
+  position: absolute;
+  pointer-events: none;
+  animation: pop-splat 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes pop-splat {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop *,
+  .pop-launch * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

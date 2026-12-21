@@ -2496,6 +2496,29 @@ giro salvataggi, traversal rifiutato). Comandi nel CLAUDE.md di radice.
 PROSSIMO: decisione sulle mappe di città; Web Worker; i18n; poi pacchetto
 installabile e Steamworks. Backlog dichiarato (coppe nel manage CLI,
 prestiti AI↔AI, ecc.).
+STILE «CURVA POP» — FASE A (prototipo utente bench-divise + locandina: il
+seggiolino blu col graffito "Bench", cemento con strisce gialle; piano ok
+utente: tema cemento della locandina, 4 divise e prezzo replica nel motore
+DECISI per le fasi B e C). docs/MODULE_UI.md §14 (docs-first). Caratteri
+INCLUSI via @fontsource (anton, caveat, permanent-marker, barlow-condensed
+600/800) in main.tsx — offline per Steam. Kit CSS riusabile in index.css
+sotto .pop: cemento (grana feTurbulence + strisce gialle da gradino),
+.pop-card crema con nastro, .pop-seat seggiolino blu con viti, .pop-btn
+(.y/.b), .pop-chip, .pop-tab, .pop-h con sottolineatura spray che cola
+(isolation per restare sopra al riquadro), .pop-quote/.pop-tag/.pop-label,
+.pop-fig figurina inclinata, .pop-sticker (bordo bianco a drop-shadow),
+.pop-launch (<dialog> nativo azzerato), animazioni con reduced-motion.
+ui/src/pop.tsx: Splat (spray deterministico dal seme), Bottoms
+(pantaloncini=dettaglio, calzettoni=corpo con righe), KitSticker,
+curvaLine (verdetto → battuta della curva). KitAtelier: logica INVARIATA
+(righe 1-612), disegno riscritto — testata col titolo spray e la figurina
+della maglia dell'anno; seggiolino col banco di lavoro (maglia adesiva +
+editor konva allineato + pantaloncini/calzettoni, etichetta di fedeltà a
+pennarello, Lancia); editor a schede (Colori e motivo con le 24 miniature,
+Sponsor e stile, Trama e forme); bozzetti e archivio come figurine;
+maglia lanciata = seggiolino + parere della curva; PRESENTAZIONE in portal
+con spray, maglia che cade, battuta e incasso. ColorField variante pop.
+Non ancora visto a occhio.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

@@ -5,7 +5,8 @@
  * della piazza e archivio delle annate da rievocare.
  */
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { KitDecal, KitDesign, KitFont, KitPattern, KitStyle } from '../../src/core/types';
 import { ColorField } from './ColorField';
 import { Help } from './Help';
@@ -24,6 +25,7 @@ import {
   MAX_TEXT_LEN,
 } from './kitShapes';
 import { contrastRatio, kitSuggestions } from './palette';
+import { Bottoms, KitSticker, Splat, curvaLine } from './pop';
 
 const PATTERN_LABEL: Record<KitPattern, string> = {
   tinta: 'Tinta unita',
@@ -602,6 +604,7 @@ export function KitAtelier({ session, accent }: { session: GameSession; accent: 
       value={design[k] ?? design.collar}
       onChange={(c) => patch({ [k]: c })}
       suggestions={suggestions}
+      pop
     />
   );
   const lowContrast =
@@ -610,60 +613,126 @@ export function KitAtelier({ session, accent }: { session: GameSession; accent: 
     (v.sponsorName !== null || v.makerName !== null) &&
     contrastRatio(design.sponsorColor ?? design.collar, design.primary) < 1.35;
 
+  // ---- Fase A, stile «curva pop» (MODULE_UI §14): schede e presentazione ----
+  const [tab, setTab] = useState<'colori' | 'sponsor' | 'trama'>('colori');
+  const [show, setShow] = useState<{ design: KitDesign; text: string; pct: number } | null>(null);
+  const season = `${session.year}/${String(session.year + 1).slice(2)}`;
+  const doLaunch = () => {
+    const launched = design;
+    const text = launchKit(session, launched);
+    setMsg(text);
+    refresh();
+    const after = kitAtelierView(session);
+    if (after.launched && after.current)
+      setShow({ design: launched, text, pct: after.current.verdictPct });
+  };
+  useEffect(() => {
+    if (!show) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setShow(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [show]);
+
+  const warn = (text: string) => (
+    <p className="flex items-start gap-2 rounded-lg border-2 border-[#141414] bg-white px-2.5 py-1.5 text-sm">
+      <i
+        className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[13px] font-black not-italic text-white"
+        style={{ background: '#b88400' }}
+      >
+        !
+      </i>
+      {text}
+    </p>
+  );
+  const TABS = [
+    ['colori', 'Colori e motivo'],
+    ['sponsor', 'Sponsor e stile'],
+    ['trama', 'Trama e forme'],
+  ] as const;
+
   return (
-    <div className="space-y-3">
-      {/* La maglia dell'anno, se già lanciata */}
-      {v.current && v.launched && (
-        <div className="flex items-center gap-3 rounded-lg border border-zinc-700 bg-zinc-900/60 px-3 py-2">
+    <div className="pop space-y-7">
+      {/* ---- Testata: il magazzino e la figurina della maglia dell'anno ---- */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="pop-h text-[40px]">Il magazzino divise</h2>
+          <p className="mt-2 max-w-[62ch] text-[15px] font-semibold text-[#3f3b33]">
+            Disegna la maglia {season}. Lo sponsor tecnico porta i suoi bozzetti, l’archivio ti
+            ricorda le annate: quando la lanci, la curva dice la sua e il merchandising incassa.
+          </p>
+        </div>
+        <div className="pop-fig" style={{ cursor: 'default' }}>
           <KitShirt
-            design={v.current.design}
-            size={64}
-            sponsor={v.sponsorName}
+            design={v.current && v.launched ? v.current.design : design}
+            size={54}
             maker={v.makerName}
           />
-          <div className="text-xs">
-            <div className="font-semibold" style={{ color: accent }}>
-              <Ic name="check_circle" fill /> La maglia {session.year}/
-              {String(session.year + 1).slice(2)} è in vendita
-            </div>
-            <div className="mt-0.5 text-zinc-400">
-              {STYLE_LABEL[v.current.design.style]} · verdetto della piazza{' '}
-              <b
-                className={
-                  v.current.verdictPct >= 65
-                    ? 'text-emerald-300'
-                    : v.current.verdictPct < 35
-                      ? 'text-red-300'
-                      : 'text-zinc-200'
-                }
-              >
-                {v.current.verdictPct}/100
-              </b>
-            </div>
-          </div>
+          <b className="font-[Anton] text-base tracking-wide">Maglia {season}</b>
+          <small className="text-xs text-[#4a463e]">
+            {v.launched ? 'In vendita' : 'In lavorazione'}
+          </small>
         </div>
-      )}
+      </div>
 
-      {!v.launched && (
-        <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
-          {/* Anteprima viva: la maglia 3D in vetrina, col bagliore del club */}
-          <div
-            className="flex flex-col items-center gap-1 rounded-xl border border-zinc-800 p-2"
-            style={{
-              background: `radial-gradient(ellipse 70% 55% at 50% 42%, ${accent}26, transparent 70%), linear-gradient(180deg, #18181b 0%, #09090b 100%)`,
-            }}
-          >
+      {v.launched && v.current ? (
+        /* ---- Già lanciata: la maglia sul seggiolino e il parere della curva ---- */
+        <div className="grid items-start gap-7 lg:grid-cols-2">
+          <section className="pop-seat flex flex-col items-center gap-3 pb-12 pt-6">
+            <span className="pop-label" style={{ color: '#f1e9d6' }}>
+              La maglia {season} è in vendita
+            </span>
+            <KitSticker
+              design={v.current.design}
+              size={250}
+              sponsor={v.sponsorName}
+              maker={v.makerName}
+            />
+          </section>
+          <section className="pop-card">
+            <h3 className="pop-h text-[26px]">Il parere della curva</h3>
+            <p className="pop-quote mt-4 text-[32px]">“{curvaLine(v.current.verdictPct)}”</p>
+            <small className="text-sm text-[#4a463e]">
+              Un abbonato della curva, appena vista la maglia
+            </small>
+            <p className="mt-4 text-[15px]">
+              Stile {STYLE_LABEL[v.current.design.style].toLowerCase()} · verdetto della piazza{' '}
+              <b>{v.current.verdictPct}/100</b>. La prossima maglia si disegna in estate.
+            </p>
+          </section>
+        </div>
+      ) : (
+        /* ---- In lavorazione: il seggiolino col banco di lavoro + l'editor ---- */
+        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+          <section className="pop-seat flex flex-col items-center gap-2 pb-14 pt-5">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <span className="font-[Anton] text-xl tracking-wide" style={{ color: '#f1e9d6' }}>
+                Maglia <span style={{ color: '#f2c230' }}>{season}</span>
+              </span>
+              <span
+                className="pop-tag rounded-md px-2 py-0.5 text-sm"
+                style={{
+                  background:
+                    fidelity >= 0.75 ? '#f2c230' : fidelity >= 0.35 ? '#f1e9d6' : '#c9301f',
+                  color: fidelity < 0.35 ? '#fff' : '#141414',
+                  transform: 'rotate(-2deg)',
+                }}
+              >
+                {fidelityLabel}
+              </span>
+            </div>
             {/* Tavolo da lavoro: maglia SVG sotto, editor konva sopra (stesse unità) */}
             <div
-              className="relative inline-block"
+              className="relative mt-1 inline-block"
               style={{ width: 250, height: 230, touchAction: 'none' }}
             >
-              <KitShirt
-                design={{ ...design, decals: [] }}
-                size={250}
-                sponsor={v.sponsorName}
-                maker={v.makerName}
-              />
+              <div className="pop-sticker">
+                <KitShirt
+                  design={{ ...design, decals: [] }}
+                  size={250}
+                  sponsor={v.sponsorName}
+                  maker={v.makerName}
+                />
+              </div>
               <div className="absolute inset-0">
                 <KitEditor
                   decals={design.decals ?? []}
@@ -676,310 +745,342 @@ export function KitAtelier({ session, accent }: { session: GameSession; accent: 
                 />
               </div>
             </div>
-            <span
-              className={`text-[10px] ${fidelity >= 0.75 ? 'text-emerald-300' : fidelity >= 0.35 ? 'text-zinc-400' : 'text-amber-300'}`}
-            >
-              {fidelityLabel}
-            </span>
+            <div className="pop-sticker" style={{ marginTop: -10 }}>
+              <Bottoms design={design} width={150} />
+            </div>
             {design.origin === 'rievocazione' && design.sourceYear !== undefined && (
-              <span className="text-[10px] text-zinc-500">rievocazione {design.sourceYear}</span>
-            )}
-          </div>
-          {/* Controlli */}
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-              {colorInput('Corpo', 'primary')}
-              {colorInput('Dettaglio', 'secondary')}
-              {colorInput('Maniche', 'sleeves')}
-              {colorInput('Colletto', 'collar')}
-              {(v.sponsorName || v.makerName) && colorInput('Sponsor', 'sponsorColor')}
-            </div>
-            {lowContrast && (
-              <p className="text-[10px] text-amber-400">
-                ⚠ Corpo e dettaglio sono quasi uguali: il pattern si vedrà poco.
-              </p>
-            )}
-            {sponsorLowContrast && (
-              <p className="text-[10px] text-amber-400">
-                ⚠ La scritta sponsor si confonde col corpo: si leggerà poco.
-              </p>
-            )}
-            {v.sponsorName && (
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="mr-1 text-[10px] uppercase tracking-widest text-zinc-600">
-                  Carattere sponsor
-                  <Help text="Il carattere della scritta sul petto: scegli quello che somiglia al marchio vero dello sponsor — il corsivo della cola, il serif del lusso, l'impatto delle compagnie aeree." />
-                </span>
-                {(Object.keys(FONT_LABEL) as KitFont[]).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => patch({ sponsorFont: f })}
-                    className={`rounded border px-1.5 py-0.5 text-[11px] ${
-                      (design.sponsorFont ?? 'block') === f
-                        ? 'border-zinc-500 bg-zinc-800 text-zinc-100'
-                        : 'border-zinc-700 text-zinc-400 hover:bg-zinc-800'
-                    }`}
-                    style={{ fontFamily: FONT_FAMILY[f] }}
-                  >
-                    {FONT_LABEL[f]}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="flex flex-wrap gap-1">
-              {(Object.keys(PATTERN_LABEL) as KitPattern[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => patch({ pattern: p })}
-                  className={`rounded border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                    design.pattern === p
-                      ? 'bg-zinc-800'
-                      : 'border-zinc-800 text-zinc-500 hover:bg-zinc-900'
-                  }`}
-                  style={design.pattern === p ? { borderColor: accent, color: accent } : undefined}
-                >
-                  {PATTERN_LABEL[p]}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="mr-1 text-[10px] uppercase tracking-widest text-zinc-600">
-                Stile
-                <Help text="Lo stile guida il marketing: STORICO parla alla curva (premia la fedeltà ai colori, commuove dopo un'annata felice), MODERNO viaggia (vende di più sui mercati esteri), CREATIVO è una scommessa — capolavoro o fischi." />
+              <span className="pop-tag text-sm" style={{ color: '#f2c230' }}>
+                rievocazione {design.sourceYear}
               </span>
-              {(Object.keys(STYLE_LABEL) as KitStyle[]).map((st) => (
+            )}
+            <button type="button" onClick={doLaunch} className="pop-btn y mt-3">
+              <Ic name="rocket_launch" /> Lancia la maglia {season}
+            </button>
+          </section>
+
+          <section className="pop-card">
+            <div className="mb-4 flex flex-wrap gap-1.5" role="tablist">
+              {TABS.map(([id, label]) => (
                 <button
-                  key={st}
+                  key={id}
                   type="button"
-                  onClick={() => patch({ style: st })}
-                  className={`rounded border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                    design.style === st
-                      ? 'bg-zinc-800'
-                      : 'border-zinc-800 text-zinc-500 hover:bg-zinc-900'
-                  }`}
-                  style={design.style === st ? { borderColor: accent, color: accent } : undefined}
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className="pop-tab"
                 >
-                  {STYLE_LABEL[st]}
+                  {label}
                 </button>
               ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) onTexture(f);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="rounded border border-zinc-700 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-800"
-              >
-                <Ic name="texture" /> Carica trama da file
-              </button>
-              {design.texture && (
-                <button
-                  type="button"
-                  onClick={() => setDesign((d) => ({ ...d, texture: undefined }))}
-                  className="text-[10px] text-zinc-500 underline hover:text-zinc-300"
-                >
-                  rimuovi trama
-                </button>
-              )}
-              <Help text="Scegli un'immagine dal tuo computer: viene ridotta a 96px e compressa (resta piccola nel salvataggio) e diventa la trama del corpo maglia." />
             </div>
 
-            {/* ---- Editor libero: forme, scritte, loghi — con maniglie sul canvas ---- */}
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="mr-1 text-[10px] uppercase tracking-widest text-zinc-600">
-                Editor
-                <Help text="Clicca per aggiungere una forma, una SCRITTA o un LOGO da file, poi lavorali sulla maglia: trascina per spostare, MANIGLIE agli angoli per scalare, maniglia in alto per ruotare, Canc per eliminare, Esc per deselezionare. La riga x=50 è la guida di centratura. L'ordine dei livelli si cambia con ↑/↓ dal pannello. Massimo 8 elementi (3 loghi) — e restano identici in archivio e rievocazioni." />
-              </span>
-              {GEOM_SHAPES.map((shape) => (
-                <button
-                  key={shape}
-                  type="button"
-                  disabled={(design.decals ?? []).length >= MAX_DECALS}
-                  onClick={() => addDecal(shape)}
-                  title={DECAL_LABEL[shape]}
-                  className="rounded border border-zinc-800 p-1 hover:bg-zinc-900 disabled:opacity-40"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="-8 -8 16 16"
-                    role="img"
-                    aria-label={DECAL_LABEL[shape]}
-                  >
-                    <path d={DECAL_D[shape]} fill="#d4d4d8" transform="scale(1.05)" />
-                  </svg>
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={(design.decals ?? []).length >= MAX_DECALS}
-                onClick={addText}
-                className="rounded border border-zinc-800 px-1.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-900 disabled:opacity-40"
-              >
-                <Ic name="text_fields" /> Scritta
-              </button>
-              <input
-                ref={logoRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) onLogo(f);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                disabled={(design.decals ?? []).length >= MAX_DECALS}
-                onClick={() => logoRef.current?.click()}
-                className="rounded border border-zinc-800 px-1.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-900 disabled:opacity-40"
-              >
-                <Ic name="add_photo_alternate" /> Logo
-              </button>
-              {(design.decals ?? []).length >= MAX_DECALS && (
-                <span className="text-[10px] text-zinc-500">massimo raggiunto</span>
-              )}
-            </div>
-            {curDecal && selDecal !== null && (
-              <div className="note-in flex flex-wrap items-center gap-2 rounded-lg bg-zinc-900/70 px-2.5 py-1.5 text-[11px]">
-                <span className="font-semibold text-zinc-300">{decalName(curDecal)}</span>
-                {curDecal.shape === 'testo' && (
-                  <>
-                    <input
-                      type="text"
-                      value={curDecal.text ?? ''}
-                      maxLength={MAX_TEXT_LEN}
-                      onChange={(e) => updDecal(selDecal, { text: e.target.value })}
-                      className="w-28 rounded border border-zinc-700 bg-zinc-950 px-1.5 py-0.5 text-zinc-200"
-                      placeholder="la scritta…"
-                    />
-                    {(Object.keys(FONT_LABEL) as KitFont[]).map((f) => (
+            {tab === 'colori' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-x-5 gap-y-2">
+                  {colorInput('Corpo', 'primary')}
+                  {colorInput('Dettaglio', 'secondary')}
+                  {colorInput('Maniche', 'sleeves')}
+                  {colorInput('Colletto', 'collar')}
+                </div>
+                {lowContrast &&
+                  warn('Corpo e dettaglio sono quasi uguali: il motivo si vedrà poco.')}
+                <div>
+                  <div className="pop-label mb-2">Motivo</div>
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(82px,1fr))] gap-2">
+                    {(Object.keys(PATTERN_LABEL) as KitPattern[]).map((p) => (
                       <button
-                        key={f}
+                        key={p}
                         type="button"
-                        onClick={() => updDecal(selDecal, { font: f })}
-                        className={`rounded border px-1.5 py-0.5 ${
-                          (curDecal.font ?? 'block') === f
-                            ? 'border-zinc-500 bg-zinc-800 text-zinc-100'
-                            : 'border-zinc-700 text-zinc-400 hover:bg-zinc-800'
-                        }`}
-                        style={{ fontFamily: FONT_FAMILY[f] }}
+                        aria-pressed={design.pattern === p}
+                        onClick={() => patch({ pattern: p })}
+                        className="grid justify-items-center gap-0.5 rounded-[10px] border-[3px] border-[#141414] px-1 pb-1 pt-1.5 text-[12px] font-bold leading-tight"
+                        style={{
+                          background: design.pattern === p ? '#f2c230' : '#fff',
+                          boxShadow: design.pattern === p ? '3px 3px 0 #141414' : undefined,
+                        }}
                       >
-                        {FONT_LABEL[f]}
+                        <KitShirt
+                          design={{ ...design, pattern: p, decals: [], texture: undefined }}
+                          size={52}
+                        />
+                        {PATTERN_LABEL[p]}
                       </button>
                     ))}
-                  </>
-                )}
-                {curDecal.shape !== 'logo' && (
-                  <ColorField
-                    value={curDecal.color}
-                    onChange={(c) => updDecal(selDecal, { color: c })}
-                    suggestions={suggestions}
-                  />
-                )}
-                <span className="flex items-center gap-0.5" title="livello (sopra/sotto)">
-                  <button
-                    type="button"
-                    className="rounded border border-zinc-700 px-1.5 hover:bg-zinc-800 disabled:opacity-40"
-                    disabled={selDecal === 0}
-                    onClick={() => moveDecal(selDecal, -1)}
-                  >
-                    <Ic name="arrow_downward" />
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded border border-zinc-700 px-1.5 hover:bg-zinc-800 disabled:opacity-40"
-                    disabled={selDecal === (design.decals ?? []).length - 1}
-                    onClick={() => moveDecal(selDecal, 1)}
-                  >
-                    <Ic name="arrow_upward" />
-                  </button>
-                </span>
-                <span className="flex items-center gap-0.5">
-                  <button
-                    type="button"
-                    className="rounded border border-zinc-700 px-1.5 hover:bg-zinc-800"
-                    onClick={() =>
-                      updDecal(selDecal, { scale: Math.max(0.5, curDecal.scale - 0.2) })
-                    }
-                  >
-                    −
-                  </button>
-                  <span className="w-8 text-center text-zinc-500">
-                    {Math.round(curDecal.scale * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    className="rounded border border-zinc-700 px-1.5 hover:bg-zinc-800"
-                    onClick={() =>
-                      updDecal(selDecal, { scale: Math.min(2.8, curDecal.scale + 0.2) })
-                    }
-                  >
-                    +
-                  </button>
-                </span>
-                <button
-                  type="button"
-                  className="rounded border border-zinc-700 px-1.5 hover:bg-zinc-800"
-                  title="ruota"
-                  onClick={() => updDecal(selDecal, { rot: ((curDecal.rot ?? 0) + 30) % 360 })}
-                >
-                  <Ic name="rotate_right" />
-                </button>
-                <button
-                  type="button"
-                  className="rounded border border-red-900/60 px-1.5 text-red-300 hover:bg-red-950/40"
-                  onClick={() => delDecal(selDecal)}
-                >
-                  <Ic name="delete" /> elimina
-                </button>
-                <button
-                  type="button"
-                  className="text-zinc-500 underline hover:text-zinc-300"
-                  onClick={() => setSelDecal(null)}
-                >
-                  fatto
-                </button>
+                  </div>
+                </div>
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setMsg(launchKit(session, design));
-                refresh();
-              }}
-              className="w-full rounded-lg border px-4 py-2 text-sm font-bold transition-colors hover:bg-zinc-800"
-              style={{ borderColor: accent, color: accent }}
-            >
-              <Ic name="rocket_launch" /> Lancia la maglia {session.year}/
-              {String(session.year + 1).slice(2)}
-            </button>
-          </div>
+            {tab === 'sponsor' && (
+              <div className="space-y-4">
+                {(v.sponsorName || v.makerName) && (
+                  <div className="grid grid-cols-2 gap-x-5">
+                    {colorInput('Colore dello sponsor', 'sponsorColor')}
+                  </div>
+                )}
+                {sponsorLowContrast &&
+                  warn('La scritta dello sponsor si confonde col corpo: si leggerà poco.')}
+                {v.sponsorName ? (
+                  <div>
+                    <div className="pop-label mb-2">
+                      Carattere dello sponsor
+                      <Help text="Il carattere della scritta sul petto: scegli quello che somiglia al marchio vero dello sponsor — il corsivo della cola, il serif del lusso, l'impatto delle compagnie aeree." />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(Object.keys(FONT_LABEL) as KitFont[]).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          aria-pressed={(design.sponsorFont ?? 'block') === f}
+                          onClick={() => patch({ sponsorFont: f })}
+                          className="pop-chip"
+                          style={{ fontFamily: FONT_FAMILY[f] }}
+                        >
+                          {FONT_LABEL[f]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[15px] text-[#3f3b33]">
+                    Nessuno sponsor di maglia per ora: il petto resta libero.
+                  </p>
+                )}
+                <div>
+                  <div className="pop-label mb-2">
+                    Stile
+                    <Help text="Lo stile guida il marketing: STORICO parla alla curva (premia la fedeltà ai colori, commuove dopo un'annata felice), MODERNO viaggia (vende di più sui mercati esteri), CREATIVO è una scommessa — capolavoro o fischi." />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(STYLE_LABEL) as KitStyle[]).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        aria-pressed={design.style === st}
+                        onClick={() => patch({ style: st })}
+                        className="pop-chip"
+                      >
+                        {STYLE_LABEL[st]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'trama' && (
+              <div className="space-y-4">
+                <div>
+                  <div className="pop-label mb-2">
+                    Trama del corpo
+                    <Help text="Scegli un'immagine dal tuo computer: viene ridotta a 96px e compressa (resta piccola nel salvataggio) e diventa la trama del corpo maglia." />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) onTexture(f);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="pop-btn"
+                    >
+                      <Ic name="texture" /> Carica trama da file
+                    </button>
+                    {design.texture && (
+                      <button
+                        type="button"
+                        onClick={() => setDesign((d) => ({ ...d, texture: undefined }))}
+                        className="pop-chip"
+                      >
+                        Togli la trama
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <div className="pop-label mb-2">
+                    Forme, scritte e loghi
+                    <Help text="Clicca per aggiungere una forma, una SCRITTA o un LOGO da file, poi lavorali sulla maglia: trascina per spostare, MANIGLIE agli angoli per scalare, maniglia in alto per ruotare, Canc per eliminare, Esc per deselezionare. La riga x=50 è la guida di centratura. L'ordine dei livelli si cambia con ↑/↓ dal pannello. Massimo 8 elementi (3 loghi) — e restano identici in archivio e rievocazioni." />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {GEOM_SHAPES.map((shape) => (
+                      <button
+                        key={shape}
+                        type="button"
+                        disabled={(design.decals ?? []).length >= MAX_DECALS}
+                        onClick={() => addDecal(shape)}
+                        title={DECAL_LABEL[shape]}
+                        className="pop-chip grid place-items-center disabled:opacity-40"
+                        style={{ padding: 5 }}
+                      >
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="-8 -8 16 16"
+                          role="img"
+                          aria-label={DECAL_LABEL[shape]}
+                        >
+                          <path d={DECAL_D[shape]} fill="#141414" transform="scale(1.05)" />
+                        </svg>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={(design.decals ?? []).length >= MAX_DECALS}
+                      onClick={addText}
+                      className="pop-chip disabled:opacity-40"
+                    >
+                      <Ic name="text_fields" /> Scritta
+                    </button>
+                    <input
+                      ref={logoRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) onLogo(f);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={(design.decals ?? []).length >= MAX_DECALS}
+                      onClick={() => logoRef.current?.click()}
+                      className="pop-chip disabled:opacity-40"
+                    >
+                      <Ic name="add_photo_alternate" /> Logo
+                    </button>
+                    {(design.decals ?? []).length >= MAX_DECALS && (
+                      <span className="text-sm text-[#4a463e]">massimo raggiunto</span>
+                    )}
+                  </div>
+                </div>
+                {curDecal && selDecal !== null && (
+                  <div className="note-in flex flex-wrap items-center gap-2 rounded-xl border-[3px] border-[#141414] bg-white px-3 py-2 text-sm">
+                    <b className="font-[Anton] tracking-wide">{decalName(curDecal)}</b>
+                    {curDecal.shape === 'testo' && (
+                      <>
+                        <input
+                          type="text"
+                          value={curDecal.text ?? ''}
+                          maxLength={MAX_TEXT_LEN}
+                          onChange={(e) => updDecal(selDecal, { text: e.target.value })}
+                          className="w-28 rounded-md border-2 border-[#141414] bg-white px-1.5 py-0.5"
+                          placeholder="la scritta…"
+                        />
+                        {(Object.keys(FONT_LABEL) as KitFont[]).map((f) => (
+                          <button
+                            key={f}
+                            type="button"
+                            aria-pressed={(curDecal.font ?? 'block') === f}
+                            onClick={() => updDecal(selDecal, { font: f })}
+                            className="pop-chip"
+                            style={{ fontFamily: FONT_FAMILY[f], minHeight: 28 }}
+                          >
+                            {FONT_LABEL[f]}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {curDecal.shape !== 'logo' && (
+                      <ColorField
+                        value={curDecal.color}
+                        onChange={(c) => updDecal(selDecal, { color: c })}
+                        suggestions={suggestions}
+                        pop
+                      />
+                    )}
+                    <span className="flex items-center gap-1" title="livello (sopra/sotto)">
+                      <button
+                        type="button"
+                        className="pop-chip disabled:opacity-40"
+                        style={{ minHeight: 28, padding: '0 6px' }}
+                        disabled={selDecal === 0}
+                        onClick={() => moveDecal(selDecal, -1)}
+                      >
+                        <Ic name="arrow_downward" />
+                      </button>
+                      <button
+                        type="button"
+                        className="pop-chip disabled:opacity-40"
+                        style={{ minHeight: 28, padding: '0 6px' }}
+                        disabled={selDecal === (design.decals ?? []).length - 1}
+                        onClick={() => moveDecal(selDecal, 1)}
+                      >
+                        <Ic name="arrow_upward" />
+                      </button>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="pop-chip"
+                        style={{ minHeight: 28, padding: '0 8px' }}
+                        onClick={() =>
+                          updDecal(selDecal, { scale: Math.max(0.5, curDecal.scale - 0.2) })
+                        }
+                      >
+                        −
+                      </button>
+                      <span className="w-10 text-center">{Math.round(curDecal.scale * 100)}%</span>
+                      <button
+                        type="button"
+                        className="pop-chip"
+                        style={{ minHeight: 28, padding: '0 8px' }}
+                        onClick={() =>
+                          updDecal(selDecal, { scale: Math.min(2.8, curDecal.scale + 0.2) })
+                        }
+                      >
+                        +
+                      </button>
+                    </span>
+                    <button
+                      type="button"
+                      className="pop-chip"
+                      style={{ minHeight: 28, padding: '0 6px' }}
+                      title="ruota"
+                      onClick={() => updDecal(selDecal, { rot: ((curDecal.rot ?? 0) + 30) % 360 })}
+                    >
+                      <Ic name="rotate_right" />
+                    </button>
+                    <button
+                      type="button"
+                      className="pop-chip"
+                      style={{ minHeight: 28, background: '#c9301f', color: '#fff' }}
+                      onClick={() => delDecal(selDecal)}
+                    >
+                      <Ic name="delete" /> Elimina
+                    </button>
+                    <button
+                      type="button"
+                      className="pop-chip"
+                      style={{ minHeight: 28 }}
+                      onClick={() => setSelDecal(null)}
+                    >
+                      Fatto
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
-      {/* Proposte dello sponsor */}
+      {/* ---- Le proposte dello sponsor tecnico, come figurine ---- */}
       {!v.launched && v.proposals && (
-        <div>
-          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-            Le proposte di {v.proposals.brandName}
-            <Help text="Lo sponsor tecnico presenta i suoi bozzetti dell'anno: cliccane uno per portarlo nell'editor (puoi ancora ritoccarlo), oppure ignorali e fai da te." />
-          </div>
-          <div className="flex gap-2">
+        <section className="pop-card">
+          <h3 className="pop-h text-[24px]">I bozzetti di {v.proposals.brandName}</h3>
+          <Help text="Lo sponsor tecnico presenta i suoi bozzetti dell'anno: cliccane uno per portarlo nell'editor (puoi ancora ritoccarlo), oppure ignorali e fai da te." />
+          <div className="mt-4 flex flex-wrap gap-4">
             {v.proposals.designs.map((d, i) => (
               <button
                 key={`${d.pattern}-${i}`}
@@ -989,39 +1090,37 @@ export function KitAtelier({ session, accent }: { session: GameSession; accent: 
                   setSelDecal(null);
                   refresh();
                 }}
-                className="rounded-lg border border-zinc-800 p-2 hover:bg-zinc-900"
+                className="pop-fig"
                 title={`${PATTERN_LABEL[d.pattern]} · ${STYLE_LABEL[d.style]}`}
               >
-                <KitShirt design={d} size={56} maker={v.makerName} />
-                <div className="mt-0.5 text-center text-[9px] text-zinc-500">
-                  {STYLE_LABEL[d.style]}
-                </div>
+                <KitShirt design={d} size={70} maker={v.makerName} />
+                <b className="font-[Anton] text-sm tracking-wide">{STYLE_LABEL[d.style]}</b>
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Archivio: le maglie delle stagioni passate, da rievocare */}
+      {/* ---- L'archivio delle annate, da rievocare ---- */}
       {v.archive.length > 0 && (
-        <div>
-          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-            Archivio
-            <Help text="Le maglie lanciate nelle stagioni passate, con l'annata: rievocarne una da un anno d'ORO (titolo, coppa, promozione) fa impazzire i nostalgici; rievocare un'annata anonima strappa alzate di spalle. La rievocazione si lancia come una maglia nuova, in stile storico." />
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <section className="pop-card">
+          <h3 className="pop-h text-[24px]">L’archivio delle annate</h3>
+          <Help text="Le maglie lanciate nelle stagioni passate, con l'annata: rievocarne una da un anno d'ORO (titolo, coppa, promozione) fa impazzire i nostalgici; rievocare un'annata anonima strappa alzate di spalle. La rievocazione si lancia come una maglia nuova, in stile storico." />
+          <div className="mt-4 flex flex-wrap gap-4">
             {v.archive.map((e) => (
-              <div key={e.year} className="rounded-lg border border-zinc-800 p-2 text-center">
-                <KitShirt design={e.design} size={48} maker={v.makerName} />
-                <div className="text-[9px] text-zinc-400">
-                  {e.year} · {e.verdictPct}/100
-                </div>
+              <div key={e.year} className="pop-fig" style={{ cursor: 'default' }}>
+                <KitShirt design={e.design} size={58} maker={v.makerName} />
+                <b className="font-[Anton] text-sm tracking-wide">
+                  {e.year}/{String(e.year + 1).slice(2)}
+                </b>
+                <small className="text-xs text-[#4a463e]">curva {e.verdictPct}/100</small>
                 {e.annata && (
-                  <div
-                    className={`text-[9px] font-semibold ${e.annata.golden ? 'text-amber-300' : 'text-zinc-600'}`}
+                  <span
+                    className="pop-tag text-[13px]"
+                    style={{ color: e.annata.golden ? '#b88400' : '#4a463e' }}
                   >
                     {e.annata.label}
-                  </div>
+                  </span>
                 )}
                 {!v.launched && e.year < session.year && (
                   <button
@@ -1036,18 +1135,93 @@ export function KitAtelier({ session, accent }: { session: GameSession; accent: 
                       setSelDecal(null);
                       refresh();
                     }}
-                    className="mt-0.5 text-[9px] underline"
-                    style={{ color: accent }}
+                    className="pop-chip mt-1"
+                    style={{ minHeight: 26 }}
                   >
-                    rievoca
+                    Rievoca
                   </button>
                 )}
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
-      {msg && <p className="note-in text-xs text-zinc-400">{msg}</p>}
+      {msg && (
+        <p
+          className="note-in pop-tag inline-block rounded-md px-3 py-1 text-[15px]"
+          style={{ background: '#f1e9d6', transform: 'rotate(-1deg)' }}
+        >
+          {msg}
+        </p>
+      )}
+
+      {/* ---- La PRESENTAZIONE al lancio: la maglia cade sul cemento tra gli spray ---- */}
+      {show &&
+        createPortal(
+          <dialog open className="pop-launch" aria-modal="true" aria-labelledby="kit-launch-title">
+            {(
+              [
+                ['#f2c230', 8, 12, 150, 0],
+                ['#1f4fd8', 80, 8, 200, 1],
+                ['#f2c230', 86, 68, 120, 2],
+                ['#1f4fd8', 4, 72, 170, 3],
+                ['#f1e9d6', 46, 86, 70, 4],
+              ] as const
+            ).map(([c, x, y, s, i]) => (
+              <span
+                key={i}
+                className="pop-splat"
+                style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${0.2 + i * 0.12}s` }}
+              >
+                <Splat color={c} seed={i + 3} size={s} />
+              </span>
+            ))}
+            <div className="relative grid max-w-[980px] items-center gap-10 p-8 md:grid-cols-[minmax(0,400px)_minmax(0,460px)]">
+              <div className="pop-drop justify-self-center">
+                <KitSticker
+                  design={show.design}
+                  size={300}
+                  sponsor={v.sponsorName}
+                  maker={v.makerName}
+                />
+              </div>
+              <div>
+                <span className="text-sm tracking-[0.2em]" style={{ color: '#f2c230' }}>
+                  {session.club.name.toUpperCase()} · STAGIONE {season}
+                </span>
+                <h1
+                  id="kit-launch-title"
+                  className="my-2 font-[Anton] text-[clamp(46px,6vw,84px)] leading-[0.92] text-white"
+                  style={{ textShadow: '5px 5px 0 #1f4fd8' }}
+                >
+                  La nuova maglia
+                </h1>
+                <p className="pop-quote my-4 text-[34px]" style={{ color: '#f2c230' }}>
+                  “{curvaLine(show.pct)}”
+                </p>
+                <span
+                  className="inline-block rounded-lg px-3.5 py-2 font-semibold"
+                  style={{ background: '#f2c230', color: '#3d2e00', transform: 'rotate(-1.5deg)' }}
+                >
+                  {show.text}
+                </span>
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    className="pop-btn"
+                    style={{ borderColor: '#fff' }}
+                    onClick={() => setShow(null)}
+                    // biome-ignore lint/a11y/noAutofocus: il dialogo di presentazione porta il focus sul suo unico comando
+                    autoFocus
+                  >
+                    Chiudi
+                  </button>
+                </div>
+              </div>
+            </div>
+          </dialog>,
+          document.body,
+        )}
     </div>
   );
 }
