@@ -4,9 +4,25 @@
  */
 
 import { leagueOfClub, nationOfClub } from '../../../src/core/types';
-import type { KitDesign, KitPattern, KitStyle } from '../../../src/core/types';
-import { hasFeature, launchKitDeal } from '../../../src/finances/marketing';
+import type { KitDesign, KitPattern, KitSlot, KitStyle } from '../../../src/core/types';
+import {
+  KIT_SLOTS,
+  type KitCheck,
+  checkCounts,
+  deltaE,
+  kitChecks,
+  luminance,
+} from '../../../src/finances/kit-checks';
+import {
+  hasFeature,
+  kitLaunchEstimate,
+  kitPrice,
+  launchKitDeal,
+  launchKitSlot,
+} from '../../../src/finances/marketing';
 import { clubIdentity } from '../identity';
+import { rng } from '../pop';
+import { shirtOf } from './scheda';
 import { gazzetta, hashStr, refreshTreasury } from './shared';
 
 import type { GameSession } from '../game';
@@ -61,7 +77,7 @@ export function annataOf(s: GameSession, year: number): { label: string; golden:
   return { label: `${e.position}º posto`, golden: false };
 }
 
-const KIT_PATTERNS: readonly KitPattern[] = [
+const KIT_PATTERNS: KitPattern[] = [
   'tinta',
   'palato',
   'palatoSottile',
@@ -86,7 +102,7 @@ const KIT_PATTERNS: readonly KitPattern[] = [
   'saetta',
   'onda',
   'doppiaV',
-] as const;
+];
 
 /** Le 3 proposte dello sponsor tecnico (deterministiche da brand+anno). */
 function sponsorKitProposals(s: GameSession): { brandName: string; designs: KitDesign[] } | null {
@@ -137,6 +153,7 @@ export function kitAtelierView(s: GameSession) {
         design: e.design,
         verdictPct: e.verdictPct,
         annata: annataOf(s, e.year),
+        slot: e.slot ?? ('casa' as KitSlot),
       })),
   };
 }
@@ -176,3 +193,326 @@ export function launchKit(s: GameSession, design: KitDesign): string {
 }
 
 /** Prezzo base del biglietto in € (richiesta utente); null = torna al default di lega. */
+
+// ---- LE QUATTRO DIVISE (MODULE_STADIUM E-quater, prototipo bench-divise) ----
+
+export const KIT_SLOT_LABEL: Record<KitSlot, string> = {
+  casa: 'Casa',
+  trasferta: 'Trasferta',
+  terza: 'Terza',
+  portiere: 'Portiere',
+};
+
+/** La palette della curva (nome parlante di ogni colore). */
+export const KIT_PALETTE: readonly (readonly [string, string])[] = [
+  ['#1f4fd8', 'Blu seggiolino'],
+  ['#f5c518', 'Giallo spray'],
+  ['#f2ede1', 'Bianco gesso'],
+  ['#ffffff', 'Bianco'],
+  ['#141414', 'Nero asfalto'],
+  ['#8a8f98', 'Grigio cemento'],
+  ['#c9301f', 'Rosso fumogeno'],
+  ['#7a1f3d', 'Granata'],
+  ['#1d8a3a', 'Verde prato'],
+  ['#39d353', 'Verde acido'],
+  ['#5ec8f2', 'Celeste'],
+  ['#ff7a1a', 'Arancio'],
+];
+
+const INK = '#141414';
+const CHALK = '#f2ede1';
+
+/** Le lettere dello stemma: iniziali del nome del club (max 3). */
+export function clubCrestText(s: GameSession): string {
+  const words = s.club.name
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 0);
+  if (words.length === 1) return (words[0] ?? 'FC').slice(0, 3).toUpperCase();
+  return words
+    .map((w) => w[0] ?? '')
+    .join('')
+    .slice(0, 3)
+    .toUpperCase();
+}
+
+const inkOn = (bg: string) => (luminance(bg) > 0.4 ? INK : '#ffffff');
+
+/** Le quattro divise di partenza, dai colori sociali del club. */
+export function defaultKitSet(s: GameSession): Record<KitSlot, KitDesign> {
+  const { primary: P, secondary: S } = identityColors(s);
+  const text = clubCrestText(s);
+  const gk =
+    ['#39d353', '#ff7a1a', '#5ec8f2', '#f5c518'].find(
+      (c) => deltaE(c, P) > 25 && deltaE(c, S) > 25,
+    ) ?? '#39d353';
+  const base = { style: 'moderno' as KitStyle, origin: 'utente' as const };
+  return {
+    casa: {
+      ...base,
+      pattern: 'palato',
+      primary: P,
+      secondary: S,
+      accent: INK,
+      sleeves: P,
+      collar: INK,
+      collarCut: 'girocollo',
+      sleevesBody: true,
+      cuffs: INK,
+      crest: { shape: 'scudo', bg: S, fg: INK, text },
+      sponsorColor: inkOn(P),
+      sponsorFont: 'poster',
+      back: { font: 'stencil', color: '#ffffff', outline: INK, panel: P },
+      shorts: { color: INK, trim: S },
+      socks: { color: P, hoops: S },
+    },
+    trasferta: {
+      ...base,
+      pattern: 'sash',
+      primary: CHALK,
+      secondary: P,
+      accent: S,
+      sleeves: CHALK,
+      collar: P,
+      collarCut: 'v',
+      sleevesBody: false,
+      cuffs: P,
+      crest: { shape: 'scudo', bg: P, fg: S, text },
+      sponsorColor: INK,
+      sponsorFont: 'poster',
+      back: { font: 'stencil', color: P, outline: CHALK },
+      shorts: { color: CHALK, trim: P },
+      socks: { color: CHALK },
+    },
+    terza: {
+      ...base,
+      style: 'creativo',
+      pattern: 'spray',
+      primary: INK,
+      secondary: S,
+      accent: CHALK,
+      sleeves: INK,
+      collar: S,
+      collarCut: 'retro',
+      sleevesBody: true,
+      cuffs: S,
+      crest: { shape: 'tondo', bg: S, fg: INK, text },
+      sponsorColor: CHALK,
+      sponsorFont: 'pennarello',
+      back: { font: 'poster', color: S, outline: INK },
+      shorts: { color: INK, trim: S },
+      socks: { color: INK, hoops: S },
+    },
+    portiere: {
+      ...base,
+      pattern: 'vstorica',
+      primary: gk,
+      secondary: INK,
+      accent: CHALK,
+      sleeves: gk,
+      collar: INK,
+      collarCut: 'polo',
+      longSleeves: true,
+      sleevesBody: false,
+      cuffs: INK,
+      crest: { shape: 'scudo', bg: INK, fg: gk, text },
+      sponsorColor: INK,
+      sponsorFont: 'poster',
+      back: { font: 'stencil', color: INK, outline: gk },
+      shorts: { color: INK, trim: gk },
+      socks: { color: gk, hoops: INK },
+    },
+  };
+}
+
+/** Le quattro divise in lavorazione (la casa di un save vecchio parte da quella presentata). */
+export function kitSet(s: GameSession): Record<KitSlot, KitDesign> {
+  const kits = s.club.marketing?.kits;
+  const def = defaultKitSet(s);
+  const casa = kits?.set?.casa ?? kits?.current?.design ?? def.casa;
+  return {
+    casa,
+    trasferta: kits?.set?.trasferta ?? def.trasferta,
+    terza: kits?.set?.terza ?? def.terza,
+    portiere: kits?.set?.portiere ?? def.portiere,
+  };
+}
+
+function lastPatternOf(s: GameSession, slot: KitSlot): KitDesign['pattern'] | undefined {
+  const arch = s.club.marketing?.kits?.archive ?? [];
+  for (let i = arch.length - 1; i >= 0; i--) {
+    const e = arch[i];
+    if (e && (e.slot ?? 'casa') === slot && e.year < s.year) return e.design.pattern;
+  }
+  return undefined;
+}
+
+function launchCtx(s: GameSession, slot: KitSlot, set: Record<KitSlot, KitDesign>) {
+  const design = set[slot];
+  const id = identityColors(s);
+  const checks = kitChecks(set, slot, {
+    clubColors: [id.primary, id.secondary],
+    hasSponsor: (s.club.sponsors ?? []).some((c) => c.slot === 'maglia'),
+    lastPattern: lastPatternOf(s, slot),
+  });
+  const golden =
+    design.origin === 'rievocazione' && design.sourceYear !== undefined
+      ? (annataOf(s, design.sourceYear)?.golden ?? false)
+      : false;
+  const fid = kitFidelity(s, design);
+  return {
+    checks,
+    ctx: {
+      fidelity: slot === 'casa' ? fid : Math.max(fid, 0.5),
+      golden,
+      checks: checkCounts(checks),
+    },
+  };
+}
+
+/** Tutto quello che serve al magazzino divise per disegnare la pagina. */
+export function kitSetView(s: GameSession) {
+  const set = kitSet(s);
+  const kits = s.club.marketing?.kits;
+  const per = {} as Record<
+    KitSlot,
+    {
+      checks: KitCheck[];
+      price: number;
+      launched: boolean;
+      est: { verdictPct: number; income: number; sold: number };
+    }
+  >;
+  for (const slot of KIT_SLOTS) {
+    const { checks, ctx } = launchCtx(s, slot, set);
+    const launched =
+      slot === 'casa'
+        ? kits?.current?.year === s.year || kits?.launched?.casa === s.year
+        : kits?.launched?.[slot] === s.year;
+    per[slot] = {
+      checks,
+      price: kitPrice(s.club, slot),
+      launched,
+      est: kitLaunchEstimate(s.world, s.club, slot, set[slot], ctx),
+    };
+  }
+  const squad = s.club.playerIds
+    .map((id) => s.world.players.get(id))
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .map((p) => ({
+      name: p.name.split(' ').slice(-1)[0] ?? p.name,
+      no: shirtOf(s, p, s.club) ?? 0,
+      gk: p.position === 'GK',
+    }))
+    .sort((a, b) => a.no - b.no);
+  return { set, per, squad, crestText: clubCrestText(s) };
+}
+
+export function saveKitDesign(s: GameSession, slot: KitSlot, design: KitDesign): void {
+  const m = ensureMarketing(s);
+  const kits = m.kits ?? { archive: [] };
+  m.kits = { ...kits, set: { ...kits.set, [slot]: design } };
+}
+
+export function setKitPrice(s: GameSession, slot: KitSlot, price: number): void {
+  const m = ensureMarketing(s);
+  const kits = m.kits ?? { archive: [] };
+  m.kits = { ...kits, prices: { ...kits.prices, [slot]: Math.round(price) } };
+}
+
+/** Riporta lo slot alla divisa di partenza. */
+export function resetKitDesign(s: GameSession, slot: KitSlot): KitDesign {
+  const d = defaultKitSet(s)[slot];
+  saveKitDesign(s, slot, d);
+  return d;
+}
+
+/** «Ispirami»: una divisa sensata, seminata da anno+slot+contatore (niente Math.random). */
+export function inspireKit(s: GameSession, slot: KitSlot, n: number): KitDesign {
+  const R = rng(hashStr(`${s.club.id}|ispira|${s.year}|${slot}|${n}`));
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(R() * a.length)] as T;
+  const id = identityColors(s);
+  const club = [id.primary, id.secondary];
+  const cols = KIT_PALETTE.map((p) => p[0]);
+  const c1 = slot === 'casa' ? pick(club) : pick(cols);
+  let c2 = pick(cols);
+  for (let i = 0; i < 20 && deltaE(c1, c2) < 25; i++) c2 = pick(cols);
+  const c3 =
+    [INK, CHALK, '#ffffff', ...club].find(
+      (c) => deltaE(c, c1) > 15 && deltaE(c, c2) > 15 && R() > 0.3,
+    ) ?? INK;
+  const ink = inkOn(c1);
+  const pattern = pick(KIT_PATTERNS.concat(['spray']));
+  return {
+    pattern,
+    primary: c1,
+    secondary: c2,
+    accent: c3,
+    sleeves: c1,
+    collar: pick([c2, c3]),
+    collarCut: pick(['girocollo', 'v', 'polo', 'retro'] as const),
+    longSleeves: slot === 'portiere',
+    sleevesBody: R() > 0.4,
+    cuffs: pick([c2, c3, '']),
+    crest: {
+      shape: pick(['scudo', 'tondo', 'rombo', 'stendardo'] as const),
+      bg: c2,
+      fg: c3,
+      text: clubCrestText(s),
+      star: R() > 0.7,
+    },
+    sponsorColor: ink,
+    sponsorFont: pick(['poster', 'pennarello', 'classico'] as const),
+    back: {
+      font: pick(['stencil', 'classico', 'poster'] as const),
+      color: ink,
+      outline: c2,
+      panel: R() > 0.5 ? c1 : undefined,
+    },
+    shorts: { color: pick([c1, c3, INK, CHALK]), trim: c2 },
+    socks: { color: pick([c1, c3]), hoops: R() > 0.4 ? c2 : undefined },
+    style: pick(['moderno', 'storico', 'creativo'] as const),
+    origin: 'utente',
+  };
+}
+
+/** Presenta una delle quattro divise: verdetto, incasso, gazzetta. */
+export function presentKit(
+  s: GameSession,
+  slot: KitSlot,
+): { ok: boolean; text: string; verdictPct: number; sold: number; income: number } {
+  const none = { verdictPct: 0, sold: 0, income: 0 };
+  if (!hasFeature(s.club, 'divise'))
+    return { ok: false, text: "Prima serve l'Atelier delle divise.", ...none };
+  ensureMarketing(s);
+  const set = kitSet(s);
+  const design = set[slot];
+  const { ctx } = launchCtx(s, slot, set);
+  const price = kitPrice(s.club, slot);
+  const res = launchKitSlot(s.world, s.club, slot, design, s.year, ctx);
+  if (!res)
+    return {
+      ok: false,
+      text: `La divisa ${KIT_SLOT_LABEL[slot].toLowerCase()} di quest’anno è già stata presentata.`,
+      ...none,
+    };
+  refreshTreasury(s);
+  const sold = Math.round(res.income / Math.max(1, price - 16));
+  const nome = KIT_SLOT_LABEL[slot].toUpperCase();
+  gazzetta(
+    s,
+    0,
+    res.verdict === 'amore'
+      ? `NUOVA MAGLIA ${nome}: la piazza la ama — ${(res.income / 1e6).toFixed(1)}M di merchandising al lancio.`
+      : res.verdict === 'fischi'
+        ? `Nuova maglia ${nome}: fischi dalla curva. Vende comunque ${(res.income / 1e6).toFixed(1)}M.`
+        : `Nuova maglia ${nome}: accoglienza tiepida, ${(res.income / 1e6).toFixed(1)}M al lancio.`,
+  );
+  return {
+    ok: true,
+    text: `${sold.toLocaleString('it-IT')} maglie vendute in stagione, ${(res.income / 1e6).toFixed(2)}M di incasso netto.`,
+    verdictPct: res.verdictPct,
+    sold,
+    income: res.income,
+  };
+}

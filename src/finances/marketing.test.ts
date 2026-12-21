@@ -5,6 +5,7 @@ import { type Club, type KitDesign, leagueOfClub, nationById } from '../core/typ
 import { createRunner, createSeason } from '../engine/season.js';
 import { generateWorld } from '../generation/generate-world.js';
 import { createRng } from '../rng/rng.js';
+import { kitChecks, resolveKit } from './kit-checks.js';
 import {
   MKT,
   abroadCampaignNation,
@@ -13,8 +14,11 @@ import {
   boardSlots,
   defaultTicketPrice,
   isDerby,
+  kitLaunchEstimate,
+  kitPriceFactor,
   kitVerdict,
   launchKitDeal,
+  launchKitSlot,
   livePosition,
   marketingMatchGate,
   matchClassOf,
@@ -431,6 +435,88 @@ describe('ufficio marketing (MODULE_STADIUM §3.4)', () => {
     const buyersPerVerdict = (r: { income: number; verdictPct: number }) =>
       r.income / (0.4 + r.verdictPct / 100);
     expect(buyersPerVerdict(modernoRes)).toBeGreaterThan(buyersPerVerdict(storicoRes));
+  });
+
+  it('quattro divise (E-quater): una presentazione per slot, la casa a 69 € incassa come prima, il prezzo e lo slot pesano', () => {
+    const { world, club } = career();
+    const m = openOffice(club);
+    m.abbonati = 20_000;
+    const d: KitDesign = {
+      pattern: 'palato',
+      primary: '#aa0000',
+      secondary: '#000000',
+      sleeves: '#aa0000',
+      collar: '#ffffff',
+      style: 'storico',
+      origin: 'utente',
+    };
+    const ctx = { fidelity: 1 };
+    // Byte-identico: la casa al prezzo di default = formula di prima.
+    const est = kitLaunchEstimate(world, club, 'casa', d, ctx);
+    const v = kitVerdict(world, club, d, ctx);
+    expect(est.income).toBe(Math.round(20_000 * MKT.KIT_MARGIN * (0.4 + v / 100)));
+    expect(kitPriceFactor(69)).toBe(1);
+    // La trasferta vende meno della casa; il portiere ancora meno.
+    const tr = kitLaunchEstimate(world, club, 'trasferta', d, ctx);
+    const gk = kitLaunchEstimate(world, club, 'portiere', d, ctx);
+    expect(tr.income).toBeLessThan(est.income);
+    expect(gk.income).toBeLessThan(tr.income);
+    // Prezzo alto: meno maglie vendute.
+    expect(kitLaunchEstimate(world, club, 'casa', d, ctx, 129).sold).toBeLessThan(est.sold);
+    // Una presentazione per slot a stagione, slot indipendenti, archivio con lo slot.
+    expect(launchKitSlot(world, club, 'trasferta', d, YEAR, ctx)).not.toBeNull();
+    expect(launchKitSlot(world, club, 'trasferta', d, YEAR, ctx)).toBeNull();
+    expect(m.kits?.current).toBeUndefined();
+    expect(launchKitSlot(world, club, 'casa', d, YEAR, ctx)).not.toBeNull();
+    expect(m.kits?.current?.year).toBe(YEAR);
+    expect(m.kits?.launched?.trasferta).toBe(YEAR);
+    expect(m.kits?.archive.map((e) => e.slot)).toEqual(['trasferta', undefined]);
+    // I controlli della curva spostano il verdetto.
+    const bad = kitVerdict(world, club, d, { fidelity: 1, checks: { good: 0, warn: 0, bad: 3 } });
+    const good = kitVerdict(world, club, d, { fidelity: 1, checks: { good: 4, warn: 0, bad: 0 } });
+    expect(good).toBeGreaterThan(bad);
+  });
+
+  it('controlli della curva (E-quater): colori sociali, numero, divise distinte, novità, completo spaiato', () => {
+    const casa: KitDesign = {
+      pattern: 'palato',
+      primary: '#1f4fd8',
+      secondary: '#f5c518',
+      sleeves: '#1f4fd8',
+      collar: '#141414',
+      style: 'moderno',
+      origin: 'utente',
+      back: { font: 'stencil', color: '#ffffff', outline: '#141414', panel: '#1f4fd8' },
+    };
+    const ctx = {
+      clubColors: ['#1f4fd8', '#f5c518'],
+      hasSponsor: false,
+      lastPattern: 'palato' as const,
+    };
+    const codes = (set: Parameters<typeof kitChecks>[0], slot: 'casa' | 'trasferta' | 'portiere') =>
+      kitChecks(set, slot, ctx).map((c) => c.code);
+    expect(codes({ casa }, 'casa')).toEqual(
+      expect.arrayContaining(['coloriOk', 'numeroOk', 'uguale']),
+    );
+    // Strisce senza riquadro e numero giallo: sparisce.
+    const senza: KitDesign = {
+      ...casa,
+      back: { font: 'stencil', color: '#f5c518', outline: '#f5c518' },
+    };
+    expect(codes({ casa: senza }, 'casa')).toContain('numeroNoMotivo');
+    // Colori non sociali.
+    expect(
+      codes({ casa: { ...casa, primary: '#1d8a3a', secondary: '#c9301f' } }, 'casa'),
+    ).toContain('coloriNo');
+    // Trasferta identica alla casa: troppo simile.
+    const tr = kitChecks({ casa, trasferta: { ...casa } }, 'trasferta', ctx);
+    expect(tr.find((c) => c.code === 'simile')?.other).toBe('casa');
+    // Calzettoni arancio su maglia blu e gialla: completo spaiato.
+    expect(codes({ casa: { ...casa, socks: { color: '#ff7a1a' } } }, 'casa')).toContain('spaiato');
+    // Le maglie vecchie (senza campi nuovi) si risolvono come prima.
+    const old = resolveKit({ ...casa, back: undefined });
+    expect(old.shorts.color).toBe(casa.secondary);
+    expect(old.sleevesBody).toBe(false);
   });
 
   it('tick per-giornata: col piano il gate viene dal modello marketing, senza resta la formula di sempre', () => {

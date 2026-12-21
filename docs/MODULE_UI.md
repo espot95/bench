@@ -515,5 +515,20 @@ righe del dettaglio), editor a schede su riquadro crema (Colori e motivo con le
 miniature dei 24 motivi · Sponsor e stile · Trama e forme), proposte dello sponsor e
 archivio come figurine, verdetto della piazza come battuta della curva, e la
 PRESENTAZIONE al lancio (la maglia che cade sul seggiolino tra gli schizzi spray, la
-battuta della curva, l'incasso). Le fasi B (quattro divise e dettagli nel motore) e C
-(prezzo della replica nell'economia) sono decise ma non ancora fatte.
+battuta della curva, l'incasso).
+
+**Fasi B+C — il prototipo 1:1** (feedback utente: "me lo devi fare così, con tutte
+le animazioni"; motore in MODULE_STADIUM E-quater). L'atelier diventa il magazzino
+del prototipo: le QUATTRO divise in alto (`.pop-kt`, figurine con stato Pronta / da
+rivedere / problema / Presentata, la scelta si alza in giallo); il PALCO scuro
+(`.pop-stage`) con la divisa intera (`KitArt`: maglia, pantaloncini, calzettoni),
+"Gira la maglia" e la miniatura dell'altro lato; la divisa GIRA su se stessa
+(`.pop-big.flip`, scaleX 0.45 s) a ogni cambio di divisa, di lato o di scheda che
+cambia lato; sei schede (Colori e motivo · Colletto e maniche · Stemma e sponsor ·
+Nome e numero · Pantaloncini e calzettoni · Forme e stile), colori dalla palette
+della curva coi nomi ("Blu seggiolino", "Giallo spray"…) + il picker; il parere
+della curva coi controlli (`.pop-checks`) e il magazzino col prezzo della replica
+(`.pop-money`); Presenta la divisa / Ispirami / Scarica immagine / Ripristina; la
+presentazione a tutto schermo. Le variabili `--pop-*` vivono su `:root` (la
+presentazione è un portal fuori da `.pop`); `.pop-pad` dà margini e angoli al
+contenitore. Caratteri in più: Big Shoulders Stencil Display (numeri) e Barlow (testo).

@@ -23,7 +23,7 @@ import type {
   TicketPlan,
   World,
 } from '../core/types.js';
-import type { BoardDeal, KitArchiveEntry, KitDesign, PromoKind } from '../core/types.js';
+import type { BoardDeal, KitArchiveEntry, KitDesign, KitSlot, PromoKind } from '../core/types.js';
 import { leagueOfClub, nationById } from '../core/types.js';
 import { FINANCES } from './season-economy.js';
 import { SPONSOR_BRANDS, type SponsorTier } from './sponsor-brands.js';
@@ -160,6 +160,20 @@ export const MKT = {
   KIT_BOO_AT: 35,
   KIT_LOVE_SAT: 0.02,
   KIT_BOO_SAT: -0.03,
+  /** Le quattro divise (E-quater): peso di vendita per slot (quote 32/14/8/3 % del prototipo). */
+  KIT_SLOT_SHARE: { casa: 1, trasferta: 0.44, terza: 0.25, portiere: 0.09 } as Record<
+    KitSlot,
+    number
+  >,
+  /** Prezzo della replica: default, limiti, costo di produzione. A 69 € il fattore vale 1. */
+  KIT_PRICE_DEFAULT: 69,
+  KIT_PRICE_MIN: 39,
+  KIT_PRICE_MAX: 129,
+  KIT_UNIT_COST: 16,
+  /** Controlli della curva sul verdetto: per ok / da rivedere / problema. */
+  KIT_CHECK_GOOD: 3,
+  KIT_CHECK_WARN: -4,
+  KIT_CHECK_BAD: -9,
   /** Potere delle campagne NAZIONALI dal blasone: quanto il tuo nome parla al pubblico. */
   NAT_POWER_MIN: 0.7,
   NAT_POWER_MAX: 1.3,
@@ -975,14 +989,15 @@ export interface KitLaunchResult {
  * felice, il creativo è una scommessa (hash del disegno), il moderno viaggia,
  * una campagna nazionale attiva amplifica, la rievocazione vive dell'annata.
  */
-export function kitVerdict(
-  world: World,
-  club: Club,
-  design: KitDesign,
-  ctx: { fidelity: number; golden?: boolean },
-): number {
+export function kitVerdict(world: World, club: Club, design: KitDesign, ctx: KitLaunchCtx): number {
   const m = club.marketing;
   let v = MKT.KIT_VERDICT_BASE;
+  if (ctx.checks) {
+    v +=
+      ctx.checks.good * MKT.KIT_CHECK_GOOD +
+      ctx.checks.warn * MKT.KIT_CHECK_WARN +
+      ctx.checks.bad * MKT.KIT_CHECK_BAD;
+  }
   v += ctx.fidelity * (design.style === 'storico' ? MKT.KIT_FIDELITY_STORICO : MKT.KIT_FIDELITY);
   if (design.style === 'storico' && (m?.lastSatisfaction ?? 0.5) >= 0.6) v += MKT.KIT_STORICO_WIN;
   if (design.style === 'creativo') {
@@ -1001,52 +1016,127 @@ export function kitVerdict(
   return Math.round(clamp(v, 5, 95));
 }
 
-/**
- * Lancia la divisa dell'anno (UNA a stagione): verdetto, incasso merch (abbonati +
- * tifosi esteri, il moderno viaggia meglio), ritocco alla soddisfazione, archivio.
- */
-export function launchKitDeal(
+/** Contesto del lancio: fedeltà, annata rievocata, controlli della curva (E-quater). */
+export interface KitLaunchCtx {
+  fidelity: number;
+  golden?: boolean;
+  checks?: { good: number; warn: number; bad: number };
+}
+
+/** Fattore prezzo della replica: (69/p)^1.5 · (p−16)/53 — vale ESATTAMENTE 1 a 69 €. */
+export function kitPriceFactor(price: number): number {
+  const p = clamp(price, MKT.KIT_PRICE_MIN, MKT.KIT_PRICE_MAX);
+  return (
+    (MKT.KIT_PRICE_DEFAULT / p) ** 1.5 *
+    ((p - MKT.KIT_UNIT_COST) / (MKT.KIT_PRICE_DEFAULT - MKT.KIT_UNIT_COST))
+  );
+}
+
+/** Prezzo della replica di uno slot (default 69 €). */
+export function kitPrice(club: Club, slot: KitSlot): number {
+  return clamp(
+    club.marketing?.kits?.prices?.[slot] ?? MKT.KIT_PRICE_DEFAULT,
+    MKT.KIT_PRICE_MIN,
+    MKT.KIT_PRICE_MAX,
+  );
+}
+
+/** Stima del lancio (verdetto, incasso, maglie vendute) SENZA muovere nulla. */
+export function kitLaunchEstimate(
   world: World,
   club: Club,
+  slot: KitSlot,
   design: KitDesign,
-  year: number,
-  ctx: { fidelity: number; golden?: boolean },
-): KitLaunchResult | null {
+  ctx: KitLaunchCtx,
+  price = kitPrice(club, slot),
+): { verdictPct: number; income: number; sold: number } {
   const m = club.marketing;
-  if (!m || !hasFeature(club, 'divise')) return null;
-  const kits = m.kits ?? { archive: [] };
-  if (kits.current?.year === year) return null; // una a stagione
-
   const verdictPct = kitVerdict(world, club, design, ctx);
   const cap = stadiumCapacity(club);
   const foreign = Object.values(club.foreignFans ?? {}).reduce((a, x) => a + x.fans, 0);
   const buyers =
-    (m.abbonati ?? Math.round(cap * MKT.KIT_BASE_BUYERS)) +
+    (m?.abbonati ?? Math.round(cap * MKT.KIT_BASE_BUYERS)) +
     Math.round(
       foreign * (design.style === 'moderno' ? MKT.KIT_FOREIGN_MODERNO : MKT.KIT_FOREIGN_SHARE),
     );
-  const income = Math.round(buyers * MKT.KIT_MARGIN * (0.4 + verdictPct / 100));
+  const p = clamp(price, MKT.KIT_PRICE_MIN, MKT.KIT_PRICE_MAX);
+  const base = buyers * MKT.KIT_MARGIN * (0.4 + verdictPct / 100);
+  // Casa al prezzo di default: la formula di sempre, byte-identica.
+  const income = Math.round(
+    slot === 'casa' && p === MKT.KIT_PRICE_DEFAULT
+      ? base
+      : base * MKT.KIT_SLOT_SHARE[slot] * kitPriceFactor(p),
+  );
+  return { verdictPct, income, sold: Math.round(income / (p - MKT.KIT_UNIT_COST)) };
+}
+
+/**
+ * Presenta UNA delle quattro divise (una volta a stagione per slot): verdetto,
+ * incasso merch pesato sullo slot e sul prezzo, archivio. Soddisfazione della
+ * piazza e `kits.current` solo per la casa.
+ */
+export function launchKitSlot(
+  world: World,
+  club: Club,
+  slot: KitSlot,
+  design: KitDesign,
+  year: number,
+  ctx: KitLaunchCtx,
+): KitLaunchResult | null {
+  const m = club.marketing;
+  if (!m || !hasFeature(club, 'divise')) return null;
+  const kits = m.kits ?? { archive: [] };
+  const already =
+    slot === 'casa'
+      ? kits.current?.year === year || kits.launched?.casa === year
+      : kits.launched?.[slot] === year;
+  if (already) return null;
+
+  const { verdictPct, income } = kitLaunchEstimate(world, club, slot, design, ctx);
   if (income > 0) {
     club.finances.incomes.push({
       type: 'merch',
       amount: income,
       year,
-      note: `lancio maglia (${design.style})`,
+      note:
+        slot === 'casa'
+          ? `lancio maglia (${design.style})`
+          : `lancio maglia ${slot} (${design.style})`,
     });
     club.finances.cash += income;
   }
-  if (verdictPct >= MKT.KIT_LOVE_AT) {
-    m.lastSatisfaction = Math.min(1, (m.lastSatisfaction ?? 0.5) + MKT.KIT_LOVE_SAT);
-  } else if (verdictPct < MKT.KIT_BOO_AT) {
-    m.lastSatisfaction = Math.max(0, (m.lastSatisfaction ?? 0.5) + MKT.KIT_BOO_SAT);
+  if (slot === 'casa') {
+    if (verdictPct >= MKT.KIT_LOVE_AT) {
+      m.lastSatisfaction = Math.min(1, (m.lastSatisfaction ?? 0.5) + MKT.KIT_LOVE_SAT);
+    } else if (verdictPct < MKT.KIT_BOO_AT) {
+      m.lastSatisfaction = Math.max(0, (m.lastSatisfaction ?? 0.5) + MKT.KIT_BOO_SAT);
+    }
   }
 
-  const entry: KitArchiveEntry = { year, design, verdictPct };
-  m.kits = { current: entry, archive: [...kits.archive, entry].slice(-20) };
+  const entry: KitArchiveEntry =
+    slot === 'casa' ? { year, design, verdictPct } : { year, design, verdictPct, slot };
+  const next: NonNullable<ClubMarketing['kits']> = {
+    ...kits,
+    archive: [...kits.archive, entry].slice(-20),
+  };
+  if (slot === 'casa') next.current = entry;
+  if (slot !== 'casa' || kits.launched) next.launched = { ...kits.launched, [slot]: year };
+  m.kits = next;
   return {
     verdictPct,
     verdict:
       verdictPct >= MKT.KIT_LOVE_AT ? 'amore' : verdictPct < MKT.KIT_BOO_AT ? 'fischi' : 'tiepida',
     income,
   };
+}
+
+/** Lancia la divisa di CASA (com'era prima delle quattro divise). */
+export function launchKitDeal(
+  world: World,
+  club: Club,
+  design: KitDesign,
+  year: number,
+  ctx: KitLaunchCtx,
+): KitLaunchResult | null {
+  return launchKitSlot(world, club, 'casa', design, year, ctx);
 }

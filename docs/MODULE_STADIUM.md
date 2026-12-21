@@ -313,6 +313,48 @@ sigla — ovunque la maglia è renderizzata; slot tecnico vuoto =
 maglia non griffata (si vede). Il marchio NON è un decal: non vive nel design,
 segue il contratto corrente (`kitAtelierView.makerName`).
 
+**E-quater. LE QUATTRO DIVISE** (richiesta utente, prototipo `bench-divise` portato
+1:1 nello stile «curva pop», MODULE_UI §14). Il club disegna **casa, trasferta,
+terza e portiere** (`KitSlot`). Core, tutto ADDITIVO (save vecchi intatti):
+- `KitDesign` acquista campi opzionali: `accent` (terzo colore), `collarCut`
+  (`girocollo|v|polo|retro`), `longSleeves`, `sleevesBody` (le maniche continuano il
+  motivo del corpo; assente = tinta unita `sleeves`, com'era), `cuffs` (colore dei
+  polsini, `''` = nessuno, assente = il colletto com'era), `crest` (forma
+  `scudo|tondo|rombo|stendardo`, fondo, bordo/lettere, max 4 lettere, stella),
+  `back` (carattere numero `stencil|classico|poster`, colore, bordo, `panel` =
+  colore del riquadro dietro il numero, assente = niente riquadro), `shorts`
+  (colore, bande), `socks` (colore, `hoops` = righe, assente = niente righe).
+  `KitPattern += 'spray'`; `KitFont += 'poster' | 'pennarello' | 'classico'`.
+- `ClubMarketing.kits` acquista `set` (le quattro divise in lavorazione, per slot),
+  `launched` (slot → ultimo anno presentato) e `prices` (slot → prezzo della replica
+  in €, default 69). `KitArchiveEntry.slot?` (assente = casa). `kits.current` resta
+  la CASA presentata (tutto il codice esistente la legge così).
+
+**Controlli della curva** (`finances/kit-checks.ts`, puri, deterministici; codici,
+le parole le mette la UI): colori sociali (solo casa: corpo vicino a un colore
+sociale = ok, solo il dettaglio = da rivedere, nessuno = problema), numero leggibile
+(contrasto WCAG numero/bordo contro il fondo — riquadro, oppure corpo+dettaglio se il
+motivo copre ≥ metà: ≥4.5 ok, ≥3 da rivedere, sotto problema), sponsor visibile
+(contrasto < 2.2 = da rivedere), divise distinte (colore MEDIO da lontano in OKLab
+pesato sulla copertura del motivo; portiere contro tutte, soglie 22/32, le altre
+16/26), effetto novità (stesso motivo dell'ultima divisa dello stesso slot in
+archivio = da rivedere), completo spaiato (pantaloncini o calzettoni a ΔE > 14 da
+tutti i colori della maglia + bianco/crema/nero = da rivedere). Il verdetto
+`kitVerdict` acquista `ctx.checks?` = {good, warn, bad}: +3 per ok, −4 per da
+rivedere, −9 per problema; assente = formula di sempre (test e save intatti).
+
+**Presentazione ed economia**: ogni slot si presenta UNA volta a stagione
+(`launchKitSlot`). Incasso = compratori (come prima) × 12 € × (0.4+verdetto/100) ×
+peso dello slot (casa 1, trasferta 0.44, terza 0.25, portiere 0.09 — le quote di
+vendita del prototipo 32/14/8/3 %) × fattore prezzo `(69/p)^1.5 · (p−16)/53` (costo
+di produzione 16 €, prezzo 39..129): a 69 € vale ESATTAMENTE 1, quindi la casa al
+prezzo di default incassa come oggi; il fattore è quasi piatto (picco 1.04 a 48 €,
+0.86 a 129 €). Maglie vendute = incasso / (p−16). Soddisfazione ± e `current` solo
+per la casa. `launchKitDeal` resta come wrapper della casa (byte-identico).
+`kitLaunchEstimate` dà al magazzino della UI la stessa stima senza muovere nulla.
+UI: «Ispirami» seminato (anno+slot+contatore, niente Math.random), «Scarica
+immagine» = PNG fronte+retro coi font del gioco incorporati (offline).
+
 Proiezioni: `expectedLines` in treasury usa `marketingSeasonGate` (abbonamenti + 19
 gare all'80/20 campionato/cartello) quando l'ufficio esiste → sostenibilità e
 dashboard oneste. Test in `marketing.test.ts` (18), neutralità legacy coperta da

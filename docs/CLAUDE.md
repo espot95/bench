@@ -2519,6 +2519,43 @@ Sponsor e stile, Trama e forme); bozzetti e archivio come figurine;
 maglia lanciata = seggiolino + parere della curva; PRESENTAZIONE in portal
 con spray, maglia che cade, battuta e incasso. ColorField variante pop.
 Non ancora visto a occhio.
+LE QUATTRO DIVISE — prototipo bench-divise portato 1:1 (feedback utente sullo
+screenshot: "no, me lo devi fare così, con tutte le animazioni"; piano ok).
+docs-first MODULE_STADIUM §3.4 E-quater. Core additivo: KitSlot, KitCrest,
+KitBack, KitCollarCut/CrestShape/NumberFont; KitDesign += accent, collarCut,
+longSleeves, sleevesBody, cuffs, crest, back, shorts, socks; KitPattern +=
+spray; KitFont += poster/pennarello/classico; kits += set/launched/prices;
+KitArchiveEntry.slot?. NUOVO src/finances/kit-checks.ts (resolveKit coi
+default delle maglie vecchie, PATTERN_COVERAGE, WCAG+OKLab, kitChecks a
+codici: colori sociali, numero, sponsor, distinzione, novità, spaiato).
+marketing.ts: kitVerdict ctx.checks (+3/−4/−9, assente = di sempre),
+kitPriceFactor ((69/p)^1.5·(p−16)/53, =1 a 69 €), kitPrice,
+kitLaunchEstimate, launchKitSlot (uno per slot a stagione, quote slot
+1/.44/.25/.09; casa a 69 € byte-identica), launchKitDeal = wrapper casa.
+2 test nuovi (marketing 23/23). UI: KitArt.tsx (render.js del prototipo in
+React: 25 motivi, colletti, maniche, polsini, stemma, sponsor, marchio
+tecnico, nome+numero, pantaloncini/calzettoni, trama e forme rimappate con
+DECAL_MAP su un clip del busto); KitEditor riscritto nello spazio della
+divisa (Stage −6/10 512×806, Path2D del busto); game/kits.ts: palette
+della curva, defaultKitSet dai colori sociali, kitSet (casa vecchia =
+maglia presentata), kitSetView (controlli+stime per slot, rosa vera coi
+numeri derivati shirtOf), saveKitDesign/setKitPrice/resetKitDesign,
+inspireKit seminato, presentKit. KitAtelier riscritto come il prototipo:
+4 divise in alto, palco scuro con "Gira la maglia" e miniatura dell'altro
+lato, giro su se stesso (scaleX) a ogni cambio divisa/lato, 6 schede (le 5
+del prototipo + Forme e stile per stile/trama/forme libere), parere della
+curva + magazzino col prezzo, Presenta/Ispirami/Scarica immagine (PNG
+fronte+retro via renderToStaticMarkup, woff2 ?url incorporati, offline)/
+Ripristina, presentazione in portal; bozzetti e archivio con slot.
+index.css: kit pop coi valori del prototipo (variabili --pop-* su :root,
+.pop-pad, .pop-stage, .pop-kt, .pop-big/.flip, .pop-sw, .pop-pats,
+.pop-checks, .pop-money, .pop-launch). Font +big-shoulders-stencil-display
+(import SENZA .css: il pacchetto lo aggiunge da sé) +barlow. pop.tsx ridotto
+a Splat/rng/curvaLine. VISTO A OCCHIO via Electron offscreen (pagina di
+prova temporanea, rimossa): testata, giro a metà animazione, retro con nome
+e numero, colletto, forme con maniglie, magazzino, presentazione. Gates
+verdi, suite 396/396. PROSSIMO (richiesta utente): tutta la grafica del
+gioco nello stile curva pop, ogni sezione col suo scotch.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

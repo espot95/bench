@@ -46,6 +46,9 @@ export const FONT_FAMILY: Record<KitFont, string> = {
   impatto: 'Impact, "Arial Narrow", sans-serif',
   mono: '"Courier New", monospace',
   morbido: '"Comic Sans MS", "Trebuchet MS", sans-serif',
+  poster: 'Anton, sans-serif',
+  pennarello: '"Permanent Marker", cursive',
+  classico: '"Barlow Condensed", sans-serif',
 };
 
 export const FONT_LABEL: Record<KitFont, string> = {
@@ -55,9 +58,36 @@ export const FONT_LABEL: Record<KitFont, string> = {
   impatto: 'Impatto',
   mono: 'Macchina',
   morbido: 'Morbido',
+  poster: 'Poster',
+  pennarello: 'Pennarello',
+  classico: 'Classico',
 };
 
 /** Limiti dell'editor (anche per il peso dei salvataggi). */
 export const MAX_DECALS = 8;
 export const MAX_LOGOS = 3;
 export const MAX_TEXT_LEN = 14;
+
+/** Glifi del marchio tecnico (centrati in 0,0, ~4 unità): scelto via hash dal nome. */
+const MAKER_GLYPHS = [
+  'M-2.2,1.4 L0,-1.4 L2.2,1.4 L1.1,1.4 L0,0 L-1.1,1.4 Z', // chevron
+  'M0,-1.8 L1.8,0 L0,1.8 L-1.8,0 Z', // rombo
+  'M-0.4,-1.8 L1.2,-1.8 L0.2,-0.2 L1.4,-0.2 L-1.2,1.8 L-0.3,0.3 L-1.4,0.3 Z', // saetta
+  'M0,-1.7 A1.7,1.7 0 1,0 0.001,-1.7 Z M0,-0.7 A0.7,0.7 0 1,1 0.001,-0.7 Z', // anello
+  'M-2,0.6 Q-1,-1 0,0 Q1,1 2,-0.6 L2,0.4 Q1,1.8 0,0.9 Q-1,0 -2,1.6 Z', // onda
+  'M0,-1.7 L1.9,1.3 L-1.9,1.3 Z', // triangolo
+] as const;
+
+export const makerGlyphOf = (name: string): string => {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return MAKER_GLYPHS[h % MAKER_GLYPHS.length] ?? MAKER_GLYPHS[0];
+};
+
+/** Il carattere del marchio tecnico è IDENTITÀ del brand: deterministico dal nome. */
+const MAKER_FONTS: readonly KitFont[] = ['block', 'serif', 'impatto', 'mono', 'morbido'];
+export const makerFontOf = (name: string): KitFont => {
+  let h = 7;
+  for (let i = 0; i < name.length; i++) h = (h * 37 + name.charCodeAt(i)) >>> 0;
+  return MAKER_FONTS[h % MAKER_FONTS.length] ?? 'block';
+};

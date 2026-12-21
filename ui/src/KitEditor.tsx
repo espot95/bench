@@ -1,18 +1,18 @@
 /**
- * Il TAVOLO DA LAVORO della maglia (MODULE_STADIUM §3.4 E-bis): Stage react-konva
- * sovrapposto alla maglia SVG, stesse unità del viewBox 100×92 (via scale dello
- * Stage). Trascini le forme, le scali dagli angoli, le ruoti dalla maniglia; guida
- * di centratura sull'asse della maglia; Canc elimina, Esc deseleziona. Il clip sul
- * corpo maglia replica il path SVG. Il render di VISUALIZZAZIONE resta KitShirt:
- * qui vive solo l'editor.
+ * Il TAVOLO DA LAVORO della maglia (MODULE_STADIUM §3.4 E-bis, E-quater): Stage
+ * react-konva sovrapposto alla divisa KitArt, nelle sue unità (viewBox
+ * "-6 10 512 806" via scale dello Stage). Le forme restano salvate nel vecchio
+ * spazio 100×92 e vengono rimappate sul corpo (DECAL_MAP). Trascini le forme, le
+ * scali dagli angoli, le ruoti dalla maniglia; guida di centratura sull'asse della
+ * maglia; Canc elimina, Esc deseleziona. Il clip è il busto (maniche escluse).
  */
 
 import type Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import { Group, Image as KImage, Layer, Line, Path, Stage, Text, Transformer } from 'react-konva';
 import type { KitDecal } from '../../src/core/types';
+import { DECAL_MAP, TORSO } from './KitArt';
 import { DECAL_D, FONT_FAMILY, MAX_TEXT_LEN } from './kitShapes';
-
 function useImg(src?: string): HTMLImageElement | null {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
@@ -25,18 +25,6 @@ function useImg(src?: string): HTMLImageElement | null {
     im.src = src;
   }, [src]);
   return img;
-}
-
-/** Clip identico al path `body` di KitShirt (corpo maglia, maniche escluse). */
-function bodyClip(ctx: Konva.Context): void {
-  ctx.beginPath();
-  ctx.moveTo(25, 10);
-  ctx.lineTo(75, 10);
-  ctx.lineTo(75, 81);
-  ctx.bezierCurveTo(75, 85, 72, 87, 68, 87);
-  ctx.lineTo(32, 87);
-  ctx.bezierCurveTo(28, 87, 25, 85, 25, 81);
-  ctx.closePath();
 }
 
 function DecalNode({
@@ -109,13 +97,15 @@ function DecalNode({
   return <Path {...common} ref={nodeRef as never} data={DECAL_D[dc.shape]} fill={dc.color} />;
 }
 
+const torsoClip = (): [Path2D] => [new Path2D(TORSO)];
+
 export function KitEditor({
   decals,
   selected,
   onSelect,
   onChange,
   onDelete,
-  size = 250,
+  width,
   accent,
 }: {
   decals: KitDecal[];
@@ -123,15 +113,16 @@ export function KitEditor({
   onSelect: (i: number | null) => void;
   onChange: (i: number, patch: Partial<KitDecal>) => void;
   onDelete: (i: number) => void;
-  size?: number;
+  /** Larghezza in px della divisa disegnata sotto. */
+  width: number;
   accent: string;
 }) {
-  const k = size / 100;
+  const k = width / 512;
+  const height = width * (806 / 512);
   const [guide, setGuide] = useState(false);
   const trRef = useRef<Konva.Transformer>(null);
   const nodeRefs = useRef<Map<number, Konva.Node>>(new Map());
 
-  // Il Transformer segue la selezione (maniglie di scala agli angoli + rotazione).
   useEffect(() => {
     const tr = trRef.current;
     if (!tr) return;
@@ -140,7 +131,6 @@ export function KitEditor({
     tr.getLayer()?.batchDraw();
   });
 
-  // Tastiera: Canc elimina la forma selezionata, Esc deseleziona (mai dentro un input).
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -152,17 +142,21 @@ export function KitEditor({
     return () => window.removeEventListener('keydown', h);
   }, [selected, onSelect, onDelete]);
 
+  // Posizioni assolute (px dello Stage) ↔ unità della divisa.
   const dragBound = (pos: Konva.Vector2d): Konva.Vector2d => ({
-    x: Math.max(21 * k, Math.min(79 * k, pos.x)),
-    y: Math.max(8 * k, Math.min(86 * k, pos.y)),
+    x: Math.max((140 + 6) * k, Math.min((360 + 6) * k, pos.x)),
+    y: Math.max((40 - 10) * k, Math.min((480 - 10) * k, pos.y)),
   });
-
   const r1 = (x: number) => Math.round(x * 2) / 2;
+  const toSaved = (n: Konva.Node) => ({
+    x: r1(DECAL_MAP.ix(n.x())),
+    y: r1(DECAL_MAP.iy(n.y())),
+  });
 
   return (
     <Stage
-      width={size}
-      height={(size * 92) / 100}
+      width={width}
+      height={height}
       scaleX={k}
       scaleY={k}
       onMouseDown={(e) => {
@@ -172,12 +166,17 @@ export function KitEditor({
         if (e.target === e.target.getStage()) onSelect(null);
       }}
     >
-      <Layer>
-        <Group clipFunc={bodyClip}>
+      <Layer x={6} y={-10}>
+        <Group clipFunc={torsoClip}>
           {decals.map((dc, i) => (
             <DecalNode
               key={`${i}-${dc.shape}`}
-              dc={dc}
+              dc={{
+                ...dc,
+                x: DECAL_MAP.x(dc.x),
+                y: DECAL_MAP.y(dc.y),
+                scale: dc.scale * DECAL_MAP.scale,
+              }}
               nodeRef={(n) => {
                 if (n) nodeRefs.current.set(i, n);
                 else nodeRefs.current.delete(i);
@@ -185,25 +184,23 @@ export function KitEditor({
               onSelect={() => onSelect(i)}
               dragBound={dragBound}
               onDragMove={(e) => {
-                // Guida di centratura: calamita sull'asse x=50 della maglia.
                 const x = e.target.x();
-                if (Math.abs(x - 50) < 1.2) {
-                  e.target.x(50);
+                if (Math.abs(x - 250) < 6) {
+                  e.target.x(250);
                   setGuide(true);
                 } else setGuide(false);
               }}
               onDragEnd={(e) => {
                 setGuide(false);
-                onChange(i, { x: r1(e.target.x()), y: r1(e.target.y()) });
+                onChange(i, toSaved(e.target));
               }}
               onTransformEnd={(e) => {
                 const n = e.target;
-                const scale = Math.max(0.35, Math.min(3.5, n.scaleX()));
+                const scale = Math.max(0.35, Math.min(3.5, n.scaleX() / DECAL_MAP.scale));
                 onChange(i, {
                   scale: Math.round(scale * 100) / 100,
                   rot: Math.round(n.rotation()),
-                  x: r1(n.x()),
-                  y: r1(n.y()),
+                  ...toSaved(n),
                 });
               }}
             />
@@ -211,11 +208,11 @@ export function KitEditor({
         </Group>
         {guide && (
           <Line
-            points={[50, 10, 50, 87]}
+            points={[250, 40, 250, 480]}
             stroke="#ffffff"
-            opacity={0.55}
-            dash={[2, 2]}
-            strokeWidth={0.5}
+            opacity={0.6}
+            dash={[10, 10]}
+            strokeWidth={2.5}
           />
         )}
         <Transformer
@@ -223,14 +220,14 @@ export function KitEditor({
           rotateEnabled
           keepRatio
           enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
-          anchorSize={7}
+          anchorSize={9}
           anchorCornerRadius={2}
           anchorStroke={accent}
           anchorFill="#18181b"
           borderStroke={accent}
           borderDash={[3, 2]}
-          rotateAnchorOffset={16}
-          boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 3 ? oldBox : newBox)}
+          rotateAnchorOffset={18}
+          boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 8 ? oldBox : newBox)}
         />
       </Layer>
     </Stage>

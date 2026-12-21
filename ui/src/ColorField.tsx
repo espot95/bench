@@ -34,7 +34,7 @@ export function ColorField({
         onClick={() => setOpen((o) => !o)}
         className={
           pop
-            ? 'h-8 w-11 rounded-lg border-[3px] border-[#141414] shadow-[2px_2px_0_#141414] transition-transform hover:scale-105'
+            ? 'h-9 w-[46px] rounded-lg border-[3px] border-[#141414] transition-transform hover:scale-105'
             : 'h-7 w-10 rounded border border-zinc-600 transition-transform hover:scale-105'
         }
         style={{ background: value }}
@@ -49,7 +49,13 @@ export function ColorField({
             onClick={() => setOpen(false)}
             onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           />
-          <div className="note-in absolute right-0 top-8 z-50 rounded-lg border border-zinc-700 bg-zinc-900 p-2 shadow-2xl">
+          <div
+            className={`note-in absolute right-0 top-10 z-50 rounded-lg p-2 ${
+              pop
+                ? 'border-[3px] border-[#141414] bg-[#f2ede1] shadow-[4px_4px_0_#141414]'
+                : 'border border-zinc-700 bg-zinc-900 shadow-2xl'
+            }`}
+          >
             <HexColorPicker color={value} onChange={onChange} style={{ width: 168, height: 128 }} />
             <div className="mt-1.5 flex items-center gap-1.5">
               <span className="text-zinc-500">#</span>

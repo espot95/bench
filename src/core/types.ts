@@ -305,7 +305,8 @@ export type KitPattern =
   | 'geometrico90' // i nastri obliqui sul petto stile Germania '90
   | 'saetta' // banda a zig-zag stile Arsenal '91
   | 'onda' // banda sinuosa anni '90
-  | 'doppiaV'; // due V impilate stile Admiral '70s
+  | 'doppiaV' // due V impilate stile Admiral '70s
+  | 'spray'; // schizzi di vernice con colature (curva pop, MODULE_STADIUM E-quater)
 
 /** Forme piazzabili LIBERAMENTE sulla maglia (richiesta utente). */
 export type KitDecalShape =
@@ -323,7 +324,42 @@ export type KitDecalShape =
   | 'logo';
 
 /** Carattere delle scritte sulla maglia (stack web-safe, scelti in UI). */
-export type KitFont = 'block' | 'corsivo' | 'serif' | 'impatto' | 'mono' | 'morbido';
+export type KitFont =
+  | 'block'
+  | 'corsivo'
+  | 'serif'
+  | 'impatto'
+  | 'mono'
+  | 'morbido'
+  // Caratteri «curva pop» inclusi nel gioco (E-quater): Anton, Permanent Marker, Barlow Condensed.
+  | 'poster'
+  | 'pennarello'
+  | 'classico';
+
+/** Le quattro divise del club (MODULE_STADIUM E-quater). */
+export type KitSlot = 'casa' | 'trasferta' | 'terza' | 'portiere';
+export type KitCollarCut = 'girocollo' | 'v' | 'polo' | 'retro';
+export type KitCrestShape = 'scudo' | 'tondo' | 'rombo' | 'stendardo';
+export type KitNumberFont = 'stencil' | 'classico' | 'poster';
+
+/** Lo stemma sul petto (e piccolo sui pantaloncini). */
+export interface KitCrest {
+  shape: KitCrestShape;
+  bg: string;
+  fg: string;
+  /** Max 4 lettere. */
+  text: string;
+  star?: boolean;
+}
+
+/** Nome e numero sul retro. */
+export interface KitBack {
+  font: KitNumberFont;
+  color: string;
+  outline: string;
+  /** Colore del riquadro dietro il numero; assente = nessun riquadro. */
+  panel?: string;
+}
 
 /** Una forma sulla maglia: 4 numeri e un colore (leggera nei salvataggi). */
 export interface KitDecal {
@@ -363,6 +399,20 @@ export interface KitDesign {
   origin: 'utente' | 'sponsor' | 'rievocazione';
   /** Rievocazione: l'annata d'archivio che si sta richiamando. */
   sourceYear?: number;
+  // ---- E-quater (tutti opzionali: le maglie vecchie si disegnano come prima) ----
+  /** Terzo colore (accento: dettagli). */
+  accent?: string;
+  collarCut?: KitCollarCut;
+  longSleeves?: boolean;
+  /** Le maniche continuano il motivo del corpo (assente = tinta unita `sleeves`). */
+  sleevesBody?: boolean;
+  /** Colore dei polsini: '' = nessuno, assente = il colletto. */
+  cuffs?: string;
+  crest?: KitCrest;
+  back?: KitBack;
+  shorts?: { color: string; trim: string };
+  /** Calzettoni: `hoops` = colore delle righe, assente = niente righe. */
+  socks?: { color: string; hoops?: string };
 }
 
 /** Una divisa lanciata: anno, disegno e come l'ha presa la piazza [0..100]. */
@@ -370,6 +420,8 @@ export interface KitArchiveEntry {
   year: number;
   design: KitDesign;
   verdictPct: number;
+  /** Quale delle quattro (assente = casa, i save vecchi). */
+  slot?: KitSlot;
 }
 
 /** Promo di una SINGOLA gara in casa (leva tattica: riempire sacrificando incasso). */
@@ -432,7 +484,16 @@ export interface ClubMarketing {
   /** Testimonial dell'anno: un giocatore presta la faccia alle campagne (fee pagata). */
   testimonial?: { playerId: string; fee: number };
   /** Atelier delle divise (E): la maglia dell'anno + l'archivio delle stagioni. */
-  kits?: { current?: KitArchiveEntry; archive: KitArchiveEntry[] };
+  kits?: {
+    current?: KitArchiveEntry;
+    archive: KitArchiveEntry[];
+    /** E-quater: le quattro divise in lavorazione. */
+    set?: Partial<Record<KitSlot, KitDesign>>;
+    /** Slot → ultimo anno in cui è stata presentata. */
+    launched?: Partial<Record<KitSlot, number>>;
+    /** Slot → prezzo della replica in € (default 69). */
+    prices?: Partial<Record<KitSlot, number>>;
+  };
 }
 
 export interface StadiumSector {
