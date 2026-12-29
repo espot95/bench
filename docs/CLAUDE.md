@@ -2585,6 +2585,14 @@ giocatore, rosa con la mente 3D), stadio, ufficio commerciale, mercato.
 Restano: colori fissi #34d399/#f87171/... in FormationPitch, MatchPlan,
 MarketMap, ContractsPane, PlayerCard, LeagueTableModal, OffseasonScreen,
 diretta (LiveMatch), salvataggi.
+CURVA POP — Fase 3 (feedback utente su foto di un muro grunge: "usa un'immagine
+simile per lo sfondo; menu e home del club con la mappa come stavano, rollback;
+il resto va bene"). MODULE_UI §14 Fase D 3° passo. public/wall.jpg generato
+(ui/tools/wall: wall.html procedurale seminato + gen.cjs via Electron offscreen)
+come fondo di .pop-bg/.pop. MainMenu ripristinato dal commit 148a2e0; home-mappa
+in App ripristinata (titolo, sottotitolo, id.accent); radici con theme-dark
+theme-orig (font di sistema, titoli esclusi dalla regola Anton). Rimosso il
+CSS .menu-*. VISTO A OCCHIO: menu, hub, Sede. Gates verdi.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

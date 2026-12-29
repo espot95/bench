@@ -574,6 +574,16 @@ livelli, così nessuna schermata resta indietro:
   bloccati tratteggiati, "Salta qui" bottone da cartellone); `BackBar` accetta
   `right` per aiuto/data in testata. Mercato e Ufficio Commerciale: titolo sulla
   mappa in crema con ombra d'inchiostro, accento scurito (`inkAccent`) nei pannelli.
+- **Fase D, 3° passo — feedback utente** ("usa un'immagine simile per lo sfondo; il
+  menu e la home del club con la mappa rifalli come stavano, il resto va bene"):
+  - Lo sfondo di `.pop-bg` e `.pop` è ora **`public/wall.jpg`**, un MURO DI CEMENTO
+    grigio con macchie, sporco, crepe, colature e graffiti sbiaditi inventati,
+    generato in modo procedurale e seminato da `ui/tools/wall/` (nessuna foto di
+    terzi); niente più strisce gialle dei gradini.
+  - **Menu iniziale** e **home del club sulla mappa** tornano COME ERANO (codice
+    ripristinato): la radice porta `theme-dark theme-orig` = tavolozza scura
+    originale e carattere di sistema di prima; i titoli Anton e tutte le regole
+    globali del tema non li toccano (`:not(.theme-orig *)`, `.theme-dark *`).
 - Prossime, una alla volta con foto: calendario, staff, marketing, giovanili,
   mercato, campo, scheda giocatore, diretta, fine stagione, finestre modali
   (restano colori fissi `#34d399`/`#f87171`/… da portare alle variabili).

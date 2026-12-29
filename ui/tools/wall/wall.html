@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: M; src: url("../../node_modules/@fontsource/permanent-marker/files/permanent-marker-latin-400-normal.woff2"); }
+body { margin: 0; background: #000; }
+</style></head>
+<body><canvas id="c" width="2400" height="1600"></canvas>
+<script>
+// Muro di cemento procedurale (seme fisso): macchie, scrostature, crepe, colature,
+// graffiti sbiaditi. Tutto originale, generato qui.
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R = mulberry32(1913);
+const W = 2400, H = 1600;
+// value noise a reticolo
+function makeNoise(seed){const r=mulberry32(seed);const N=512;const p=new Float32Array(N*N);for(let i=0;i<N*N;i++)p[i]=r();
+  const s=(t)=>t*t*(3-2*t);
+  return (x,y)=>{const xi=Math.floor(x),yi=Math.floor(y);const xf=s(x-xi),yf=s(y-yi);
+    const a=p[((yi&511)*N)+(xi&511)],b=p[((yi&511)*N)+((xi+1)&511)],c=p[(((yi+1)&511)*N)+(xi&511)],d=p[(((yi+1)&511)*N)+((xi+1)&511)];
+    return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf;}}
+const n1=makeNoise(11), n2=makeNoise(23), n3=makeNoise(37), n4=makeNoise(51);
+function fbm(n,x,y,o){let v=0,amp=.5,f=1,t=0;for(let i=0;i<o;i++){v+=amp*n(x*f,y*f);t+=amp;amp*=.5;f*=2.03}return v/t}
+
+async function draw(){
+  await document.fonts.load('80px M');
+  const cv=document.getElementById('c'), g=cv.getContext('2d');
+  const img=g.createImageData(W,H), d=img.data;
+  const ss=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const wx=x+90*(fbm(n2,x/380,y/380,3)-.5), wy=y+90*(fbm(n3,x/380+7,y/380,3)-.5);
+    const big=fbm(n1,wx/640,wy/520,6);
+    const grime=fbm(n2,wx/120,wy/85,6);
+    const spots=fbm(n3,x/26,y/20,4);
+    const peel=fbm(n4,wx/330,wy/260,5);
+    const fine=n4(x/1.3,y/1.3), fine2=n1(x/4,y/4);
+    let v=214;
+    v-=(big-.45)*95;
+    v-=Math.pow(Math.max(0,grime-.47),1.3)*260;
+    v-=ss(.6,.7,spots)*ss(.45,.6,big)*70;
+    v+=ss(.6,.66,peel)*16;
+    v-=ss(.58,.6,peel)*(1-ss(.6,.62,peel))*14;
+    v+=(fine-.5)*30+(fine2-.5)*18;
+    v-=ss(.7,1,y/H)*55*fbm(n2,x/70,y/260,3);
+    const i=(y*W+x)*4; const c=Math.max(0,Math.min(255,v));
+    d[i]=c+2; d[i+1]=c+1; d[i+2]=c-1; d[i+3]=255;
+  }
+  g.putImageData(img,0,0);
+
+  // puntini e buchetti
+  for(let k=0;k<9000;k++){const x=R()*W,y=R()*H,r=R()*R()*2.2+.25;g.fillStyle=`rgba(30,28,25,${.15+R()*.45})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  // crepe: passeggiate casuali sottili, con rami
+  function crack(x,y,a,len,w){g.strokeStyle=`rgba(35,33,30,${.35+R()*.3})`;g.lineWidth=w;g.beginPath();g.moveTo(x,y);
+    for(let s=0;s<len;s++){a+=(R()-.5)*.32;x+=Math.cos(a)*4;y+=Math.sin(a)*4;g.lineTo(x,y);if(R()<.025&&w>.5)crack(x,y,a+(R()-.5)*2,len*.4,w*.6)}g.stroke()}
+  for(let k=0;k<14;k++)crack(R()*W,R()*H,R()*7,60+R()*140,.6+R()*1.1);
+  // colature verticali d'acqua
+  for(let k=0;k<90;k++){const x=R()*W,y0=R()*H*.6,l=80+R()*500,w=1+R()*6;
+    const gr=g.createLinearGradient(0,y0,0,y0+l);gr.addColorStop(0,'rgba(40,38,34,0)');gr.addColorStop(.3,`rgba(40,38,34,${.05+R()*.1})`);gr.addColorStop(1,'rgba(40,38,34,0)');
+    g.fillStyle=gr;g.fillRect(x,y0,w,l)}
+
+  // graffiti sbiaditi e scrostati (parole inventate, niente nomi reali)
+  const words=[['CURVA',150,.18],['SEMPRE',120,.14],['1987',170,.2],['OLÈ',110,.13],['FORZA',130,.15],['BENCH',96,.12],['UNA FEDE',84,.12],['12',150,.16]];
+  const off=document.createElement('canvas');off.width=W;off.height=H;const o=off.getContext('2d');
+  for(let k=0;k<words.length;k++){const [t,s,a]=words[k];
+    o.save();o.translate(120+R()*(W-700),160+R()*(H-360));o.rotate((R()-.5)*.25);if(R()<.35)o.scale(-1,1);
+    o.font=`${s}px M`;o.fillStyle=`rgba(22,20,18,${a*2.4})`;o.fillText(t,0,0);
+    if(R()<.5){o.lineWidth=3;o.strokeStyle=`rgba(22,20,18,${a*1.6})`;o.strokeText(t,8,6)}
+    o.restore()}
+  // scrostare la vernice: buchi dove il rumore è alto
+  const od=o.getImageData(0,0,W,H),q=od.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(!q[i+3])continue;const m=fbm(n3,x/38,y/30,3);
+    q[i+3]=q[i+3]*Math.max(0,Math.min(1,(.68-m)*3.2))*(.55+.45*n4(x/3,y/3))}
+  o.putImageData(od,0,0);
+  g.filter="blur(0.6px)";g.drawImage(off,0,0);g.filter='none';
+
+  // vignetta leggera
+  const vg=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*1.05);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.28)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+  window.__done=cv.toDataURL('image/jpeg',.82);
+}
+draw();
+</script></body></html>

@@ -301,7 +301,7 @@ export default function App() {
       .join('      ·      ');
 
     return (
-      <div className="relative h-screen w-full overflow-hidden bg-zinc-950">
+      <div className="theme-dark theme-orig relative h-screen w-full overflow-hidden bg-zinc-950">
         <CityHub
           id={id}
           matchPending={!dash.finished}
@@ -377,7 +377,7 @@ export default function App() {
               </div>
               <p className="mb-2 text-sm text-zinc-300">{prop.reason}</p>
               <div className="flex items-center gap-3">
-                <span className="font-bold" style={{ color: acc }}>
+                <span className="font-bold" style={{ color: id.accent }}>
                   → "{prop.name}"
                 </span>
                 <button
@@ -454,7 +454,7 @@ export default function App() {
                               }`}
                               style={{
                                 borderColor: det.price === e.level ? id.accent : '#3f3f46',
-                                color: det.price === e.level ? acc : undefined,
+                                color: det.price === e.level ? id.accent : undefined,
                               }}
                             >
                               <div className="capitalize">{e.level}</div>
@@ -499,8 +499,10 @@ export default function App() {
             className="h-24 w-24 drop-shadow-xl"
           />
           <div>
-            <h1 className="hub-title text-[34px]">{info.name}</h1>
-            <p className="pop-tag text-sm text-[#f5c518] [text-shadow:0_1px_6px_#000]">
+            <h1 className="text-2xl font-black drop-shadow" style={{ color: id.accent }}>
+              {info.name}
+            </h1>
+            <p className="text-xs italic text-zinc-400">
               "{id.nickname}" · {id.city.name} · {info.league}
             </p>
           </div>
@@ -533,7 +535,7 @@ export default function App() {
             className="cursor-pointer text-left transition-transform hover:scale-105"
             title="classifica completa"
           >
-            <Chip k="Posizione" v={`${pos}°`} accent={acc} />
+            <Chip k="Posizione" v={`${pos}°`} accent={id.accent} />
           </button>
           {cupView(session).length > 0 && (
             <button
@@ -561,7 +563,7 @@ export default function App() {
         {showTable && (
           <LeagueTableModal
             session={session}
-            accent={acc}
+            accent={id.accent}
             tab={tableTab}
             onTab={setTableTab}
             onClose={() => {
@@ -607,7 +609,7 @@ export default function App() {
                 <button
                   type="button"
                   className="rounded-xl border px-4 py-2 font-semibold transition-transform hover:scale-105"
-                  style={{ borderColor: `${id.accent}88`, color: acc }}
+                  style={{ borderColor: `${id.accent}88`, color: id.accent }}
                   title="risultato immediato, senza guardare"
                   onClick={() => {
                     const r = playRound(session);
@@ -642,7 +644,7 @@ export default function App() {
             <button
               type="button"
               className="rounded-xl border px-4 py-2 font-semibold transition-transform hover:scale-105"
-              style={{ borderColor: `${id.accent}88`, color: acc }}
+              style={{ borderColor: `${id.accent}88`, color: id.accent }}
               onClick={() => setScreen('mercato')}
               title="vola per l'Europa a trattare coi club"
             >
@@ -677,7 +679,7 @@ export default function App() {
         {saveOpen && (
           <SaveDialog
             session={session}
-            accent={acc}
+            accent={id.accent}
             onClose={() => setSaveOpen(false)}
             onExit={exitToMenu}
           />

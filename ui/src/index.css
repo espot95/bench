@@ -982,23 +982,14 @@
   --pop-yellow: #f5c518;
   --pop-red: #c9301f;
   --pop-green: #1d8a3a;
-  --pop-concrete: #c4bdb1;
+  --pop-concrete: #b9b7b2;
 }
 .pop {
   position: relative;
   color: var(--pop-ink);
   font: 16px / 1.5 Barlow, system-ui, sans-serif;
   isolation: isolate;
-  background: linear-gradient(115deg, rgba(255, 238, 190, 0.38), rgba(255, 238, 190, 0) 45%),
-    repeating-linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 0 260px,
-      rgba(0, 0, 0, 0.1) 260px 274px,
-      rgba(245, 197, 24, 0.55) 274px 282px,
-      rgba(0, 0, 0, 0) 282px 330px
-    ),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
-    var(--pop-concrete);
+  background: url("/wall.jpg") center / cover no-repeat, var(--pop-concrete);
 }
 .pop.pop-pad {
   border-radius: 18px;
@@ -1715,34 +1706,25 @@ body {
   font-family: Barlow, system-ui, sans-serif;
   background: var(--pop-concrete);
 }
-h1,
-h2,
-h3 {
+:is(h1, h2, h3):not(.theme-orig *) {
   font-family: Anton, sans-serif;
   font-weight: 400;
   letter-spacing: 0.02em;
 }
-.theme-dark h1,
-.theme-dark h2,
-.theme-dark h3 {
+:is(.theme-dark h1, .theme-dark h2, .theme-dark h3):not(.theme-orig *) {
   font-family: inherit;
   font-weight: 700;
   letter-spacing: normal;
 }
+/* Il menu iniziale e la home del club sulla mappa restano COME ERANO (richiesta
+   utente): tavolozza scura originale (.theme-dark) e il carattere di sistema di prima. */
+.theme-orig {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
 
 /* Il fondo di cemento delle schermate (la locandina). */
 .pop-bg {
-  background: linear-gradient(115deg, rgba(255, 238, 190, 0.38), rgba(255, 238, 190, 0) 45%),
-    repeating-linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 0 260px,
-      rgba(0, 0, 0, 0.1) 260px 274px,
-      rgba(245, 197, 24, 0.55) 274px 282px,
-      rgba(0, 0, 0, 0) 282px 330px
-    ),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
-    var(--pop-concrete);
-  background-attachment: fixed;
+  background: url("/wall.jpg") center / cover no-repeat fixed, var(--pop-concrete);
 }
 
 /* I pannelli condivisi diventano CARTA CREMA FISSATA CON LO SCOTCH. */
@@ -1827,70 +1809,6 @@ h3 {
 .pop-back:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 var(--pop-ink);
-}
-
-/* ---- Menu principale: il cartellone di curva sopra la scena notturna ---- */
-.menu-title {
-  font: 400 96px / 0.9 "Big Shoulders Stencil Display", Anton, sans-serif;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--pop-cream);
-  text-shadow: 6px 6px 0 var(--pop-blue);
-  transform: rotate(-2deg);
-}
-.menu-claim {
-  color: var(--pop-yellow) !important;
-  margin-top: 6px !important;
-}
-.menu-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 10px 16px;
-  border: 3px solid var(--pop-ink);
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 4px 4px 0 var(--pop-ink);
-  transition: transform 0.12s, box-shadow 0.12s;
-}
-.menu-item.y {
-  background: var(--pop-yellow);
-}
-.menu-item:not(:disabled):hover {
-  transform: translate(-2px, -2px) rotate(-0.6deg);
-  box-shadow: 6px 6px 0 var(--pop-ink);
-}
-.menu-item:not(:disabled):active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--pop-ink);
-}
-.menu-item:disabled {
-  cursor: not-allowed;
-  background: transparent;
-  border-style: dashed;
-  box-shadow: none;
-  opacity: 0.6;
-}
-.menu-item-label {
-  display: block;
-  font: 22px / 1.1 Anton, sans-serif;
-  letter-spacing: 0.03em;
-  color: var(--pop-ink);
-}
-.menu-item-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--pop-mute);
-}
-.menu-settings {
-  display: block;
-  margin: 6px auto 0;
-  font: 400 14px "Permanent Marker", cursive;
-  color: var(--pop-mute);
-}
-.menu-settings:hover {
-  color: var(--pop-blue);
 }
 
 /* ---- Regole globali del tema: i bottoni "accento" diventano bottoni da cartellone ----
