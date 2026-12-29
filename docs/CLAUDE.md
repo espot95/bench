@@ -2593,6 +2593,14 @@ come fondo di .pop-bg/.pop. MainMenu ripristinato dal commit 148a2e0; home-mappa
 in App ripristinata (titolo, sottotitolo, id.accent); radici con theme-dark
 theme-orig (font di sistema, titoli esclusi dalla regola Anton). Rimosso il
 CSS .menu-*. VISTO A OCCHIO: menu, hub, Sede. Gates verdi.
+CURVA POP — Fase 4: la DIRETTA (utente "continua con la diretta"). MODULE_UI §14
+Fase D 4° passo. LiveMatch: tabellone .live-board (theme-dark) con .live-team,
+.live-score, .live-clock; .live-pitch, .live-feed; bottoni pop-btn/pop-chip;
+fischio finale su card-su con pop-h. BUG pre-esistente corretto: dopo
+liveFinish (session.live = undefined) il render cadeva sul ramo "diretta non
+disponibile" e le pagelle non si vedevano: vista congelata in un ref al fischio.
+VISTO A OCCHIO: pre-partita, intervallo, ×4, al fischio, pagelle, ritorno
+in città (risultato e autosalvataggio ok).
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

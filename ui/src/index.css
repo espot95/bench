@@ -1958,3 +1958,47 @@ button.text-zinc-950[style*="background"]:disabled:not(.theme-dark *) {
   border: 3px solid var(--pop-ink);
   box-shadow: 5px 5px 0 var(--pop-ink);
 }
+
+/* ---- La diretta: il TABELLONE dello stadio (palco scuro con la cornice d'inchiostro) ---- */
+.live-board {
+  background: radial-gradient(ellipse at 50% 0%, #1c2538, #0a0d14 70%);
+  border: 3px solid var(--pop-ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--pop-ink);
+}
+.live-team {
+  font: 400 26px / 1.1 Anton, sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 14px currentColor;
+}
+.live-score {
+  min-width: 112px;
+  padding: 2px 14px;
+  text-align: center;
+  font: 800 44px / 1 "Big Shoulders Stencil Display", Anton, sans-serif;
+  color: var(--pop-yellow);
+  background: #05070b;
+  border: 2px solid #2b3445;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(245, 197, 24, 0.55);
+}
+.live-clock {
+  padding: 2px 10px;
+  font: 400 16px "Permanent Marker", cursive;
+  color: #05070b;
+  background: var(--pop-yellow);
+  border-radius: 8px;
+  transform: rotate(-3deg);
+}
+.live-pitch {
+  border: 3px solid var(--pop-ink);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--pop-ink);
+}
+.live-feed {
+  background: #fff;
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--pop-ink);
+}

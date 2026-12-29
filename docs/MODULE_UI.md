@@ -584,6 +584,17 @@ livelli, così nessuna schermata resta indietro:
     ripristinato): la radice porta `theme-dark theme-orig` = tavolozza scura
     originale e carattere di sistema di prima; i titoli Anton e tutte le regole
     globali del tema non li toccano (`:not(.theme-orig *)`, `.theme-dark *`).
+- **Fase D, 4° passo — la DIRETTA**: il tabellone è un palco scuro (`.live-board`:
+  notte blu, cornice e ombra d'inchiostro) coi nomi delle squadre in Anton nei loro
+  colori (`.live-team`), il risultato in cifre stencil gialle su LED nero
+  (`.live-score`), il minuto/INTERVALLO come etichetta gialla a pennarello
+  (`.live-clock`) e la barra del momentum dentro; campo con cornice d'inchiostro
+  (`.live-pitch`); colonne e cronaca coi colori del club scuriti (`inkAccent`);
+  Gioca/Fischio finale bottoni gialli, velocità come chip (`aria-pressed`), cronaca
+  su foglio bianco (`.live-feed`); il fischio finale è un foglio crema con lo scotch
+  e il risultato evidenziato a spray. **Bug corretto**: `liveFinish` azzera
+  `session.live`, quindi la schermata cadeva su "La diretta non è disponibile" e le
+  PAGELLE non comparivano mai — ora la vista resta congelata sull'ultimo minuto.
 - Prossime, una alla volta con foto: calendario, staff, marketing, giovanili,
   mercato, campo, scheda giocatore, diretta, fine stagione, finestre modali
   (restano colori fissi `#34d399`/`#f87171`/… da portare alle variabili).

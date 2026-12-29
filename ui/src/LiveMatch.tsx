@@ -17,6 +17,7 @@ import {
   liveSub,
   liveView,
 } from './game';
+import { inkAccent } from './pop';
 
 /**
  * Posizioni-pedina: ogni squadra si dispone PER LINEE secondo il suo modulo vero
@@ -131,7 +132,10 @@ export function LiveMatch({
   const [result, setResult] = useState<RoundResult | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
-  const v = liveView(session);
+  // Al fischio finale liveFinish chiude la diretta (session.live = undefined): la
+  // vista resta CONGELATA sull'ultimo minuto, così tabellone e pagelle si vedono.
+  const frozen = useRef<ReturnType<typeof liveView>>(null);
+  const v = liveView(session) ?? frozen.current;
 
   useEffect(() => {
     if (paused) return;
@@ -162,12 +166,7 @@ export function LiveMatch({
       <div className="mx-auto max-w-md rounded-xl border border-zinc-800 bg-zinc-950/70 p-6 text-center text-sm text-zinc-400">
         La diretta non è disponibile.
         <div className="mt-3">
-          <button
-            type="button"
-            onClick={onAbort}
-            className="rounded-lg border px-5 py-2 font-bold"
-            style={{ borderColor: accent, color: accent }}
-          >
+          <button type="button" onClick={onAbort} className="pop-btn y">
             Torna in città
           </button>
         </div>
@@ -178,6 +177,7 @@ export function LiveMatch({
   const momPct = 50 + v.momentum * 50; // 0 = tutto ospiti, 100 = tutto casa
 
   const doFinish = () => {
+    frozen.current = v;
     const r = liveFinish(session);
     if (r) setResult(r);
   };
@@ -189,7 +189,7 @@ export function LiveMatch({
     <div className="w-44 shrink-0 space-y-0.5 text-[11px]">
       <div
         className={`mb-1 truncate font-bold ${align === 'right' ? 'text-right' : ''}`}
-        style={{ color: side.accent }}
+        style={{ color: inkAccent(side.accent) }}
       >
         {side.name}
       </div>
@@ -303,19 +303,23 @@ export function LiveMatch({
   return (
     <div className="space-y-3">
       {/* ---- Scoreboard + barra del momentum con la telecronaca dentro ---- */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+      <div className="theme-dark live-board p-3">
         <div className="mb-2 flex items-center justify-center gap-4 text-lg font-bold">
-          <span style={{ color: v.home.accent }}>{v.home.name}</span>
-          <span className="rounded-lg bg-zinc-900 px-3 py-1 text-2xl tabular-nums">
+          <span className="live-team" style={{ color: v.home.accent }}>
+            {v.home.name}
+          </span>
+          <span className="live-score">
             {v.home.score} – {v.away.score}
           </span>
-          <span style={{ color: v.away.accent }}>{v.away.name}</span>
-          <span className="rounded-full border border-zinc-700 px-2.5 py-0.5 text-sm tabular-nums text-zinc-300">
+          <span className="live-team" style={{ color: v.away.accent }}>
+            {v.away.name}
+          </span>
+          <span className="live-clock">
             {v.minute === 45 && paused && !v.finished ? 'INTERVALLO' : v.clock}
           </span>
         </div>
         <div
-          className="relative h-9 overflow-hidden rounded-lg border border-zinc-800"
+          className="relative h-9 overflow-hidden rounded-lg border border-zinc-700"
           title="chi sta spingendo adesso"
         >
           <div
@@ -335,7 +339,7 @@ export function LiveMatch({
       {/* ---- XI casa | campo | XI ospiti ---- */}
       <div className="flex justify-center gap-3">
         {rowList(v.home, 'left')}
-        <div className="h-[430px] w-[310px] shrink-0 overflow-hidden rounded-xl border border-zinc-800">
+        <div className="live-pitch h-[430px] w-[310px] shrink-0 overflow-hidden">
           <Pitch
             home={{ rows: v.home.rows, color: v.home.color }}
             away={{ rows: v.away.rows, color: v.away.color }}
@@ -351,8 +355,7 @@ export function LiveMatch({
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
-              className="rounded-lg border px-4 py-1.5 font-bold"
-              style={{ borderColor: accent, color: accent }}
+              className="pop-btn y !min-h-[38px] !text-[16px]"
             >
               <Ic name={paused ? 'play_arrow' : 'pause'} fill /> {paused ? 'Gioca' : 'Pausa'}
             </button>
@@ -361,10 +364,8 @@ export function LiveMatch({
                 key={x}
                 type="button"
                 onClick={() => setSpeed(x)}
-                className={`rounded border px-2 py-1 font-semibold ${
-                  speed === x ? 'bg-zinc-800' : 'border-zinc-800 text-zinc-500'
-                }`}
-                style={speed === x ? { borderColor: accent, color: accent } : undefined}
+                className="pop-chip !min-h-[34px] tabular-nums"
+                aria-pressed={speed === x}
               >
                 ×{x}
               </button>
@@ -376,30 +377,25 @@ export function LiveMatch({
                 setPaused(true);
                 refresh();
               }}
-              className="rounded border border-zinc-700 px-3 py-1.5 font-semibold text-zinc-300 hover:bg-zinc-800"
+              className="pop-btn !min-h-[38px] !text-[16px]"
             >
               <Ic name="skip_next" /> Al fischio
             </button>
-            <span className="rounded-full border border-zinc-800 px-2.5 py-1 text-zinc-500">
-              cambi rimasti: <b className="text-zinc-200">{v.subsLeft}</b>
+            <span className="pop-tag text-[14px] text-zinc-400">
+              cambi rimasti: <b className="text-zinc-100">{v.subsLeft}</b>
               <Help text="Clicca chi esce nella tua lista e poi chi entra dalla panchina: il cambio viene ANNUNCIATO al quarto uomo ed entra alla prossima interruzione di gioco (un fallo, una rimessa, un evento — di solito 1-3 minuti). Finché il gioco non si ferma puoi annullarlo. E i cambi TATTICI? Il Piano partita (linea, marcatura, aggressività, stile) si può cambiare anche a gara in corso: la diretta lo applica dalla finestra successiva." />
             </span>
           </>
         )}
         {v.minute >= v.fullTime && !result && (
-          <button
-            type="button"
-            onClick={doFinish}
-            className="rounded-lg border px-5 py-2 font-bold"
-            style={{ borderColor: accent, color: accent }}
-          >
+          <button type="button" onClick={doFinish} className="pop-btn y">
             <Ic name="sports" /> Fischio finale
           </button>
         )}
       </div>
 
       {/* ---- Il minuto per minuto ---- */}
-      <div className="mx-auto max-h-40 max-w-2xl space-y-1 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
+      <div className="live-feed mx-auto max-h-44 max-w-2xl space-y-1 overflow-y-auto p-3 text-[13px]">
         {v.feed
           // La key nasce dall'indice ORIGINALE: col reverse gli indici scalavano
           // a ogni riga nuova e React ri-aggiornava tutta la lista a ogni tick.
@@ -416,10 +412,10 @@ export function LiveMatch({
                 style={{
                   color:
                     f.side === 'home'
-                      ? v.home.accent
+                      ? inkAccent(v.home.accent)
                       : f.side === 'away'
-                        ? v.away.accent
-                        : '#d4d4d8',
+                        ? inkAccent(v.away.accent)
+                        : 'var(--pop-ink)',
                 }}
               >
                 {f.text}
@@ -431,10 +427,10 @@ export function LiveMatch({
       {/* ---- Fischio finale: verdetto, PAGELLE di tutti e migliore in campo ---- */}
       {result && (
         <div className="backdrop-fade fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4">
-          <div className="modal-pop w-full max-w-2xl rounded-xl border border-zinc-700 bg-zinc-900 p-5">
+          <div className="modal-pop card-su w-full max-w-2xl rounded-xl p-5">
             <div className="text-center">
-              <div className="text-xs uppercase tracking-widest text-zinc-500">finale</div>
-              <div className="my-2 text-2xl font-bold">{result.scoreline}</div>
+              <div className="pop-tag text-base text-zinc-400">fischio finale</div>
+              <div className="pop-h my-2 text-[30px]">{result.scoreline}</div>
               <div className="mb-3 text-sm text-zinc-400">
                 {result.position}ª in classifica dopo la giornata {result.round}
               </div>
@@ -448,8 +444,8 @@ export function LiveMatch({
             <div className="grid gap-4 text-[11px] sm:grid-cols-2">
               {(
                 [
-                  [v.home.name, v.pagelle.home, v.home.accent],
-                  [v.away.name, v.pagelle.away, v.away.accent],
+                  [v.home.name, v.pagelle.home, inkAccent(v.home.accent)],
+                  [v.away.name, v.pagelle.away, inkAccent(v.away.accent)],
                 ] as const
               ).map(([name, rows, color]) => (
                 <div key={name}>
@@ -490,12 +486,7 @@ export function LiveMatch({
               ))}
             </div>
             <div className="mt-4 text-center">
-              <button
-                type="button"
-                onClick={() => onFinished(result)}
-                className="rounded-lg border px-5 py-2 font-bold"
-                style={{ borderColor: accent, color: accent }}
-              >
+              <button type="button" onClick={() => onFinished(result)} className="pop-btn y">
                 Torna in città
               </button>
             </div>
