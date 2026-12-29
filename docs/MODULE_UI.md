@@ -595,6 +595,15 @@ livelli, così nessuna schermata resta indietro:
   e il risultato evidenziato a spray. **Bug corretto**: `liveFinish` azzera
   `session.live`, quindi la schermata cadeva su "La diretta non è disponibile" e le
   PAGELLE non comparivano mai — ora la vista resta congelata sull'ultimo minuto.
+- **Fase D, 5° passo — FINE STAGIONE e SALVATAGGI**: la fine stagione sta sul muro
+  (`pop-bg`): titolo a spray, la striscia dei colori del club, il VERDETTO come
+  adesivo storto (`.season-verdict`: giallo se promossa, rosso se retrocessa, bianco
+  se resta), i riquadri crema con lo scotch, la tua riga in classifica in giallo
+  (`.season-mine`), bottone giallo per la stagione nuova. "Continua partita":
+  `pop-back` verso il menu, Locale/Cloud come chip, ogni salvataggio una striscia
+  crema inclinata (`.save-row`) con l'etichetta "auto" a pennarello (`.save-auto`),
+  icone come chip e "Carica" giallo. La finestra Salva della home-mappa resta COME
+  ERA (fa parte della home ripristinata).
 - Prossime, una alla volta con foto: calendario, staff, marketing, giovanili,
   mercato, campo, scheda giocatore, diretta, fine stagione, finestre modali
   (restano colori fissi `#34d399`/`#f87171`/… da portare alle variabili).

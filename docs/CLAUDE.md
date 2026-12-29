@@ -2601,6 +2601,13 @@ liveFinish (session.live = undefined) il render cadeva sul ramo "diretta non
 disponibile" e le pagelle non si vedevano: vista congelata in un ref al fischio.
 VISTO A OCCHIO: pre-partita, intervallo, ×4, al fischio, pagelle, ritorno
 in città (risultato e autosalvataggio ok).
+CURVA POP — Fase 5: fine stagione e salvataggi (utente "si continua").
+MODULE_UI §14 Fase D 5° passo. OffseasonScreen: pop-bg, pop-h, striscia
+colori club, .season-verdict (up/down/stay), card-su, .season-mine, pop-btn.
+SavesScreen: pop-bg, pop-back, pop-chip (tab e icone), card-su (cloud),
+.save-row/.save-auto, pop-btn y. SaveDialog invariato (home-mappa originale).
+VISTO A OCCHIO: stagione intera giocata con Rapido → chiudi la stagione →
+fine stagione; menu → Continua partita con l'autosalvataggio.
 2ª ITERAZIONE STADIO — IL CATINO CONTINUO (feedback utente: "non ci siamo, li
 voglio come nelle foto, rivoluziona la grafica" + 3 screenshot Royal Club Arena
 da altre angolazioni). buildBowl sostituisce le 4 tribune a scatola quando ci

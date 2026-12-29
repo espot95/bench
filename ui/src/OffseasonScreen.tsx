@@ -22,28 +22,27 @@ export function OffseasonScreen({
   const yy = (y: number) => `${y}/${String(y + 1).slice(2)}`;
   const outcome =
     s.outcome === 'promoted'
-      ? { label: `⬆ PROMOSSA in ${s.newLeagueName}!`, tone: 'text-emerald-300' }
+      ? { label: `⬆ PROMOSSA in ${s.newLeagueName}!`, tone: 'up' }
       : s.outcome === 'relegated'
-        ? { label: `⬇ Retrocessa in ${s.newLeagueName}.`, tone: 'text-red-300' }
-        : { label: `Resti in ${s.newLeagueName}.`, tone: 'text-zinc-300' };
-  const card = 'anim-in rounded-xl border border-zinc-800 bg-zinc-900/80 p-4';
-  const h = 'text-[11px] uppercase tracking-widest text-zinc-500';
+        ? { label: `⬇ Retrocessa in ${s.newLeagueName}.`, tone: 'down' }
+        : { label: `Resti in ${s.newLeagueName}.`, tone: 'stay' };
+  const card = 'anim-in card-su rounded-xl p-4';
+  const h = 'pop-label';
 
   return (
-    <div
-      className="anim-in-slow min-h-screen overflow-y-auto px-6 py-8 text-zinc-100"
-      style={{
-        background: `radial-gradient(ellipse at top, ${id.primary}33, #09090b 60%)`,
-      }}
-    >
+    <div className="pop-bg anim-in-slow min-h-screen overflow-y-auto px-6 py-10">
       <div className="mx-auto max-w-5xl">
-        <div className={h}>stagione {yy(s.year)} conclusa</div>
-        <h1 className="mt-1 text-3xl font-black tracking-wide">
+        <div className="pop-tag text-lg text-zinc-300">stagione {yy(s.year)} conclusa</div>
+        <h1 className="pop-h mt-1 text-[44px]">
           {s.clubName}: {s.finalPosition}° in {s.oldLeagueName}
         </h1>
-        <div className={`mt-1 text-lg font-semibold ${outcome.tone}`}>{outcome.label}</div>
+        <div className="mt-3 flex h-2 w-40 overflow-hidden rounded-full border-2 border-[#141414]">
+          <span className="flex-1" style={{ background: id.primary }} />
+          <span className="flex-1" style={{ background: id.secondary }} />
+        </div>
+        <div className={`season-verdict ${outcome.tone}`}>{outcome.label}</div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-10 grid gap-7 md:grid-cols-3">
           {/* classifica finale */}
           <div className={`${card} md:row-span-2`}>
             <div className={h}>classifica finale</div>
@@ -52,14 +51,14 @@ export function OffseasonScreen({
                 {s.finalTable.map((r, i) => (
                   <tr
                     key={r.name}
-                    className={r.mine ? 'bg-emerald-950/60 font-semibold' : ''}
+                    className={r.mine ? 'season-mine font-semibold' : ''}
                     style={
                       i < 3 || i >= s.finalTable.length - 3
-                        ? { borderLeft: `2px solid ${i < 3 ? '#4ade80' : '#f87171'}` }
+                        ? { borderLeft: `4px solid ${i < 3 ? '#1f7a4d' : '#c0392b'}` }
                         : undefined
                     }
                   >
-                    <td className="w-7 py-0.5 pr-2 text-right text-zinc-500">{i + 1}</td>
+                    <td className="w-8 py-0.5 pr-2 text-right text-zinc-500">{i + 1}</td>
                     <td className="truncate">{r.name}</td>
                     <td className="text-right text-zinc-400">
                       {r.goalDiff > 0 ? `+${r.goalDiff}` : r.goalDiff}
@@ -202,8 +201,7 @@ export function OffseasonScreen({
           <button
             type="button"
             onClick={onContinue}
-            className="rounded-xl px-6 py-3 text-lg font-bold text-zinc-950 transition-transform hover:scale-105"
-            style={{ background: id.accent }}
+            className="pop-btn y !min-h-[56px] !px-7 !text-[22px]"
           >
             ▶ Stagione {yy(s.nextYear)} — {s.newLeagueName}
           </button>

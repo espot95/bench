@@ -2002,3 +2002,52 @@ button.text-zinc-950[style*="background"]:disabled:not(.theme-dark *) {
   border-radius: 12px;
   box-shadow: 4px 4px 0 var(--pop-ink);
 }
+
+/* ---- Fine stagione: il verdetto è un adesivo attaccato storto sul muro ---- */
+.season-verdict {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 8px 18px;
+  font: 400 26px / 1.1 Anton, sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--pop-ink);
+  background: #fff;
+  border: 3px solid var(--pop-ink);
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--pop-ink);
+  transform: rotate(-2deg);
+}
+.season-verdict.up {
+  background: var(--pop-yellow);
+}
+.season-verdict.down {
+  color: #fff;
+  background: #c0392b;
+}
+.season-mine {
+  background: var(--pop-yellow);
+}
+
+/* ---- Salvataggi: ogni partita salvata è una striscia attaccata al muro ---- */
+.save-row {
+  background: var(--pop-cream);
+  border: 5px solid #fff;
+  border-radius: 12px;
+  box-shadow: 6px 6px 0 var(--pop-ink);
+}
+.save-row:nth-child(odd) {
+  transform: rotate(-0.35deg);
+}
+.save-row:nth-child(even) {
+  transform: rotate(0.35deg);
+}
+.save-auto {
+  display: inline-block;
+  padding: 1px 8px;
+  font: 400 13px "Permanent Marker", cursive;
+  color: var(--pop-ink);
+  background: var(--pop-yellow);
+  border-radius: 6px;
+  transform: rotate(-4deg);
+  vertical-align: 3px;
+}

@@ -29,8 +29,6 @@ import {
   verifyCode,
 } from './supabase';
 
-const GOLD = '#c9a961';
-
 type Tab = 'local' | 'cloud';
 
 export function SavesScreen({
@@ -151,44 +149,36 @@ export function SavesScreen({
     });
 
   const tabBtn = (t: Tab, label: string) => (
-    <button
-      type="button"
-      onClick={() => setTab(t)}
-      className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-        tab === t ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
-      }`}
-    >
+    <button type="button" onClick={() => setTab(t)} className="pop-chip" aria-pressed={tab === t}>
       {label}
     </button>
   );
 
   return (
-    <div className="anim-in-slow min-h-screen bg-zinc-950 px-6 py-8 text-zinc-100">
+    <div className="pop-bg anim-in-slow min-h-screen px-6 py-10">
       <div className="mx-auto max-w-4xl">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <button
-              type="button"
-              onClick={onBack}
-              className="text-xs uppercase tracking-widest text-zinc-500 hover:text-zinc-200"
-            >
-              ← menu principale
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-5">
+            <button type="button" onClick={onBack} className="pop-back">
+              ← Menu
             </button>
-            <h1 className="mt-1 text-3xl font-black tracking-wide">Continua partita</h1>
+            <h1 className="pop-h text-[44px]">Continua partita</h1>
           </div>
-          <div className="flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900 p-1">
+          <div className="flex items-center gap-2">
             {tabBtn('local', '💾 Locale')}
             {tabBtn('cloud', '☁️ Cloud')}
           </div>
         </div>
 
         {tab === 'local' && (
-          <div className="mb-4 flex items-center gap-3 text-sm text-zinc-400">
-            <span>Sul tuo browser (IndexedDB). L'autosalvataggio si aggiorna a ogni giornata.</span>
+          <div className="mb-5 flex items-center gap-3 text-sm">
+            <span className="pop-tag text-[15px] text-zinc-300">
+              Sul tuo browser (IndexedDB). L'autosalvataggio si aggiorna a ogni giornata.
+            </span>
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="ml-auto rounded-lg border border-zinc-700 px-3 py-1.5 font-semibold text-zinc-200 hover:border-zinc-500"
+              className="pop-btn ml-auto"
             >
               ⤓ Importa file
             </button>
@@ -207,7 +197,7 @@ export function SavesScreen({
         )}
 
         {tab === 'cloud' && !cloudOn && (
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5 text-sm text-zinc-400">
+          <div className="card-su rounded-xl p-5 text-sm text-zinc-400">
             <div className="font-semibold text-zinc-200">Cloud non configurato</div>
             <p className="mt-1">
               Copia <code>ui/.env.example</code> in <code>ui/.env.local</code> con URL e anon key
@@ -218,7 +208,7 @@ export function SavesScreen({
         )}
 
         {tab === 'cloud' && cloudOn && !user && (
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+          <div className="card-su rounded-xl p-5">
             <div className="font-semibold">Accedi con la tua email</div>
             <p className="mt-1 text-sm text-zinc-400">
               Ti mandiamo un link (o un codice): nessuna password.
@@ -235,8 +225,7 @@ export function SavesScreen({
                 type="button"
                 disabled={!email.includes('@') || busy !== null}
                 onClick={() => void login()}
-                className="rounded-lg px-4 py-2 font-bold text-zinc-950 disabled:opacity-40"
-                style={{ background: GOLD }}
+                className="pop-btn y"
               >
                 Invia link
               </button>
@@ -288,7 +277,7 @@ export function SavesScreen({
         {busy && <div className="mb-4 text-sm text-zinc-400">{busy}</div>}
 
         {(tab === 'local' || (cloudOn && user)) && rows.length === 0 && !busy && (
-          <div className="rounded-xl border border-dashed border-zinc-800 p-10 text-center text-zinc-500">
+          <div className="pop-quote rounded-xl border-[3px] border-dashed border-[#141414] p-10 text-center">
             Nessun salvataggio {tab === 'local' ? 'in locale' : 'nel cloud'}.
           </div>
         )}
@@ -299,21 +288,14 @@ export function SavesScreen({
             const isAuto = r.id === AUTOSAVE_ID;
             const done = r.meta.round > r.meta.totalRounds;
             return (
-              <div
-                key={r.id}
-                className="flex items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4"
-              >
+              <div key={r.id} className="save-row flex items-center gap-4 p-4">
                 <div className="h-14 w-14 shrink-0">
                   <Crest id={id} name={r.meta.clubName} reputation={60} className="h-14 w-14" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">
+                  <div className="truncate font-[Anton] text-[22px] leading-tight">
                     {r.meta.name}
-                    {isAuto && (
-                      <span className="ml-2 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-zinc-400">
-                        auto
-                      </span>
-                    )}
+                    {isAuto && <span className="save-auto ml-2">auto</span>}
                   </div>
                   <div className="truncate text-sm text-zinc-400">
                     {r.meta.clubName} · {r.meta.leagueName} · stagione {r.meta.year}/
@@ -345,8 +327,7 @@ export function SavesScreen({
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void load(r)}
-                    className="rounded-lg px-4 py-2 font-bold text-zinc-950 transition-transform hover:scale-105 disabled:opacity-40"
-                    style={{ background: GOLD }}
+                    className="pop-btn y"
                   >
                     ▶ Carica
                   </button>
@@ -370,12 +351,7 @@ function IconBtn({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      title={title}
-      onClick={onClick}
-      className="rounded-lg border border-zinc-700 px-2.5 py-2 text-sm text-zinc-300 hover:border-zinc-400 hover:text-zinc-100"
-    >
+    <button type="button" title={title} onClick={onClick} className="pop-chip">
       {children}
     </button>
   );
